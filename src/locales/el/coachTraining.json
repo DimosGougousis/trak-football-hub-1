@@ -377,5 +377,10 @@
   "libHasDrill": "Έχει αυτή την άσκηση",
   "libAddToAria": "Προσθήκη στο {{title}}, {{day}}",
   "libAdd": "Προσθήκη",
-  "libKey": "Υπόμνημα"
+  "libKey": "Υπόμνημα",
+  "clubDrills": "Ασκήσεις συλλόγου",
+  "clubDrillsFound": "Ασκήσεις συλλόγου που βρέθηκαν",
+  "clubTrakLibrary": "Βιβλιοθήκη Trak",
+  "clubDrillsOwn": "Του συλλόγου {{club}}, {{count}} συνολικά",
+  "clubDrillsOwnNoName": "Του συλλόγου σας, {{count}} συνολικά"
 }

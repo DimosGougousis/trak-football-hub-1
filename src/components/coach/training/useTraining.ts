@@ -9,6 +9,7 @@ import type { SavedPractice } from '@/lib/training/plans'
 import { toSave, type Part } from '@/lib/training/parts'
 import type { Again } from '@/lib/training/next'
 import type { EventRow } from '@/lib/coach-events'
+import { clubDrillFromRow, type ClubDrill } from '@/lib/training/club'
 
 /* TRAK-294 (Training 1/5): the coach's own trainings for Training home, not cancelled (a published event is cancelled,
    never deleted), from a week ago on. (Coach-made drills left on 8 Nov; TRAK-390 bookmarks Library drills instead.)
@@ -303,6 +304,57 @@ export function useSquadSize(squad: string | null) {
       const { data, error } = await supabase.from('squad_players').select('id, age_group, status').eq('coach_user_id', user!.id)
       if (error) throw error
       return (data ?? []).filter(p => p.status !== 'coach_departed' && (squad == null || p.age_group?.trim() === squad)).length
+    },
+  })
+}
+
+/* ── TRAK-638: club drills ────────────────────────────────────────────────── */
+
+/** The academy's own drills (TRAK-636), in the club's order. None when the academy has no club drills or its
+ *  club_drills switch is off: the database shows a coach only their own academy's, and only while it's on. */
+export function useClubDrills() {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: ['coach', user?.id, 'club-drills'],
+    enabled: !!user,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<ClubDrill[]> => {
+      const { data, error } = await supabase.from('club_drills').select('*').order('position').order('name')
+      if (error) throw error
+      return (data ?? []).map(clubDrillFromRow)
+    },
+  })
+}
+
+/** Short-lived links to club drill pictures (a private bucket), by picture name. A picture the coach can't read
+ *  has no link, and its card shows no picture. */
+export function useClubPictures(names: readonly string[]) {
+  const wanted = [...new Set(names.filter(Boolean))].sort()
+  return useQuery({
+    queryKey: ['club-drill-pictures', wanted],
+    enabled: wanted.length > 0,
+    staleTime: 50 * 60_000,
+    queryFn: async (): Promise<Record<string, string>> => {
+      const { data, error } = await supabase.storage.from('club-drills').createSignedUrls(wanted, 60 * 60)
+      if (error) throw error
+      return Object.fromEntries((data ?? []).filter(x => x.path && x.signedUrl && !x.error).map(x => [x.path as string, x.signedUrl]))
+    },
+  })
+}
+
+/** The coach's academy's name, for "<Academy>'s own". Asked only when it will show (`wanted`). */
+export function useAcademyName(wanted = true) {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: ['coach', user?.id, 'academy-name'],
+    enabled: !!user && wanted,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase.from('coach_details').select('organization_id').eq('user_id', user!.id).maybeSingle()
+      if (error) throw error
+      if (!data?.organization_id) return null
+      const org = await supabase.from('organizations').select('name').eq('id', data.organization_id).maybeSingle()
+      return (org.data as { name?: string } | null)?.name ?? null
     },
   })
 }

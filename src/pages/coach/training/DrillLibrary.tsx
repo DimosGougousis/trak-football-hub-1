@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { SearchField } from '@/components/arc/search-field/search-field'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowDown, ArrowUp, Bookmark, ChevronRight, LayoutGrid, List, Minus, Plus, Repeat } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bookmark, ChevronRight, LayoutGrid, List, Minus, Plus, Repeat, Shield } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCoachSquad } from '@/lib/coach-squad'
 import { ON_LIBRARY, PRACTICE_KIND_COLOURS } from '@/lib/fixed-colours'
@@ -10,7 +10,9 @@ import {
   changedBy, characteristic, drillPath, fit, foundAs, shownDrill, squadPlayers, type Changed, kindInfo, kindPath, libraryDrill, nextLevel, practiceKey, practiceLayout, refit, searchDrills, step, typesOf, type Change,
   type Kind, type LibraryDrill, type Squad,
 } from '@/lib/training/library'
-import { useBookmarks, useSquadSize } from '@/components/coach/training/useTraining'
+import { useAcademyName, useBookmarks, useClubDrills, useSquadSize } from '@/components/coach/training/useTraining'
+import { ClubDrillCards } from '@/components/coach/training/club/ClubDrillCard'
+import { CLUB_DRILLS_PATH, searchClubDrills } from '@/lib/training/club'
 import { DrillCards } from '@/components/coach/training/library/DrillCard'
 import { DrillPitch, PitchKey, PitchPicture } from '@/components/coach/training/library/DrillPitch'
 import { PageBookmark } from '@/components/coach/training/library/BookmarkButton'
@@ -116,6 +118,11 @@ export function LibraryHome() {
   const searching = !!query.trim()
   const saved = (bookmarks.data ?? []).filter(id => libraryDrill(id)).length
   const found = squad && searching ? searchDrills(query, squad) : []
+  // TRAK-638: the academy's own drills (TRAK-636): a third tile, and found first by the search. None, no change.
+  const club = useClubDrills().data ?? []
+  const academy = useAcademyName(club.length > 0).data
+  const clubFound = searching ? searchClubDrills(query, club) : []
+  const foundCount = found.length + clubFound.length
 
   return (
     <div className="grid gap-6 pt-2">
@@ -126,13 +133,22 @@ export function LibraryHome() {
 
       {!squad ? <LoadingSkeleton label={t('coachTraining:libLoadingDrills')} rows={3} />
         : searching ? <section aria-label={t('coachTraining:libSearchResults')} className="grid gap-3">
-          <p role="status" className="text-sm text-ink-3">{found.length ? t('coachTraining:libFound', { count: found.length }) : ''}</p>
-          {found.length ? <DrillCards drills={found} players={squad.players} level={squad.level} notes={d => foundAs(d, query, squad)} label={t('coachTraining:drillsFound')} />
-            : <Empty>{t('coachTraining:libNoMatchLike')}</Empty>}
+          <p role="status" className="text-sm text-ink-3">{foundCount ? t('coachTraining:libFound', { count: foundCount }) : ''}</p>
+          {clubFound.length > 0 && <div>
+            <GroupLabel id="found-club">{t('coachTraining:clubDrills')}</GroupLabel>
+            <ClubDrillCards drills={clubFound} label={t('coachTraining:clubDrillsFound')} />
+          </div>}
+          {found.length > 0 && <div>
+            {clubFound.length > 0 && <GroupLabel id="found-library">{t('coachTraining:clubTrakLibrary')}</GroupLabel>}
+            <DrillCards drills={found} players={squad.players} level={squad.level} notes={d => foundAs(d, query, squad)} label={t('coachTraining:drillsFound')} />
+          </div>}
+          {!foundCount && <Empty>{t('coachTraining:libNoMatchLike')}</Empty>}
         </section>
         : <>
-          <div className="grid gap-3 tablet:grid-cols-2">
+          <div className={`grid gap-3 ${club.length ? 'tablet:grid-cols-3' : 'tablet:grid-cols-2'}`}>
             <HomeLink to={MY_DRILLS_PATH} icon={<List aria-hidden size={26} />} title={t('coachTraining:libMyDrills')} note={!bookmarks.isSuccess ? ' ' : saved ? t('coachTraining:libDrillCount', { count: saved }) : t('coachTraining:libNothingAdded')} />
+            {club.length > 0 && <HomeLink to={CLUB_DRILLS_PATH} icon={<Shield aria-hidden size={26} />} title={t('coachTraining:clubDrills')}
+              note={academy ? t('coachTraining:clubDrillsOwn', { club: academy, count: club.length }) : t('coachTraining:clubDrillsOwnNoName', { count: club.length })} />}
             <HomeLink to={allDrillsPath()} icon={<LayoutGrid aria-hidden size={26} />} title={t('coachTraining:libAllDrills')} note={t('coachTraining:libEveryDrill', { count: LIBRARY.length })} />
           </div>
 
