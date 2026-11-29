@@ -5,7 +5,7 @@ import { ChevronLeft } from 'lucide-react'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import { MobileShell, NavBar, LoadError } from '@/components/trak'
-import { changesSinceSeen, markEventOpened, toPlayerEvent, type PlayerEvent as Event } from '@/lib/player-events'
+import { changesSinceSeen, markEventOpened, toPlayerEvent, type EventKind, type PlayerEvent as Event } from '@/lib/player-events'
 import { EventDetails } from '@/components/player/EventDetails'
 import { CantMakeIt } from '@/components/parent/CantMakeIt'
 import { SharedGamePlan } from '@/components/player/SharedGamePlan'
@@ -17,6 +17,11 @@ import { useSeenOnOpen } from '@/lib/tasks'
 import { TrainingPlan } from '@/components/player/TrainingPlan'
 import { dateLocale, useTranslation } from '@/lib/i18n'
 import { format, parseISO } from 'date-fns'
+
+/** TRAK-645: the bottom menu marks the event's own tab; an "Other" event has none, so Home. */
+const TAB: Record<EventKind, string> = {
+  training: '/player/trainings', match: '/player/matches', tournament: '/player/matches', other: '/player/home',
+}
 
 /**
  * The event page (TRAK-130, J8.7): every detail of one of the squad's events.
@@ -113,7 +118,7 @@ export default function PlayerEvent() {
           {back}
           {body}
         </div>}
-      <NavBar role="player" activeTab="/player/matches" onNavigate={navigate} />
+      <NavBar role="player" activeTab={current?.event ? TAB[current.event.kind] : '/player/matches'} onNavigate={navigate} />
     </MobileShell>
   )
 }
