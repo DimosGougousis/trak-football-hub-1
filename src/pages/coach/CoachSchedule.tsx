@@ -472,11 +472,15 @@ export default function CoachSchedule() {
   // this week or following) here, to Schedule's own sheets. TRAK-232: the
   // coach's bell sends ?event=<id>, which only opens that event's day.
   const [params, setParams] = useSearchParams()
+  // Live check 29 Nov: on this page those links come from an event sheet that is still open, and an open sheet blocks
+  // taps outside itself, so the form it asked for couldn't be tapped. A new key remounts the event sheets closed.
+  const [eventSheetsKey, setEventSheetsKey] = useState(0)
   useEffect(() => {
     const action = (['edit', 'publish', 'cancel', 'register', 'event'] as const).find(a => params.has(a))
     const row = action ? calEvents.find(r => r.id === params.get(action)) : undefined
     if (!row) return
     setParams({}, { replace: true })
+    setEventSheetsKey(key => key + 1)
     if (row.event_date) {
       const [y, m] = row.event_date.split('-').map(Number)
       setViewYear(y); setViewMonth(m - 1); setSelected(row.event_date)
@@ -781,7 +785,7 @@ export default function CoachSchedule() {
                       <div className="flex items-start gap-2">
                       <div className="flex-1 min-w-0">
                       {sheetEvent ? (
-                        <EventSheet event={sheetEvent} role="coach" trigger={
+                        <EventSheet key={eventSheetsKey} event={sheetEvent} role="coach" trigger={
                           <button type="button" ref={node => { if (node) cardTriggers.current.set(ev.id, node); else cardTriggers.current.delete(ev.id) }}
                             className="block max-w-full text-left rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                             {titleText}
