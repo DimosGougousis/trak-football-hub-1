@@ -139,7 +139,8 @@ describe('TRAK-640: a club drill\'s page', { timeout: 30_000 }, () => {
   it('Add to training: a new part at the end, for its own minutes; the plan saves the club drill and the staff\'s time', async () => {
     const user = userEvent.setup()
     const soon = onTheMinute(Date.now() + DAY)
-    const { saves } = database([training('soon', soon, 'Pressing')])
+    // TRAK-641: a new plan would start with the club drill in its Rondo part already, so this training has a plan.
+    const { saves } = database([training('soon', soon, 'Pressing')], { soon: [practice(1, 'Warm-up'), practice(2, 'Small-sided game')] })
     renderApp('/coach/training/drills/club/club-1')
     const add = await screen.findByRole('button', { name: 'Add to training' })
     await waitFor(() => expect(add).toBeEnabled())

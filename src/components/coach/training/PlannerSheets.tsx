@@ -4,8 +4,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, ClipboardList } from 'lucide-react'
 import { PART_TYPES, type PartType } from '@/lib/training/shelf'
 import {
-  PART_NAME_MAX, drillKey, fromLibrary, hasOwnDrills, isSameDrill, libraryFor, libraryOf, tagFor, type Part, type PlanDrill, type Usage,
+  PART_NAME_MAX, clubFor, drillKey, fromClub, fromLibrary, hasOwnDrills, isSameDrill, libraryFor, libraryOf, tagFor, type Part, type PlanDrill, type Usage,
 } from '@/lib/training/parts'
+import { playersAndTime, searchClubDrills, type ClubDrill } from '@/lib/training/club'
+import { ClubPicture } from './club/ClubDrillCard'
+import { useClubDrillUses, useClubPictures } from './useTraining'
 import { KIND_ORDER, LIBRARY, START_LEVEL, changedBy, fit, kindInfo, nextLevel, searchDrills, step, type Changed, type LibraryDrill } from '@/lib/training/library'
 import { DrillPitch, PitchKey } from './library/DrillPitch'
 import { AboutDrill, CHIP, ChangeNote, DetailList } from './library/DrillInfo'
@@ -61,18 +64,21 @@ export function AddPartSheet({ open, onClose, onAdd }: { open: boolean; onClose:
   </BottomSheet>
 }
 
-type Filter = 'all' | 'used'
+type Filter = 'all' | 'club' | 'used'
 
 /** Find another drill (TRAK-404, Kostas 10 Nov: a fourth choice, from the whole Drill Library). The part's own drills
  *  first, grouped by drill type (team drills first, then Individual and Goalkeeping), then the rest of the Library by
  *  kind; the search covers it all. */
-export function MoreDrillsSheet({ part, players, usage, bookmarks, onClose, onPick }: {
-  part: Part | null; players: number; usage: Usage; bookmarks: readonly string[]; onClose: () => void; onPick: (drill: PlanDrill) => void
+export function MoreDrillsSheet({ part, players, usage, bookmarks, club = [], onClose, onPick }: {
+  part: Part | null; players: number; usage: Usage; bookmarks: readonly string[]; club?: readonly ClubDrill[]; onClose: () => void
+  onPick: (drill: PlanDrill) => void
 }) {
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
+  // TRAK-641: an academy with club drills opens on them; All is the Trak Library.
+  const start: Filter = club.length ? 'club' : 'all'
+  const [filter, setFilter] = useState<Filter>(start)
   const { t } = useTranslation()
-  useEffect(() => { if (part) { setQuery(''); setFilter('all') } }, [part?.key]) // eslint-disable-line react-hooks/exhaustive-deps -- a new part starts afresh
+  useEffect(() => { if (part) { setQuery(''); setFilter(start) } }, [part?.key]) // eslint-disable-line react-hooks/exhaustive-deps -- a new part starts afresh
   const own = useMemo(() => part ? libraryFor(part.type) : [], [part])
   const rest = useMemo(() => part && hasOwnDrills(part.type) ? LIBRARY.filter(d => !own.includes(d)) : [], [part, own])
   const pool = useMemo(() => [...own, ...rest], [own, rest])
@@ -98,8 +104,11 @@ export function MoreDrillsSheet({ part, players, usage, bookmarks, onClose, onPi
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[220px] flex-1"><SearchField label={t('coachTraining:searchDrills')} placeholder={t('coachTraining:searchDrillsEx')} value={query} onValueChange={setQuery} /></div>
         <SegmentedControl label={t('coachTraining:show')} value={filter} onValueChange={value => setFilter(value as Filter)}
-          options={[{ value: 'all', label: t('coachTraining:filterAll') }, { value: 'used', label: t('coachTraining:youveUsed') }]} />
+          options={[{ value: 'all', label: t('coachTraining:filterAll') },
+            ...(club.length ? [{ value: 'club', label: t('coachTraining:clubDrills') }] : []),
+            { value: 'used', label: t('coachTraining:youveUsed') }]} />
       </div>
+      {filter === 'club' ? <ClubChoices part={part} club={club} query={query} onPick={onPick} /> : <>
       {/* TRAK-457: nothing used yet is an empty state (an icon, "No drills yet"), not a sentence. */}
       {groups.length === 0 ? filter === 'used' && !query.trim()
         ? <EmptyState icon={<ClipboardList size={24} strokeWidth={1.5} />} title={t('coachTraining:noneUsed')} />
@@ -125,9 +134,46 @@ export function MoreDrillsSheet({ part, players, usage, bookmarks, onClose, onPi
             })}
           </ul>
         </section>)}
+      </>}
       <div className="flex justify-end"><Button variant="secondary" onClick={onClose}>{t('coachSchedule:close')}</Button></div>
     </div>
   </BottomSheet>
+}
+
+/** TRAK-641: Find another drill's Club drills choice: the club drills that fit the part first, then the club's other
+ *  drills, each with its picture, players · time and how many trainings used it. The search looks through them. */
+function ClubChoices({ part, club, query, onPick }: { part: Part; club: readonly ClubDrill[]; query: string; onPick: (drill: PlanDrill) => void }) {
+  const { t } = useTranslation()
+  const found = query.trim() ? searchClubDrills(query, club) : [...club]
+  const fits = clubFor(part.type, found)
+  const others = found.filter(d => !fits.includes(d))
+  const pictures = useClubPictures(found.map(d => d.pictures[0] ?? ''))
+  const uses = useClubDrillUses()
+  const groups = [
+    { name: t('coachTraining:clubFor', { part: partName(part.name) }), drills: fits },
+    { name: t('coachTraining:clubOthers'), drills: others },
+  ].filter(g => g.drills.length)
+  if (!groups.length) return <p className="text-[15px] text-ink-2">{t('coachTraining:noDrillsMatch')}</p>
+  return <>{groups.map((group, i) => <section key={group.name} aria-label={group.name} className="grid gap-2">
+    {i > 0 && <hr aria-hidden className="border-line" />}
+    <h3 className="text-xs font-medium uppercase tracking-[0.08em] text-ink-3">{group.name}</h3>
+    <ul aria-label={group.name} className="divide-y divide-line rounded-2xl border border-line bg-surface px-4">
+      {group.drills.map(drill => {
+        const picked = part.drill?.source === 'club' && part.drill.club_drill === drill.id
+        const used = uses.data?.[drill.id]?.length ?? 0
+        return <li key={drill.id} className="flex items-center justify-between gap-3 py-3">
+          <ClubPicture src={drill.pictures[0] ? pictures.data?.[drill.pictures[0]] : undefined} className="w-[88px] flex-none rounded-lg border border-line" />
+          <div className="grid min-w-0 flex-1 gap-1">
+            <p className="text-[15px] font-medium text-ink break-words">{drill.name}</p>
+            <p className="text-[13px] text-ink-3">{playersAndTime(drill)}</p>
+            {uses.isSuccess && <p className="text-[13px] text-brand">{t('coachTraining:clubUsedIn', { count: used })}</p>}
+          </div>
+          {picked ? <Badge tone="success"><Check aria-hidden size={14} />{t('coachTraining:picked')}</Badge>
+            : <Button size="sm" variant="secondary" aria-label={t('coachTraining:pickNamed', { name: drill.name })} onClick={() => onPick(fromClub(drill))}>{t('coachTraining:pick')}</Button>}
+        </li>
+      })}
+    </ul>
+  </section>)}</>
 }
 
 /** View drill: a Library drill fitted to the squad, with its picture, Easier / Harder (and what changed), the five

@@ -401,5 +401,7 @@
   "clubNotUsed": "Not in any training yet.",
   "clubPicture": "Picture {{n}}",
   "clubPictures": "Pictures",
-  "clubPictureAlt": "{{name}}: your staff’s picture"
+  "clubPictureAlt": "{{name}}: your staff’s picture",
+  "clubFor": "Club drills for {{part}}",
+  "clubOthers": "Other club drills"
 }

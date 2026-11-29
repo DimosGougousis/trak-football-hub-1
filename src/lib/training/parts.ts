@@ -77,12 +77,16 @@ export function libraryPart(drill: LibraryDrill, players: number, level: number)
 export function fromClub(drill: ClubDrill): PlanDrill {
   const detail = (text: string) => clip(text, DRILL_LIMITS.detail)
   return {
-    name: clip(drill.name, DRILL_LIMITS.name), minutes: 0, how: clip(drill.how.join('\n'), DRILL_LIMITS.how),
+    // TRAK-641: the drill's own minutes, so picking it sets the part's length.
+    name: clip(drill.name, DRILL_LIMITS.name), minutes: clubMinutes(drill), how: clip(drill.how.join('\n'), DRILL_LIMITS.how),
     tell: clip(drill.watch.join('\n'), DRILL_LIMITS.tell), area: detail(drill.area), numbers: detail(drill.players),
     direction: '', targets: '', conditions: '', source: 'club', trak_drill: null, drill_id: null, library_session: null,
     players_kind: null, group_size: null, trak_level: null, club_drill: drill.id, time_label: clip(drill.timeLabel, 40) || null,
   }
 }
+
+/** A club drill's minutes, kept to what a plan part takes (5 to 60). */
+export const clubMinutes = (drill: Pick<ClubDrill, 'minutes'>) => Math.min(60, Math.max(5, Math.round(drill.minutes)))
 
 /** The part a club drill fills: its kind's part. */
 export const clubPartType = (drill: Pick<ClubDrill, 'kind'>): PartType =>
@@ -91,7 +95,7 @@ export const clubPartType = (drill: Pick<ClubDrill, 'kind'>): PartType =>
 /** TRAK-640: the part a club drill joins a plan as: its kind's part, for the drill's own minutes. */
 export function clubPart(drill: ClubDrill): Part {
   const type = clubPartType(drill)
-  return { key: newKey(), type, name: partInfo(type).name, minutes: Math.min(60, Math.max(5, drill.minutes)), drill: fromClub(drill) }
+  return { key: newKey(), type, name: partInfo(type).name, minutes: clubMinutes(drill), drill: fromClub(drill) }
 }
 
 /** TRAK-392: the Library drill a plan's drill is, or undefined (a drill from an older plan: Trak's old shelf, the
@@ -187,13 +191,19 @@ export function libraryFor(type: PartType): LibraryDrill[] {
   return drills.sort((a, b) => drillOrder(a) - drillOrder(b))
 }
 
+/** TRAK-641: the academy's club drills that fit a part (every one for a part the coach named), in the club's order. */
+export const clubFor = (type: PartType, club: readonly ClubDrill[]) => club.filter(d => type === 'own' || clubPartType(d) === type)
+
 /** The drills that fit a part, from the Library (TRAK-392; was Trak's shelf and the coach's own), fitted to the squad
- *  at the standard level. */
-export function candidates(type: PartType, players: number): PlanDrill[] {
+ *  at the standard level. TRAK-641 (Kostas, 28 Nov): an academy with club drills that fit the part gets those instead,
+ *  so all three choices are its own; the Library stays one tap away in Find another drill. */
+export function candidates(type: PartType, players: number, club: readonly ClubDrill[] = []): PlanDrill[] {
+  const own = clubFor(type, club)
+  if (own.length) return own.map(fromClub)
   return libraryFor(type).map(d => fromLibrary(d, players, START_LEVEL))
 }
 
-const forTeam = (d: PlanDrill) => libraryOf(d)?.focus === 'team'
+const forTeam = (d: PlanDrill) => d.source === 'club' || libraryOf(d)?.focus === 'team'
 
 const used = (usage: Usage, d: PlanDrill) => { const key = drillKey(d); return key ? usage.byDrill.get(key) : undefined }
 
@@ -235,8 +245,11 @@ export function shownFor(type: PartType, picked: PlanDrill | null, all: PlanDril
 export function tagFor(d: PlanDrill, type: PartType, all: PlanDrill[], usage: Usage, bookmarks: readonly string[] = []): string {
   const u = used(usage, d)
   // TRAK-408: in the language showing (English as it was).
-  if (u && same(usualFor(type, all, usage), d)) return i18n.t('coachTraining:tagUsual', { count: u.count, plans: usage.plans })
-  if (u) return i18n.t('coachTraining:tagLastUsed', { day: u.last })
+  const usageTag = !u ? '' : same(usualFor(type, all, usage), d) ? i18n.t('coachTraining:tagUsual', { count: u.count, plans: usage.plans })
+    : i18n.t('coachTraining:tagLastUsed', { day: u.last })
+  // TRAK-641: a club drill always says so, then how the coach has used it.
+  if (d.source === 'club') return [i18n.t('coachTraining:clubChip'), usageTag].filter(Boolean).join(' · ')
+  if (usageTag) return usageTag
   const lib = libraryOf(d)
   if (lib) return same(usualFor(type, all, usage), d) ? i18n.t('coachTraining:tagStarter') : bookmarks.includes(lib.id) ? i18n.t('coachTraining:tagInMyDrills') : ''
   if (d.source === 'drill') return i18n.t('coachTraining:tagMyDrill')
@@ -261,8 +274,12 @@ export function lastShape(past: PastPlan[]): Shape | null {
 export const standardShape = (): Shape => STANDARD.map(type => ({ type, name: partInfo(type).name, minutes: partInfo(type).mins }))
 
 /** A new plan from a shape: each part with its usual drill picked, fitted to the squad. */
-export function partsFromShape(shape: Shape, players: number, usage: Usage): Part[] {
-  return shape.map(s => ({ key: newKey(), ...s, drill: usualFor(s.type, candidates(s.type, players), usage) }))
+export function partsFromShape(shape: Shape, players: number, usage: Usage, club: readonly ClubDrill[] = []): Part[] {
+  return shape.map(s => {
+    const drill = usualFor(s.type, candidates(s.type, players, club), usage)
+    // TRAK-641: a club drill sets the part's length to its own.
+    return { key: newKey(), ...s, minutes: drill?.source === 'club' && drill.minutes ? drill.minutes : s.minutes, drill }
+  })
 }
 
 export const isStandard = (parts: Pick<Part, 'type' | 'name'>[]) => parts.length === STANDARD.length
@@ -275,6 +292,14 @@ export function fitLine(total: number, length: number | null): string | null {
   if (!length) return null
   const diff = total - length
   return diff === 0 ? i18n.t('coachTraining:fitsMinutes', { length }) : diff > 0 ? i18n.t('coachTraining:minOver', { diff }) : i18n.t('coachTraining:minSpare', { diff: -diff })
+}
+
+/** TRAK-641 (Kostas, 28 Nov: keep his wording): a How long? choice's words. The club drill's own length reads as the
+ *  staff write it, "4×6′ · 24 min"; every other choice, "24 min". */
+export function minuteLabel(m: number, part: Pick<Part, 'minutes' | 'drill'>): string {
+  const d = part.drill
+  const own = d?.source === 'club' && d.time_label && (d.minutes ? d.minutes === m : part.minutes === m)
+  return own ? `${d!.time_label} · ${m} min` : `${m} min`
 }
 
 /** The minute choices for a part: its type's, plus whatever it's set to. */
