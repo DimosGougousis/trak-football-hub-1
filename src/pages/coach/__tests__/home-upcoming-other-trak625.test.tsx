@@ -17,6 +17,10 @@ import { forgetScreens } from '@/lib/screen-memory'
 const NOW = new Date('2026-11-04T12:00:00Z')
 // Times are UTC, whatever the machine's time zone.
 const at = (iso: string) => new Date(`${iso}:00Z`)
+// TRAK-646: an event's instant is its wall clock on the academy's clock (Dubai, +4), as the database stamps it, and the
+// coach's phone is on that clock too. A wall clock read as UTC is Lisbon's winter clock since Lisbon is allowed.
+const DUBAI = 4 * 60 * 60_000
+const machineZone = process.env.TZ
 let n = 0
 let COACH = { id: 'coach-625' }
 
@@ -24,7 +28,7 @@ function event(id: string, type: 'training' | 'match' | 'other', starts: string,
   const start = at(starts)
   return {
     id, coach_user_id: COACH.id, squad: 'U16', title: `Training ${id}`, event_type: type, published: true, status: 'scheduled',
-    starts_at: start.toISOString(), ends_at: new Date(start.getTime() + 90 * 60_000).toISOString(),
+    starts_at: new Date(start.getTime() - DUBAI).toISOString(), ends_at: new Date(start.getTime() - DUBAI + 90 * 60_000).toISOString(),
     event_date: starts.slice(0, 10), start_time: `${starts.slice(11, 16)}:00`, venue: 'Pitch 2', opponent: null, home_away: null, ...over,
   }
 }
@@ -69,12 +73,13 @@ function home({ events, practices = [], gamePlans = [], features = ['events', 't
 }
 
 beforeEach(() => {
+  process.env.TZ = 'Asia/Dubai'
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   COACH = { id: `coach-625-${++n}` }
   signInAs(COACH)
 })
-afterEach(() => { vi.useRealTimers(); cleanup(); forgetScreens(); localStorage.clear() })
+afterEach(() => { vi.useRealTimers(); cleanup(); forgetScreens(); localStorage.clear(); process.env.TZ = machineZone })
 
 type Own = { id: string; coach_user_id: string; title: string; due_on: string; urgent: boolean; done_at: string | null; created_at: string; calendar_event_id?: string | null }
 let mine: Own[] = []

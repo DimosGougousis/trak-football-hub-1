@@ -105,7 +105,7 @@ function isRealDate(s) {
 // Validates the whole file. Returns the rows ready to load and every problem
 // found, each naming its CSV line (the header is line 1) and never the data.
 // The academies' clocks (organizations.time_zone, TRAK-175).
-export const TIME_ZONES = ['Asia/Dubai', 'Europe/Athens'];
+export const TIME_ZONES = ['Asia/Dubai', 'Europe/Athens', 'Europe/Madrid', 'Europe/Lisbon'];
 
 /** The date (YYYY-MM-DD) on an academy's clock at an instant. */
 export function academyToday(timeZone = 'Asia/Dubai', at = new Date()) {

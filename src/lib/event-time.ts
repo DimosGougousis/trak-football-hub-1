@@ -257,9 +257,29 @@ export function calendarFieldsFromInstant(
   }
 }
 
-// ponytail: an academy's zone is read from its UTC offset that day. Madrid's summer (+2) is Athens's winter, so a Madrid
-// event from late March to late October reads "Athens time"; pass the academy's zone name to fix it once that matters.
-const ACADEMY_ZONES: Record<number, string> = { 240: 'Dubai time', 180: 'Athens time', 120: 'Athens time', 60: 'Madrid time' }
+/** The academies' clocks (organizations_time_zone_supported) and what a screen writes after a time on one. */
+const ACADEMY_ZONES: Record<string, string> = {
+  'Asia/Dubai': 'Dubai time',
+  'Europe/Athens': 'Athens time',
+  'Europe/Madrid': 'Madrid time',
+  'Europe/Lisbon': 'Lisbon time',
+}
+
+const zoneFormats = new Map<string, Intl.DateTimeFormat>()
+
+/** A zone's UTC offset in minutes at an instant, e.g. +60 for Madrid in winter. */
+function zoneOffsetAt(zone: string, at: number): number {
+  let format = zoneFormats.get(zone)
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    })
+    zoneFormats.set(zone, format)
+  }
+  const p = Object.fromEntries(format.formatToParts(at).map(part => [part.type, part.value]))
+  const wallClock = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute))
+  return Math.round((wallClock - Math.floor(at / 60_000) * 60_000) / 60_000)
+}
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
@@ -268,20 +288,27 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
  * and start come from the instant in the phone's own time zone, so 19:00 in
  * Athens reads 20:00 on a phone in Dubai. An event with no time yet keeps the
  * academy's day. Forms, the share text and the emails stay on the academy's
- * clock (displayEventTime). Only an academy's own gap moves a time (Dubai +4,
- * Athens +2 or +3, the zones the database allows); anything else stays as typed.
+ * clock (displayEventTime). Only the gap of one of the academies' clocks moves a
+ * time (ACADEMY_ZONES, the zones the database allows); anything else stays as typed.
  */
 export function phoneEventTime(row: { event_date?: string | null; start_time?: string | null; starts_at?: string | null }):
   { date: string; time: string | null } {
   const academy = displayEventTime(row)
-  if (!academy.time || !row.starts_at || academyOffset(academy.date, academy.time, row.starts_at) === null) return academy
+  if (!academy.time || !row.starts_at || academyZone(academy.date, academy.time, row.starts_at) === null) return academy
   return localParts(row.starts_at)
 }
 
-/** The academy's UTC offset in minutes, read from an event's wall clock and its instant; null when it isn't one Trak knows. */
-function academyOffset(date: string, time: string, startsAt: string): number | null {
-  const offset = Math.round((Date.parse(`${date}T${time}:00Z`) - Date.parse(startsAt)) / 60_000)
-  return offset in ACADEMY_ZONES ? offset : null
+/**
+ * The academy's clock, read from an event's wall clock and its instant: the allowed zone whose UTC offset at that
+ * instant is the gap between them. TRAK-646: Europe moves its clocks at the same instant everywhere, so on any day
+ * Lisbon, Madrid and Athens are 0/1/2 h in winter and 1/2/3 h in summer, and Dubai 4 h: never two zones on one gap.
+ * (The old offset-only table read Madrid's summer as Athens and Lisbon's summer as Madrid.) Null when no zone fits.
+ */
+function academyZone(date: string, time: string, startsAt: string): string | null {
+  const at = Date.parse(startsAt)
+  const gap = Math.round((Date.parse(`${date}T${time}:00Z`) - at) / 60_000)
+  if (Number.isNaN(gap)) return null
+  return Object.keys(ACADEMY_ZONES).find(zone => zoneOffsetAt(zone, at) === gap) ?? null
 }
 
 /** Another of an event's academy times (its meet time) on this phone's clock: moved by the same gap as its start. */
@@ -302,16 +329,15 @@ export function phoneClock(row: { event_date?: string | null; start_time?: strin
  * academy's own time for a second line, "19:00 Athens time" ("Wed 01:00 Athens
  * time" on another day). Null when the two agree, so a phone in the academy's
  * zone shows no zone at all. `date` and `time` are the academy's wall clock
- * (TRAK-175) and starts_at the instant, so the gap is the academy's UTC offset
- * that day. The database allows two zones (organizations_time_zone_supported):
- * Dubai is always +4, Athens +2 or +3.
+ * (TRAK-175) and starts_at the instant, so the gap names the academy's clock
+ * (academyZone): "Dubai time", "Athens time", "Madrid time" or "Lisbon time".
  */
 export function academyClock(event: { date: string; time: string | null; startsAt?: string | null }): string | null {
   if (!event.time || !event.startsAt) return null
-  const offset = academyOffset(event.date, event.time, event.startsAt)
+  const academy = academyZone(event.date, event.time, event.startsAt)
   const instant = new Date(event.startsAt)
-  if (offset === null || -instant.getTimezoneOffset() === offset) return null
-  const zone = ACADEMY_ZONES[offset]
+  if (academy === null || -instant.getTimezoneOffset() === zoneOffsetAt(academy, instant.getTime())) return null
+  const zone = ACADEMY_ZONES[academy]
   const day = instant.toLocaleDateString('en-CA') === event.date ? ''
     : `${new Date(`${event.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })} `
   return `${day}${event.time} ${zone}`

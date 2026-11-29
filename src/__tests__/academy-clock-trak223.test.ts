@@ -76,8 +76,9 @@ describe('TRAK-223: the academy line, only when the clocks differ', () => {
     expect(academyClock({ ...WINTER, time: null })).toBeNull()
     expect(academyClock({ ...WINTER, startsAt: null })).toBeNull()
     expect(academyClock({ ...WINTER, startsAt: 'not a date' })).toBeNull()
-    // An offset that isn't Dubai's or Athens's: the time isn't moved, so there's no second line either.
-    expect(academyClock({ ...WINTER, startsAt: '2026-10-28T17:00:00+00:00' })).toBeNull()
+    // An offset that isn't one of the academies' clocks (-3 h; since TRAK-646 +0 is Lisbon's winter): the time isn't
+    // moved, so there's no second line either.
+    expect(academyClock({ ...WINTER, startsAt: '2026-10-28T20:00:00+00:00' })).toBeNull()
     on('Asia/Dubai')
     expect(phoneEventTime({ event_date: '2026-10-28', start_time: '17:00:00', starts_at: '2099-01-01T13:00:00Z' })).toEqual({ date: '2026-10-28', time: '17:00' })
   })
