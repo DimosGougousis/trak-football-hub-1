@@ -403,5 +403,10 @@
   "clubPictures": "Pictures",
   "clubPictureAlt": "{{name}}: your staff’s picture",
   "clubFor": "Club drills for {{part}}",
-  "clubOthers": "Other club drills"
+  "clubOthers": "Other club drills",
+  "viewMatchBefore_one": "The day before {{opponent}}",
+  "viewMatchBefore_other": "{{count}} days before {{opponent}}",
+  "viewMatchAfter_one": "The day after {{opponent}}",
+  "viewMatchAfter_other": "{{count}} days after {{opponent}}",
+  "viewNote": "Note: {{text}}"
 }

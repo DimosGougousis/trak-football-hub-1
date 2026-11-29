@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useFeature } from '@/components/trak/parked'
 import type { Json, Tables } from '@/integrations/supabase/types'
 import { WEEK, trainingEnd } from '@/lib/training/sessions'
-import type { SavedPractice } from '@/lib/training/plans'
+import type { NearMatch, SavedPractice } from '@/lib/training/plans'
 import { toSave, type Part } from '@/lib/training/parts'
 import type { Again } from '@/lib/training/next'
 import type { EventRow } from '@/lib/coach-events'
@@ -370,6 +370,22 @@ export function useClubDrillUses() {
       }
       for (const list of Object.values(uses)) list.sort((x, y) => x.starts_at.localeCompare(y.starts_at))
       return uses
+    },
+  })
+}
+
+/** TRAK-642: the coach's matches, for View's note ("4 days before …"). Not cancelled; the type is checked here too. */
+export function useNearMatches() {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: ['coach', user?.id, 'near-matches'],
+    enabled: !!user,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<NearMatch[]> => {
+      const { data, error } = await supabase.from('coach_calendar_events').select('id, squad, title, opponent, event_date, event_type, status')
+        .eq('coach_user_id', user!.id).eq('event_type', 'match').neq('status', 'cancelled')
+      if (error) throw error
+      return (data ?? []).filter(e => e.event_type === 'match' && e.status !== 'cancelled')
     },
   })
 }

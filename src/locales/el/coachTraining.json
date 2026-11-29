@@ -403,5 +403,10 @@
   "clubPictures": "Εικόνες",
   "clubPictureAlt": "{{name}}: η εικόνα του επιτελείου σας",
   "clubFor": "Ασκήσεις συλλόγου για {{part}}",
-  "clubOthers": "Άλλες ασκήσεις συλλόγου"
+  "clubOthers": "Άλλες ασκήσεις συλλόγου",
+  "viewMatchBefore_one": "Μία μέρα πριν από τον αγώνα με {{opponent}}",
+  "viewMatchBefore_other": "{{count}} μέρες πριν από τον αγώνα με {{opponent}}",
+  "viewMatchAfter_one": "Μία μέρα μετά τον αγώνα με {{opponent}}",
+  "viewMatchAfter_other": "{{count}} μέρες μετά τον αγώνα με {{opponent}}",
+  "viewNote": "Σημείωση: {{text}}"
 }

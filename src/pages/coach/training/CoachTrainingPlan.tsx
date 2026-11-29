@@ -8,13 +8,18 @@ import { CalendarDays, Check, Clock, Eye, MapPin, Notebook, Share, Users } from 
 import { DRILL_DETAILS, trainingEnd, trainingMinutes } from '@/lib/training/sessions'
 import { loopState, practiceStarts } from '@/lib/training/loop'
 import { againLabel } from '@/lib/training/next'
-import { fromSaved, planPath, viewPath, type Practice } from '@/lib/training/plans'
+import { fromSaved, matchNote, planPath, viewPath, type Practice } from '@/lib/training/plans'
+import { clubDrillPath } from '@/lib/training/club'
+import { drillPath, libraryDrill, squadPlayers } from '@/lib/training/library'
+import { DrillPitch } from '@/components/coach/training/library/DrillPitch'
+import { ClubPicture } from '@/components/coach/training/club/ClubDrillCard'
+import { CHIP } from '@/components/coach/training/library/DrillInfo'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCoachSquad } from '@/lib/coach-squad'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import type { EventRow } from '@/lib/coach-events'
 import { gameWhen } from '@/components/coach/games/useGames'
-import { useNotes, usePlan, useRegisters, useTraining, type Plan, type Training } from '@/components/coach/training/useTraining'
+import { useClubDrills, useClubPictures, useNearMatches, useNotes, usePlan, useRegisters, useSquadSize, useTraining, type Plan, type Training } from '@/components/coach/training/useTraining'
 import { CoachTrail } from '@/components/coach/CoachTrail'
 import { RegisterSheet } from '@/components/coach/training/RegisterSheet'
 import { NotesForm } from '@/components/coach/training/NotesForm'
@@ -226,6 +231,17 @@ function PitchView({ training, plan }: { training: Training; plan: Plan | null }
   const { t } = useTranslation()
   const { day, time } = gameWhen(training)
   const starts = practiceStarts(time || null, practices)
+  // TRAK-642 (Kostas, 28 Nov): each part shows its drill's picture: the club's own for a club drill, Trak's pitch for a
+  // Library drill, fitted to the squad at the level saved. The picture and the name open the drill's page.
+  const club = useClubDrills().data ?? []
+  const clubOf = (p: Practice) => p.source === 'club' && p.club_drill ? club.find(d => d.id === p.club_drill) : undefined
+  const pictures = useClubPictures(practices.map(p => clubOf(p)?.pictures[0] ?? ''))
+  const size = useSquadSize(training.squad)
+  const players = squadPlayers(size.data ?? 0)
+  // TRAK-642: a note under the title: where the training sits around a match ("4 days before …"), and the plan's note.
+  const near = matchNote(training, useNearMatches().data ?? [])
+  const note = [near && t(near.when === 'before' ? 'coachTraining:viewMatchBefore' : 'coachTraining:viewMatchAfter', { count: near.count, opponent: near.opponent }),
+    plan?.note?.trim()].filter(Boolean).join(' · ')
   // TRAK-429: the coach pages' width, its title where theirs is.
   return <div className="grid gap-5 pt-5">
     {/* TRAK-334: opened from Training home's View plan, the trail goes back there; from the training's page, to that,
@@ -235,12 +251,20 @@ function PitchView({ training, plan }: { training: Training; plan: Plan | null }
       <p className="text-[11px] font-medium uppercase tracking-[.09em] text-brand">{t('coachTraining:view')}</p>
       <h1 className={INNER_TITLE}>{[day, time].filter(Boolean).join(' · ')}</h1>
       <p className="text-base text-ink-2 break-words">{[training.title, venueName(training.venue)].filter(Boolean).join(' · ')}</p>
+      {note && <p className="text-[15px] text-ink-2 break-words">{t('coachTraining:viewNote', { text: note })}</p>}
     </header>
     {practices.length === 0 ? <p className="text-[17px] text-ink-2">{t('coachTraining:nothingPlannedYet')} <Link to={planPath(training.id)} className={linkClass}>{t('coachTraining:planIt')}</Link></p>
       : <ol aria-label="Practices to run" className="grid gap-3">
         {practices.map((practice, i) => {
-          const details = detailsLine(practice)
-          return <li key={i} className="flex gap-4 rounded-2xl border border-line bg-surface p-4 tablet:p-5">
+          const own = clubOf(practice)
+          const lib = practice.source === 'trak' ? libraryDrill(practice.trak_drill ?? undefined) : undefined
+          const href = own ? clubDrillPath(own.id) : lib ? drillPath(lib.id) : null
+          const isClub = practice.source === 'club'
+          // A club drill's line is its time and players, in the staff's wording.
+          const details = isClub ? [practice.time_label, practice.numbers?.trim()].filter(Boolean).join(' · ') : detailsLine(practice)
+          const picture = own ? <ClubPicture src={own.pictures[0] ? pictures.data?.[own.pictures[0]] : undefined} />
+            : lib && size.isSuccess ? <DrillPitch drill={lib} players={players} level={practice.trak_level ?? 3} variant="card" /> : null
+          return <li key={i} className="flex flex-wrap gap-4 rounded-2xl border border-line bg-surface p-4 tablet:flex-nowrap tablet:p-5">
             <div className="w-16 flex-none text-center">
               {starts[i] && <p className="text-[15px] font-medium text-brand">{starts[i]}</p>}
               <p className="text-[28px] font-medium leading-none text-ink">{practice.minutes}</p>
@@ -249,10 +273,14 @@ function PitchView({ training, plan }: { training: Training; plan: Plan | null }
             <div className="grid min-w-0 flex-1 content-start gap-1.5">
               {/* TRAK-341: the part it fills, when it isn't named after the drill. */}
               {practice.part && practice.part !== practice.name && <p className="text-[15px] font-medium text-brand break-words">{partName(practice.part)}</p>}
-              <p className="text-[22px] font-medium leading-snug text-ink break-words">{practice.name}</p>
+              {href ? <Link to={href} className="text-[22px] font-medium leading-snug text-ink break-words hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{practice.name}</Link>
+                : <p className="text-[22px] font-medium leading-snug text-ink break-words">{practice.name}</p>}
               {practice.tell.trim() && <p className="text-[19px] leading-snug text-ink break-words">“{practice.tell.trim()}”</p>}
               {details && <p className="text-[17px] text-ink-2 break-words">{details}</p>}
+              {isClub && <span className={`${CHIP} justify-self-start`}>{t('coachTraining:clubChip')}</span>}
             </div>
+            {picture && href && <Link to={href} aria-hidden tabIndex={-1}
+              className="block w-full flex-none self-center overflow-hidden rounded-xl border border-line tablet:w-[220px]">{picture}</Link>}
           </li>
         })}
       </ol>}

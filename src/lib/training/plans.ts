@@ -32,6 +32,8 @@ export type Practice = DrillDraft & {
   library_session: string | null
   /** TRAK-340: the part it fills, as the coach named it. */
   part?: string
+  /** TRAK-642: what View shows its picture from: a Library drill (and its level), or a club drill (and its time). */
+  trak_drill?: string | null; trak_level?: number | null; club_drill?: string | null; time_label?: string | null
 }
 
 export type SavedPractice = Pick<Tables<'training_plan_practices'>, 'position' | 'name' | 'minutes' | 'how' | 'tell' | 'area'
@@ -55,6 +57,26 @@ export function sourceLabel(practice: Pick<Practice, 'source'> & { library_sessi
     return session ? `Library · ${libraryOf(session).label}` : 'Library'
   }
   return practice.source === 'drill' ? 'Your drill' : 'Written here'
+}
+
+/** A match near a training, for View's note (TRAK-642). */
+export type NearMatch = { squad: string | null; title: string; opponent: string | null; event_date: string | null }
+const DAY_MS = 24 * 60 * 60 * 1000
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / DAY_MS)
+
+/** TRAK-642 (Kostas, 28 Nov: keep the note): where a training sits around its squad's matches, the way staff write it
+ *  ("-4 Sta Clara"): the next match up to 7 days on ("4 days before"), else the last one up to 3 days back ("2 days
+ *  after"). A match on the same day, or none near, says nothing. Calendar days, by the events' own dates. */
+export function matchNote(training: { event_date: string | null; squad: string | null }, matches: readonly NearMatch[]):
+  { when: 'before' | 'after'; count: number; opponent: string } | null {
+  if (!training.event_date) return null
+  const near = matches.filter(m => m.event_date && (!training.squad || !m.squad || m.squad === training.squad))
+    .map(m => ({ m, d: daysBetween(training.event_date!, m.event_date!) }))
+  const name = (m: NearMatch) => (m.opponent || m.title).trim()
+  const next = near.filter(x => x.d >= 1 && x.d <= 7).sort((a, b) => a.d - b.d)[0]
+  if (next) return { when: 'before', count: next.d, opponent: name(next.m) }
+  const last = near.filter(x => x.d <= -1 && x.d >= -3).sort((a, b) => b.d - a.d)[0]
+  return last ? { when: 'after', count: -last.d, opponent: name(last.m) } : null
 }
 
 export const plannedMinutes = (practices: Pick<Practice, 'minutes'>[]) => practices.reduce((sum, p) => sum + p.minutes, 0)
