@@ -10,14 +10,17 @@ import {
   changedBy, characteristic, drillPath, fit, foundAs, shownDrill, squadPlayers, type Changed, kindInfo, kindPath, libraryDrill, nextLevel, practiceKey, practiceLayout, refit, searchDrills, step, typesOf, type Change,
   type Kind, type LibraryDrill, type Squad,
 } from '@/lib/training/library'
-import { useAcademyName, useBookmarks, useClubDrills, useSquadSize } from '@/components/coach/training/useTraining'
-import { ClubDrillCards } from '@/components/coach/training/club/ClubDrillCard'
-import { CLUB_DRILLS_PATH, CLUB_GROUPS, CLUB_GROUP_WORD, clubBookmarkId, searchClubDrills, type ClubGroup } from '@/lib/training/club'
+import { useAcademyName, useBookmarks, useClubDrills, useClubDrillUses, useClubPictures, useSquadSize } from '@/components/coach/training/useTraining'
+import { ClubDrillCards, ClubPicture } from '@/components/coach/training/club/ClubDrillCard'
+import { AddClubToTraining } from '@/components/coach/training/library/AddToTraining'
+import { viewPath } from '@/lib/training/plans'
+import { gameWhen } from '@/components/coach/games/useGames'
+import { CLUB_DRILLS_PATH, CLUB_GROUPS, CLUB_GROUP_WORD, CLUB_KIND_WORD, clubBookmarkId, searchClubDrills, type ClubDrill, type ClubGroup } from '@/lib/training/club'
 import { DrillCards } from '@/components/coach/training/library/DrillCard'
 import { DrillPitch, PitchKey, PitchPicture } from '@/components/coach/training/library/DrillPitch'
 import { PageBookmark } from '@/components/coach/training/library/BookmarkButton'
 import { AddToTraining } from '@/components/coach/training/library/AddToTraining'
-import { AboutDrill, CHIP, ChangeNote, DetailList } from '@/components/coach/training/library/DrillInfo'
+import { AboutDrill, CHIP, ChangeNote, DetailList, SIDE_HEADING } from '@/components/coach/training/library/DrillInfo'
 import { CoachTrail } from '@/components/coach/CoachTrail'
 import { LoadError, WIDE_COLUMN } from '@/components/trak'
 import { LoadingSkeleton } from '@/components/trak/LoadingSkeleton'
@@ -272,6 +275,79 @@ export function ClubDrills() {
         </div>}
     </SubPage>
   )
+}
+
+/** TRAK-640 (Club drills 4/7, parent TRAK-636): a club drill's own page, in a Library drill's layout, with the staff's
+ *  picture in place of Trak's pitch (Kostas, 28 Nov). No Players today, Easier or Harder: the picture shows one set-up.
+ *  The facts are the staff's (time, players, pitches, area), with their own name for the drill, and Used in lists the
+ *  coach's trainings that used it. */
+export function ClubDrillPage() {
+  const { t } = useTranslation()
+  const { clubId } = useParams()
+  const club = useClubDrills()
+  const drill = club.data?.find(d => d.id === clubId)
+  if (club.isSuccess && !drill) return <Navigate to={CLUB_DRILLS_PATH} replace />
+  if (club.error) return <SubPage title={t('coachTraining:clubDrills')}>
+    <LoadError what={t('coachTraining:clubDrills')} onRetry={() => void club.refetch()} retrying={club.isFetching} /></SubPage>
+  if (!drill) return <SubPage title={t('coachTraining:clubDrills')}><LoadingSkeleton label={t('coachTraining:libLoadingDrill')} rows={2} /></SubPage>
+  return <SubPage title={drill.name} intro={<span className="flex flex-wrap gap-1.5">
+      <span className={CHIP}>{t(CLUB_KIND_WORD[drill.kind])}</span>
+      <span className={CHIP}>{t(CLUB_GROUP_WORD[drill.group])}</span>
+      <span className={CHIP}>{t('coachTraining:clubChip')}</span>
+    </span>}>
+    <ClubDrillBody key={drill.id} drill={drill} />
+  </SubPage>
+}
+
+function ClubDrillBody({ drill }: { drill: ClubDrill }) {
+  const { t } = useTranslation()
+  const pictures = useClubPictures(drill.pictures)
+  const [shown, setShown] = useState(drill.pictures[0] ?? '')
+  const uses = useClubDrillUses()
+  const usedIn = uses.data?.[drill.id] ?? []
+  const facts = [
+    { key: 'time', name: t('coachTraining:clubFactTime'), value: drill.timeLabel },
+    { key: 'players', name: t('coachTraining:clubFactPlayers'), value: drill.players },
+    { key: 'pitches', name: t('coachTraining:clubFactPitches'), value: drill.pitches },
+    { key: 'area', name: t('coachTraining:clubFactArea'), value: drill.area },
+  ]
+  // The Library's About drill, in the staff's words: the same three sections.
+  const about = { why: drill.why, how: drill.how, watch: drill.watch } as unknown as LibraryDrill
+
+  return <div className="grid items-start gap-4 laptop:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
+    <div className="grid gap-3.5 rounded-2xl border border-line bg-surface p-5 laptop:p-6">
+      <ClubPicture src={pictures.data?.[shown]} alt={t('coachTraining:clubPictureAlt', { name: drill.name })} className="rounded-xl border border-line" />
+      {drill.pictures.length > 1 && <div className="arc">
+        <ChipGroup label={t('coachTraining:clubPictures')} multiple={false} value={[shown]}
+          options={drill.pictures.map((p, i) => ({ value: p, label: t('coachTraining:clubPicture', { n: i + 1 }) }))}
+          onValueChange={next => next[0] && setShown(next[0])} />
+      </div>}
+      <dl className="grid overflow-hidden rounded-xl border border-line tablet:grid-cols-4">
+        {facts.map(f => <div key={f.key}
+          className="flex justify-between gap-3 border-b border-line px-3 py-2.5 last:border-b-0 tablet:grid tablet:content-start tablet:gap-1 tablet:border-b-0 tablet:border-r tablet:last:border-r-0">
+          <dt className="flex-none text-xs text-ink-3">{f.name}</dt>
+          <dd className="text-right text-sm font-medium text-ink [overflow-wrap:anywhere] tablet:text-left">{f.value || '—'}</dd>
+        </div>)}
+      </dl>
+      {drill.theirName && <p className="text-[13px] text-ink-3">{t('coachTraining:clubTheirName', { name: drill.theirName })}</p>}
+    </div>
+    <div className="grid gap-5 rounded-2xl border border-line bg-surface p-5 laptop:p-6">
+      <AboutDrill drill={about} />
+      <section aria-labelledby="club-used-in" className="grid gap-1.5">
+        <h2 id="club-used-in" className={SIDE_HEADING}>{t('coachTraining:clubUsedInHeading')}</h2>
+        {!uses.isSuccess ? null : usedIn.length
+          ? <ul className="grid gap-1 text-[15px]">{usedIn.map(u => <li key={u.id}>
+            <Link to={viewPath(u.id)} className="font-medium text-brand underline-offset-4 hover:underline">{gameWhen(u).day}</Link>
+            <span className="text-ink-3"> · {u.title}</span>
+          </li>)}</ul>
+          : <p className="text-[15px] text-ink-3">{t('coachTraining:clubNotUsed')}</p>}
+      </section>
+      <div className="grid gap-2.5">
+        <AddClubToTraining drill={drill} />
+        <PageBookmark drill={{ id: clubBookmarkId(drill.id), name: drill.name }} />
+      </div>
+    </div>
+  </div>
 }
 
 /* ── A practice page ────────────────────────────────────────────────────── */

@@ -16,7 +16,7 @@ import { libraryDrill, squadPlayers, type LibraryDrill } from '@/lib/training/li
 import type { PlannerState } from '@/lib/training/plans'
 import { partInfo, type PartType } from '@/lib/training/shelf'
 import {
-  NOTE_MAX, PARTS_MAX, PART_NAME_MAX, candidates, fromLibrary, hasOwnDrills, isStandard, libraryOf, libraryPart, isSameDrill, lastShape, minuteOptions, moveTo, newKey,
+  NOTE_MAX, PARTS_MAX, PART_NAME_MAX, candidates, clubPart, fromLibrary, hasOwnDrills, isStandard, libraryOf, libraryPart, isSameDrill, lastShape, minuteOptions, moveTo, newKey,
   partsFromSaved, partsFromShape, planProblem, partColour, shownFor, standardShape, tagFor, usageOf,
   usualFor, type Part, type PastPlan, type PlanDrill, type Usage,
 } from '@/lib/training/parts'
@@ -94,6 +94,19 @@ function startFrom({ state, saved, draft, past, players, usage }: {
     const how = base.length >= PARTS_MAX ? 'full' as const : 'added' as const
     const parts = how === 'added' ? [...base, libraryPart(library, setFor, level)] : base
     return { parts, note, at: REVIEW, fromShape, copiedFrom: null, dirty: how === 'added' || fromShape, added: { name: library.name, how } }
+  }
+  const club = state?.addClub?.drill
+  if (club) {
+    // TRAK-640: a club drill from its page joins the same way, as a new part at the end, for its own minutes. Already in
+    // the plan: not twice.
+    const fromShape = !draft && !saved?.practices.length
+    const base = draft ? draft.parts : saved?.practices.length ? partsFromSaved(saved.practices) : fresh().parts
+    const note = draft?.note ?? saved?.note ?? ''
+    const there = base.findIndex(p => p.drill?.source === 'club' && p.drill.club_drill === club.id)
+    if (there >= 0) return { parts: base, note, at: REVIEW, fromShape, copiedFrom: null, dirty: fromShape, added: { name: club.name, how: 'there', part: base[there].name } }
+    const how = base.length >= PARTS_MAX ? 'full' as const : 'added' as const
+    const parts = how === 'added' ? [...base, clubPart(club)] : base
+    return { parts, note, at: REVIEW, fromShape, copiedFrom: null, dirty: how === 'added' || fromShape, added: { name: club.name, how } }
   }
   if (draft?.parts.length) {
     const at = draft.step < draft.parts.length ? draft.parts[draft.step].key : REVIEW
