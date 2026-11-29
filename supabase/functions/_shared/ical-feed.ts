@@ -53,15 +53,16 @@ export interface FeedOptions {
  * VTIMEZONE). The same closed list as organizations.time_zone: a zone the
  * feed can't describe would leave phones guessing.
  */
-export type FeedTimeZone = 'Asia/Dubai' | 'Europe/Athens' | 'Europe/Madrid'
+export type FeedTimeZone = 'Asia/Dubai' | 'Europe/Athens' | 'Europe/Madrid' | 'Europe/Lisbon'
 export const FEED_TZID: FeedTimeZone = 'Asia/Dubai'
-export const FEED_TIME_ZONES: readonly FeedTimeZone[] = ['Asia/Dubai', 'Europe/Athens', 'Europe/Madrid']
+export const FEED_TIME_ZONES: readonly FeedTimeZone[] = ['Asia/Dubai', 'Europe/Athens', 'Europe/Madrid', 'Europe/Lisbon']
 
 /** What a family reads after a clock time, e.g. "18:30 Athens time". */
 const ZONE_LABEL: Record<FeedTimeZone, string> = {
   'Asia/Dubai': 'Dubai time',
   'Europe/Athens': 'Athens time',
   'Europe/Madrid': 'Madrid time',
+  'Europe/Lisbon': 'Lisbon time',
 }
 
 const VTIMEZONE: Record<FeedTimeZone, string[]> = {
@@ -115,6 +116,26 @@ const VTIMEZONE: Record<FeedTimeZone, string[]> = {
     'TZOFFSETFROM:+0200',
     'TZOFFSETTO:+0100',
     'TZNAME:CET',
+    'END:STANDARD',
+    'END:VTIMEZONE',
+  ],
+  // Portugal: the same EU rules (01:00 UTC both ways), so from 01:00 local in March and back at 02:00 local in October.
+  'Europe/Lisbon': [
+    'BEGIN:VTIMEZONE',
+    'TZID:Europe/Lisbon',
+    'BEGIN:DAYLIGHT',
+    'DTSTART:19810329T010000',
+    'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU',
+    'TZOFFSETFROM:+0000',
+    'TZOFFSETTO:+0100',
+    'TZNAME:WEST',
+    'END:DAYLIGHT',
+    'BEGIN:STANDARD',
+    'DTSTART:19961027T020000',
+    'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU',
+    'TZOFFSETFROM:+0100',
+    'TZOFFSETTO:+0000',
+    'TZNAME:WET',
     'END:STANDARD',
     'END:VTIMEZONE',
   ],
