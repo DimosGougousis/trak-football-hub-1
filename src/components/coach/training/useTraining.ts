@@ -58,7 +58,7 @@ export function useTraining(eventId: string | undefined) {
   })
 }
 
-const PRACTICE_COLUMNS = 'position, name, minutes, how, tell, area, numbers, direction, targets, conditions, source, drill_id, library_session, part, part_type, trak_drill, players_kind, group_size, trak_level'
+const PRACTICE_COLUMNS = 'position, name, minutes, how, tell, area, numbers, direction, targets, conditions, source, drill_id, library_session, part, part_type, trak_drill, players_kind, group_size, trak_level, club_drill, time_label'
 export type Plan = { updatedAt: string; note: string; practices: SavedPractice[] }
 
 /** A training's plan, or null before its first save. Only its coach reads it (the database's rule). */
@@ -342,21 +342,33 @@ export function useClubPictures(names: readonly string[]) {
   })
 }
 
-/** TRAK-639: which of the coach's saved trainings used each club drill (its practices name it), by club drill id. */
+/** One of the coach's trainings that used a club drill. */
+export type ClubUse = { id: string; title: string; starts_at: string; event_date: string | null; start_time: string | null }
+
+/** TRAK-639: which of the coach's saved trainings used each club drill (its practices name it), by club drill id, oldest
+ *  first. TRAK-640: with each training's title and time, for "Used in" on the drill's page. */
 export function useClubDrillUses() {
   const { user } = useAuth()
   return useQuery({
     queryKey: ['coach', user?.id, 'club-drill-uses'],
     enabled: !!user,
-    queryFn: async (): Promise<Record<string, string[]>> => {
+    queryFn: async (): Promise<Record<string, ClubUse[]>> => {
       const { data, error } = await supabase.from('training_plan_practices').select('event_id, club_drill').not('club_drill', 'is', null)
       if (error) throw error
-      const uses: Record<string, string[]> = {}
-      for (const row of data ?? []) {
-        if (!row.club_drill) continue
-        const list = uses[row.club_drill] ??= []
-        if (!list.includes(row.event_id)) list.push(row.event_id)
+      const rows = (data ?? []).filter(r => r.club_drill)
+      const ids = [...new Set(rows.map(r => r.event_id))]
+      if (!ids.length) return {}
+      const events = await supabase.from('coach_calendar_events').select('id, title, starts_at, event_date, start_time').in('id', ids)
+      if (events.error) throw events.error
+      const byId = new Map((events.data ?? []).map(e => [e.id, e as ClubUse]))
+      const uses: Record<string, ClubUse[]> = {}
+      for (const row of rows) {
+        const event = byId.get(row.event_id)
+        if (!event) continue
+        const list = uses[row.club_drill!] ??= []
+        if (!list.some(u => u.id === event.id)) list.push(event)
       }
+      for (const list of Object.values(uses)) list.sort((x, y) => x.starts_at.localeCompare(y.starts_at))
       return uses
     },
   })

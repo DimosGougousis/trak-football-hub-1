@@ -24,7 +24,7 @@ import { NOTE_STEP } from '@/lib/event-edit'
 import { PastPlanSheet } from '@/components/coach/training/PastPlanSheet'
 import { CoachTrail } from '@/components/coach/CoachTrail'
 import { PitchViewRoute, ToTab, TrainingRoute } from './CoachTrainingPlan'
-import { AllDrills, ChangePractice, ClubDrills, DrillPage, LibraryHome, MyDrills, PracticePage } from './DrillLibrary'
+import { AllDrills, ChangePractice, ClubDrillPage, ClubDrills, DrillPage, LibraryHome, MyDrills, PracticePage } from './DrillLibrary'
 import { LoadError, WIDE_COLUMN } from '@/components/trak'
 import { Button } from '@/components/arc/button/button'
 import { Countdown } from '@/components/arc/countdown/countdown'
@@ -81,6 +81,7 @@ export default function CoachTraining() {
       <Route path="drills/mine" element={<MyDrills />} />
       <Route path="drills/all" element={<AllDrills />} />
       <Route path="drills/club" element={<ClubDrills />} />
+      <Route path="drills/club/:clubId" element={<ClubDrillPage />} />
       <Route path="drills/change" element={<ChangePractice />} />
       <Route path="drills/kind/:kind" element={<PracticePage />} />
       <Route path="drills/d/:drillId" element={<DrillPage />} />

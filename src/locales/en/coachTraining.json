@@ -390,5 +390,16 @@
   "clubIntroNoName": "Your club’s own drills, from your staff’s training plans. Only your club sees them.",
   "clubUsedIn_one": "Used in {{count}} training",
   "clubUsedIn_other": "Used in {{count}} trainings",
-  "clubNoneYet": "Your club has no drills here yet."
+  "clubNoneYet": "Your club has no drills here yet.",
+  "clubChip": "Club drill",
+  "clubFactTime": "Time",
+  "clubFactPlayers": "Players",
+  "clubFactPitches": "Pitches",
+  "clubFactArea": "Area",
+  "clubTheirName": "From your staff’s plans. Their name for it: “{{name}}”.",
+  "clubUsedInHeading": "Used in",
+  "clubNotUsed": "Not in any training yet.",
+  "clubPicture": "Picture {{n}}",
+  "clubPictures": "Pictures",
+  "clubPictureAlt": "{{name}}: your staff’s picture"
 }

@@ -1,3 +1,4 @@
+import type { ClubDrill } from './club'
 import { i18n } from '@/lib/i18n'
 import type { Tables } from '@/integrations/supabase/types'
 import { libraryOf, sessionById } from '@/lib/library/library'
@@ -19,10 +20,12 @@ export const viewPath = (eventId: string) => `/coach/training/${eventId}/view`
 export type PlannerState = {
   /** The Library drill's id, and the players and level the coach set on its page. */
   addLibrary?: { drill: string; players: number; level: number }
+  /** TRAK-640: a club drill sent from its page, whole (the planner can't read club drills before it starts). */
+  addClub?: { drill: ClubDrill }
   copy?: SavedPractice[]; copiedFrom?: string
 } | null
 
-export type PracticeSource = 'own' | 'drill' | 'library' | 'trak'
+export type PracticeSource = 'own' | 'drill' | 'library' | 'trak' | 'club'
 export type Practice = DrillDraft & {
   source: PracticeSource
   drill_id: string | null
@@ -34,6 +37,8 @@ export type Practice = DrillDraft & {
 export type SavedPractice = Pick<Tables<'training_plan_practices'>, 'position' | 'name' | 'minutes' | 'how' | 'tell' | 'area'
   | 'numbers' | 'direction' | 'targets' | 'conditions' | 'source' | 'drill_id' | 'library_session' | 'part' | 'part_type'
   | 'trak_drill' | 'players_kind' | 'group_size' | 'trak_level'>
+  // TRAK-640: a club practice's drill and time wording; plans read before them have neither.
+  & Partial<Pick<Tables<'training_plan_practices'>, 'club_drill' | 'time_label'>>
 
 /** The saved practices, in order, ready to change. */
 export function fromSaved(rows: SavedPractice[]): Practice[] {

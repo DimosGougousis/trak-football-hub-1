@@ -58,7 +58,9 @@ beforeEach(() => {
     table('profiles', [{ id: 'p', user_id: COACH.id, role: 'coach', full_name: 'Rui Costa', invite_code: 'ABCD' }]),
     table('coach_details', [{ user_id: COACH.id, coach_role: 'Head Coach', team: 'U23', organization_id: ORG }]),
     table('organizations', [{ id: ORG, name: 'Lisbon Athletic', logo_url: null }]),
-    http.get(`${SUPABASE_URL}/rest/v1/coach_calendar_events`, () => HttpResponse.json([])),
+    // TRAK-640: "Used in" reads the trainings' titles and times.
+    http.get(`${SUPABASE_URL}/rest/v1/coach_calendar_events`, () => HttpResponse.json(['ev-1', 'ev-2'].map((id, i) => ({
+      id, title: `Training ${i + 1}`, starts_at: `2026-11-0${i + 6}T10:30:00Z`, event_date: `2026-11-0${i + 6}`, start_time: '10:30:00' })))),
     table('squad_player_profiles', []), table('coach_sessions', []), table('session_attendance', []), table('event_absences', []),
     table('training_plans', []), table('training_notes', []), table('training_plan_drafts', []), table('coach_drills', []),
     table('training_plan_practices', USES),

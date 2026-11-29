@@ -7,6 +7,8 @@ import { useCoachSquad } from '@/lib/coach-squad'
 import { splitTrainings } from '@/lib/training/sessions'
 import { planPath, type PlannerState } from '@/lib/training/plans'
 import type { LibraryDrill } from '@/lib/training/library'
+import type { ClubDrill } from '@/lib/training/club'
+import type { DrillSource } from '@/lib/training/parts'
 import { gameWhen } from '@/components/coach/games/useGames'
 import { useDrafts, usePastSessions, useTrainings, type Training } from '../useTraining'
 import { LoadError } from '@/components/trak'
@@ -22,8 +24,11 @@ import { Button } from '@/components/arc/button/button'
 type Status = 'planned' | 'draft' | 'none'
 const STATUS = { planned: 'coachTraining:libPlanned', draft: 'coachTraining:libDraft', none: 'coachTraining:notPlanned' } as const satisfies Record<Status, string>
 
+/** Whether a plan's drill is the one on the page. */
+type IsIt = (d: { source: DrillSource | string; trak_drill?: string | null; club_drill?: string | null }) => boolean
+
 /** The trainings coming up, each with how far its plan is and whether it already holds the drill. */
-function useComingUp(drill: LibraryDrill) {
+function useComingUp(isIt: IsIt) {
   const { user } = useAuth()
   const coachSquad = useCoachSquad(user?.id)
   const trainings = useTrainings()
@@ -35,8 +40,7 @@ function useComingUp(drill: LibraryDrill) {
     const draft = drafts.data?.get(training.id)
     const plan = planned.data?.find(s => s.id === training.id)
     const status: Status = draft ? 'draft' : plan ? 'planned' : 'none'
-    const holds = !!draft?.parts.some(p => p.drill?.source === 'trak' && p.drill.trak_drill === drill.id)
-      || !!plan?.practices.some(p => p.source === 'trak' && p.trak_drill === drill.id)
+    const holds = !!draft?.parts.some(p => p.drill && isIt(p.drill)) || !!plan?.practices.some(p => isIt(p))
     return { training, status, holds }
   })
   return {
@@ -50,15 +54,22 @@ function useComingUp(drill: LibraryDrill) {
 }
 
 export function AddToTraining({ drill, players, level }: { drill: LibraryDrill; players: number; level: number }) {
+  return <AddToPlan name={drill.name} state={{ addLibrary: { drill: drill.id, players, level } }}
+    isIt={d => d.source === 'trak' && d.trak_drill === drill.id} />
+}
+
+/** TRAK-640: Add to training on a club drill's page: the same pop-up; the drill joins as a new part at the end. */
+export function AddClubToTraining({ drill }: { drill: ClubDrill }) {
+  return <AddToPlan name={drill.name} state={{ addClub: { drill } }} isIt={d => d.source === 'club' && d.club_drill === drill.id} />
+}
+
+function AddToPlan({ name, state, isIt }: { name: string; state: PlannerState; isIt: IsIt }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const coming = useComingUp(drill)
+  const coming = useComingUp(isIt)
   const added = coming.rows.find(r => r.holds)?.training
-  const add = (training: Training) => {
-    const state: PlannerState = { addLibrary: { drill: drill.id, players, level } }
-    navigate(planPath(training.id), { state })
-  }
+  const add = (training: Training) => navigate(planPath(training.id), { state })
 
   return <div className="grid gap-1.5">
     {added ? <Link to={planPath(added.id)}
@@ -69,7 +80,7 @@ export function AddToTraining({ drill, players, level }: { drill: LibraryDrill; 
       className="justify-self-center rounded px-1 text-sm font-medium text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
       {t('coachTraining:libAddToAnother')}</button>}
 
-    <BottomSheet className="arc" open={open} onOpenChange={setOpen} detents={[0.92]} title={t('coachTraining:libWhichTraining', { name: drill.name })}
+    <BottomSheet className="arc" open={open} onOpenChange={setOpen} detents={[0.92]} title={t('coachTraining:libWhichTraining', { name })}
       description={t('coachTraining:libJoinsPlan')}>
       <div className="grid gap-4 pb-4">
         {coming.error ? <LoadError what={t('coachTraining:libYourTrainingsWhat')} onRetry={coming.retry} retrying={coming.retrying} />

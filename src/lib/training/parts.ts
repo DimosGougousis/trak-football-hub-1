@@ -3,6 +3,7 @@ import { i18n } from '@/lib/i18n'
 import type { Json } from '@/integrations/supabase/types'
 import { DRILL_LIMITS, blankDrill, type DrillDraft } from './sessions'
 import { PART_TYPES, STANDARD, partInfo, playersShort, shelfDrill, type PartType, type Players, type ShelfDrill } from './shelf'
+import type { ClubDrill } from './club'
 import { LEVELS, LIBRARY, START_LEVEL, drillOrder, fit, libraryDrill, partFor, playersFor, type LibraryDrill } from './library'
 
 /* TRAK-340 (Training redo 2/5, spec TRAK-338, 2 Nov prototype): a plan is a list of parts. Each part has a name (the
@@ -14,7 +15,7 @@ export const PART_NAME_MAX = 40
 export const NOTE_MAX = 500
 
 export type PlayersKind = Players['kind']
-export type DrillSource = 'trak' | 'drill' | 'own' | 'library'
+export type DrillSource = 'trak' | 'drill' | 'own' | 'library' | 'club'
 
 /** One drill in a plan: a copy, so changing a drill later never changes the plan. */
 export type PlanDrill = DrillDraft & {
@@ -26,6 +27,9 @@ export type PlanDrill = DrillDraft & {
   group_size: number | null
   /** TRAK-391: a Library drill's level (0 easiest), as the coach set it on its page. Drafts from before it have none. */
   trak_level?: number | null
+  /** TRAK-640: the club drill it is (TRAK-636), and its time in the staff's own wording ("4×2′"). */
+  club_drill?: string | null
+  time_label?: string | null
 }
 
 export type Part = { key: string; type: PartType; name: string; minutes: number; drill: PlanDrill | null }
@@ -68,6 +72,28 @@ export function libraryPart(drill: LibraryDrill, players: number, level: number)
   return { key: newKey(), type, name: partInfo(type).name, minutes: partInfo(type).mins, drill: fromLibrary(drill, players, level) }
 }
 
+/** TRAK-640: a club drill as a plan's drill: its text in the staff's own words (players as the numbers), its id and
+ *  its time as they write it. Trak doesn't refit it: the staff's picture shows one set-up. */
+export function fromClub(drill: ClubDrill): PlanDrill {
+  const detail = (text: string) => clip(text, DRILL_LIMITS.detail)
+  return {
+    name: clip(drill.name, DRILL_LIMITS.name), minutes: 0, how: clip(drill.how.join('\n'), DRILL_LIMITS.how),
+    tell: clip(drill.watch.join('\n'), DRILL_LIMITS.tell), area: detail(drill.area), numbers: detail(drill.players),
+    direction: '', targets: '', conditions: '', source: 'club', trak_drill: null, drill_id: null, library_session: null,
+    players_kind: null, group_size: null, trak_level: null, club_drill: drill.id, time_label: clip(drill.timeLabel, 40) || null,
+  }
+}
+
+/** The part a club drill fills: its kind's part. */
+export const clubPartType = (drill: Pick<ClubDrill, 'kind'>): PartType =>
+  ({ warmup: 'warmup', technical: 'passing', skill: 'rondo', game: 'functional', setpieces: 'setpieces' } as const)[drill.kind]
+
+/** TRAK-640: the part a club drill joins a plan as: its kind's part, for the drill's own minutes. */
+export function clubPart(drill: ClubDrill): Part {
+  const type = clubPartType(drill)
+  return { key: newKey(), type, name: partInfo(type).name, minutes: Math.min(60, Math.max(5, drill.minutes)), drill: fromClub(drill) }
+}
+
 /** TRAK-392: the Library drill a plan's drill is, or undefined (a drill from an older plan: Trak's old shelf, the
  *  coach's own, the FA Library). */
 export const libraryOf = (d: Pick<PlanDrill, 'source' | 'trak_drill'> | null | undefined): LibraryDrill | undefined =>
@@ -77,6 +103,7 @@ export type SavedPart = DrillDraft & {
   position: number; source: string; drill_id: string | null; library_session: string | null
   part?: string; part_type?: string | null; trak_drill?: string | null; players_kind?: string | null; group_size?: number | null
   trak_level?: number | null
+  club_drill?: string | null; time_label?: string | null
 }
 
 const knownType = (type: string | null | undefined): PartType =>
@@ -93,9 +120,10 @@ export function partsFromSaved(practices: SavedPart[]): Part[] {
     drill: {
       name: p.name, minutes: 0, how: p.how, tell: p.tell, area: p.area, numbers: p.numbers, direction: p.direction,
       targets: p.targets, conditions: p.conditions,
-      source: (['trak', 'drill', 'own', 'library'].includes(p.source) ? p.source : 'own') as DrillSource,
+      source: (['trak', 'drill', 'own', 'library', 'club'].includes(p.source) ? p.source : 'own') as DrillSource,
       trak_drill: p.trak_drill ?? null, drill_id: p.drill_id, library_session: p.library_session,
       players_kind: (p.players_kind as PlayersKind | null) ?? null, group_size: p.group_size ?? null, trak_level: p.trak_level ?? null,
+      club_drill: p.club_drill ?? null, time_label: p.time_label ?? null,
     },
   }))
 }
@@ -116,6 +144,9 @@ export function toSave(parts: Part[]): Json {
     conditions: part.drill.conditions, source: part.drill.source, drill_id: part.drill.drill_id,
     library_session: part.drill.library_session, trak_drill: part.drill.trak_drill, part: part.name.trim(), part_type: part.type,
     players_kind: part.drill.players_kind, group_size: part.drill.group_size, trak_level: part.drill.trak_level ?? null,
+    // TRAK-640: a club drill keeps its id and the staff's time wording; the database takes them only on a club practice.
+    club_drill: part.drill.source === 'club' ? part.drill.club_drill ?? null : null,
+    time_label: part.drill.source === 'club' ? part.drill.time_label ?? null : null,
     save_to_drills: false,
   }] : [])
 }
@@ -123,8 +154,9 @@ export function toSave(parts: Part[]): Json {
 /* ── What the coach has used ──────────────────────────────────────────────── */
 
 /** A drill's key across plans: one of Trak's, or one of the coach's. Written in a plan only, it has none. */
-export const drillKey = (d: Pick<PlanDrill, 'source' | 'trak_drill' | 'drill_id'>) =>
-  d.source === 'trak' && d.trak_drill ? `trak:${d.trak_drill}` : d.drill_id ? `drill:${d.drill_id}` : null
+export const drillKey = (d: Pick<PlanDrill, 'source' | 'trak_drill' | 'drill_id' | 'club_drill'>) =>
+  d.source === 'trak' && d.trak_drill ? `trak:${d.trak_drill}` : d.source === 'club' && d.club_drill ? `club:${d.club_drill}`
+    : d.drill_id ? `drill:${d.drill_id}` : null
 
 export type PastPlan = { day: string; practices: SavedPart[] }
 export type Usage = { plans: number; byDrill: Map<string, { count: number; last: string; at: number }> }
@@ -134,7 +166,7 @@ export function usageOf(past: PastPlan[], max = 8): Usage {
   const recent = past.slice(0, max)
   const byDrill: Usage['byDrill'] = new Map()
   recent.forEach((plan, at) => {
-    const keys = new Set(plan.practices.map(p => drillKey({ source: p.source as DrillSource, trak_drill: p.trak_drill ?? null, drill_id: p.drill_id })))
+    const keys = new Set(plan.practices.map(p => drillKey({ source: p.source as DrillSource, trak_drill: p.trak_drill ?? null, drill_id: p.drill_id, club_drill: p.club_drill ?? null })))
     for (const key of keys) {
       if (!key) continue
       const seen = byDrill.get(key)
