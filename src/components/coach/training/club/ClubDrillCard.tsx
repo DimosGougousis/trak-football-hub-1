@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from '@/lib/i18n'
-import { CLUB_KIND_WORD, clubDrillPath, playersAndTime, type ClubDrill } from '@/lib/training/club'
-import { useClubPictures } from '../useTraining'
+import { CLUB_KIND_WORD, clubBookmarkId, clubDrillPath, playersAndTime, type ClubDrill } from '@/lib/training/club'
+import { useClubDrillUses, useClubPictures } from '../useTraining'
+import { CardBookmark } from '../library/BookmarkButton'
 
 /* TRAK-638 (Club drills 2/7, parent TRAK-636): a club drill's card, in the Library card's look (DrillCard), with the
    club's own picture in place of Trak's pitch (Kostas, 28 Nov: his pictures, not redrawn). Players and time are in the
-   staff's own wording. */
+   staff's own wording. TRAK-639: and how many of the coach's trainings used it, and the bookmark (My drills). */
 
 /** The club's picture, 16:9 and cropped to fill. Nothing drawn while its link loads, or if it can't be read. */
 export function ClubPicture({ src, alt = '', className = '' }: { src: string | undefined; alt?: string; className?: string }) {
@@ -16,7 +17,7 @@ export function ClubPicture({ src, alt = '', className = '' }: { src: string | u
   )
 }
 
-export function ClubDrillCard({ drill, picture }: { drill: ClubDrill; picture: string | undefined }) {
+export function ClubDrillCard({ drill, picture, used }: { drill: ClubDrill; picture: string | undefined; used?: number }) {
   const { t } = useTranslation()
   const details = playersAndTime(drill)
   return (
@@ -27,18 +28,22 @@ export function ClubDrillCard({ drill, picture }: { drill: ClubDrill; picture: s
         <span className="text-[15px] font-medium leading-snug text-ink tablet:text-[17px]">{drill.name}</span>
         <span className="text-[13px] leading-snug text-ink-3">{t(CLUB_KIND_WORD[drill.kind])}</span>
         {details && <span className="mt-1 hidden text-[13px] leading-snug text-brand tablet:block">{details}</span>}
+        {used !== undefined && <span className="text-[13px] leading-snug text-ink-3">{t('coachTraining:clubUsedIn', { count: used })}</span>}
       </span>
     </Link>
   )
 }
 
-/** Club drill cards in the Library's grid: two across on a phone, as many as fit on a laptop. */
+/** Club drill cards in the Library's grid: two across on a phone, as many as fit on a laptop. Each has its bookmark. */
 export function ClubDrillCards({ drills, label }: { drills: readonly ClubDrill[]; label?: string }) {
   const pictures = useClubPictures(drills.map(d => d.pictures[0] ?? ''))
+  const uses = useClubDrillUses()
   return (
     <ul aria-label={label} className="grid grid-cols-2 gap-2.5 tablet:gap-3 tablet:[grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
       {drills.map(d => <li key={d.id} className="relative min-w-0">
-        <ClubDrillCard drill={d} picture={d.pictures[0] ? pictures.data?.[d.pictures[0]] : undefined} />
+        <ClubDrillCard drill={d} picture={d.pictures[0] ? pictures.data?.[d.pictures[0]] : undefined}
+          used={uses.isSuccess ? (uses.data[d.id]?.length ?? 0) : undefined} />
+        <CardBookmark drill={{ id: clubBookmarkId(d.id), name: d.name }} />
       </li>)}
     </ul>
   )

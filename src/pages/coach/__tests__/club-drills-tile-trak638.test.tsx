@@ -42,7 +42,7 @@ beforeEach(() => {
     table('coach_details', [{ user_id: COACH.id, coach_role: 'Head Coach', team: 'U23', organization_id: ORG }]),
     table('organizations', [{ id: ORG, name: 'Lisbon Athletic', logo_url: null }]),
     http.get(`${SUPABASE_URL}/rest/v1/coach_calendar_events`, () => HttpResponse.json([])),
-    table('squad_player_profiles', []), table('coach_sessions', []), table('session_attendance', []), table('event_absences', []), table('training_plans', []),
+    table('squad_player_profiles', []), table('training_plan_practices', []), table('coach_sessions', []), table('session_attendance', []), table('event_absences', []), table('training_plans', []),
     table('training_notes', []), table('training_plan_drafts', []), table('coach_drill_bookmarks', []), table('coach_drills', []),
     table('squad_players', Array.from({ length: 12 }, (_, i) => ({ id: `sp-${i}`, coach_user_id: COACH.id, player_name: `P ${i}`, age_group: 'U23', status: 'active' }))),
     rpc('feature_on', () => true),

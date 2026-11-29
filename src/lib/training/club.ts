@@ -50,6 +50,16 @@ export const CLUB_KIND_WORD = {
   game: 'coachTraining:libShowGame', setpieces: 'coachTraining:part_setpieces',
 } as const satisfies Record<ClubKind, string>
 
+/** Each group's word: the staff's own groups, which the Club drills page shows. */
+export const CLUB_GROUP_WORD = {
+  attacking: 'coachTraining:clubGroupAttacking', defending: 'coachTraining:clubGroupDefending',
+  both: 'coachTraining:clubGroupBoth', setpieces: 'coachTraining:part_setpieces',
+} as const satisfies Record<ClubGroup, string>
+
+/** A club drill in My drills (coach_drill_bookmarks.drill, at most 40 characters): "c:" and its id. Library ids start
+ *  "lib-", so the two never meet. */
+export const clubBookmarkId = (id: string) => `c:${id}`
+
 export const CLUB_DRILLS_PATH = `${DRILLS_PATH}/club`
 export const clubDrillPath = (id: string) => `${CLUB_DRILLS_PATH}/${id}`
 
