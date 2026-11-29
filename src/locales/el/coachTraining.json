@@ -401,5 +401,7 @@
   "clubNotUsed": "Σε καμία προπόνηση ακόμα.",
   "clubPicture": "Εικόνα {{n}}",
   "clubPictures": "Εικόνες",
-  "clubPictureAlt": "{{name}}: η εικόνα του επιτελείου σας"
+  "clubPictureAlt": "{{name}}: η εικόνα του επιτελείου σας",
+  "clubFor": "Ασκήσεις συλλόγου για {{part}}",
+  "clubOthers": "Άλλες ασκήσεις συλλόγου"
 }

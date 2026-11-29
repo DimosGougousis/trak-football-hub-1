@@ -1,7 +1,7 @@
 import { useTranslation } from '@/lib/i18n'
 import { partName, partNote } from '@/lib/training/words'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
@@ -14,15 +14,16 @@ import { trainingMinutes } from '@/lib/training/sessions'
 import { useTrainingEnded } from '@/lib/training/ended'
 import { libraryDrill, squadPlayers, type LibraryDrill } from '@/lib/training/library'
 import type { PlannerState } from '@/lib/training/plans'
+import { clubDrillPath, type ClubDrill } from '@/lib/training/club'
 import { partInfo, type PartType } from '@/lib/training/shelf'
 import {
-  NOTE_MAX, PARTS_MAX, PART_NAME_MAX, candidates, clubPart, fromLibrary, hasOwnDrills, isStandard, libraryOf, libraryPart, isSameDrill, lastShape, minuteOptions, moveTo, newKey,
+  NOTE_MAX, PARTS_MAX, PART_NAME_MAX, candidates, clubPart, fromLibrary, minuteLabel, hasOwnDrills, isStandard, libraryOf, libraryPart, isSameDrill, lastShape, minuteOptions, moveTo, newKey,
   partsFromSaved, partsFromShape, planProblem, partColour, shownFor, standardShape, tagFor, usageOf,
   usualFor, type Part, type PastPlan, type PlanDrill, type Usage,
 } from '@/lib/training/parts'
 import { gameWhen } from '@/components/coach/games/useGames'
 import {
-  useBookmarks, useDrafts, usePastSessions, useSaveDraft, useSavePlan, useSquadSize, type Draft, type Plan, type Training,
+  useBookmarks, useClubDrills, useDrafts, usePastSessions, useSaveDraft, useSavePlan, useSquadSize, type Draft, type Plan, type Training,
 } from '@/components/coach/training/useTraining'
 import { ActionTile, DrillTile, SessionCard, TimeBar, TotalLine } from '@/components/coach/training/PlannerParts'
 import { AddPartSheet, MoreDrillsSheet, ViewDrillSheet } from '@/components/coach/training/PlannerSheets'
@@ -66,12 +67,13 @@ export type PlannerOpen = { part: number | null; n: number }
 
 /** Where the planner starts: a copied plan; a Library drill sent from its page; the draft; the saved plan (at Review &
  *  share); else the coach's last shape or Trak's five. */
-function startFrom({ state, saved, draft, past, players, usage }: {
+function startFrom({ state, saved, draft, past, players, usage, club }: {
   state: PlannerState; saved: Plan | null; draft: Draft | undefined; past: PastPlan[]; players: number; usage: Usage
+  club: readonly ClubDrill[]
 }): Start {
   const fresh = () => {
     const shape = lastShape(past)
-    return { parts: partsFromShape(shape ?? standardShape(), players, usage), fromShape: !!shape }
+    return { parts: partsFromShape(shape ?? standardShape(), players, usage, club), fromShape: !!shape }
   }
   if (state?.copy?.length) {
     const parts = partsFromSaved(state.copy).slice(0, PARTS_MAX)
@@ -95,18 +97,18 @@ function startFrom({ state, saved, draft, past, players, usage }: {
     const parts = how === 'added' ? [...base, libraryPart(library, setFor, level)] : base
     return { parts, note, at: REVIEW, fromShape, copiedFrom: null, dirty: how === 'added' || fromShape, added: { name: library.name, how } }
   }
-  const club = state?.addClub?.drill
-  if (club) {
+  const sent = state?.addClub?.drill
+  if (sent) {
     // TRAK-640: a club drill from its page joins the same way, as a new part at the end, for its own minutes. Already in
     // the plan: not twice.
     const fromShape = !draft && !saved?.practices.length
     const base = draft ? draft.parts : saved?.practices.length ? partsFromSaved(saved.practices) : fresh().parts
     const note = draft?.note ?? saved?.note ?? ''
-    const there = base.findIndex(p => p.drill?.source === 'club' && p.drill.club_drill === club.id)
-    if (there >= 0) return { parts: base, note, at: REVIEW, fromShape, copiedFrom: null, dirty: fromShape, added: { name: club.name, how: 'there', part: base[there].name } }
+    const there = base.findIndex(p => p.drill?.source === 'club' && p.drill.club_drill === sent.id)
+    if (there >= 0) return { parts: base, note, at: REVIEW, fromShape, copiedFrom: null, dirty: fromShape, added: { name: sent.name, how: 'there', part: base[there].name } }
     const how = base.length >= PARTS_MAX ? 'full' as const : 'added' as const
-    const parts = how === 'added' ? [...base, clubPart(club)] : base
-    return { parts, note, at: REVIEW, fromShape, copiedFrom: null, dirty: how === 'added' || fromShape, added: { name: club.name, how } }
+    const parts = how === 'added' ? [...base, clubPart(sent)] : base
+    return { parts, note, at: REVIEW, fromShape, copiedFrom: null, dirty: how === 'added' || fromShape, added: { name: sent.name, how } }
   }
   if (draft?.parts.length) {
     const at = draft.step < draft.parts.length ? draft.parts[draft.step].key : REVIEW
@@ -128,25 +130,27 @@ export function Planner({ training, saved, open, logistics }: {
   const drafts = useDrafts()
   const past = usePastSessions()
   const size = useSquadSize(training.squad)
-  const reads = [drafts, past]
+  // TRAK-641: the academy's club drills, which Plan session suggests first.
+  const club = useClubDrills()
+  const reads = [drafts, past, club]
   if (reads.some(r => r.error)) return <div className="pt-10"><LoadError what={t('coachTraining:yourPlansWhat')}
     onRetry={() => reads.forEach(r => void r.refetch())} retrying={reads.some(r => r.isFetching)} /></div>
   if (reads.some(r => r.isPending) || size.isPending) return <LoadingSkeleton label={t('coachTraining:loadingPlans')} rows={2} className="pt-6" />
   const pastPlans: PastPlan[] = (past.data ?? []).filter(s => s.id !== training.id).map(s => ({ day: gameWhen(s).day, practices: s.practices }))
   return <PlannerBody training={training} saved={saved} draft={drafts.data!.get(training.id)} past={pastPlans} players={squadPlayers(size.data)}
-    open={open} logistics={logistics} />
+    open={open} logistics={logistics} club={club.data ?? []} />
 }
 
-function PlannerBody({ training, saved, draft, past, players, open, logistics }: {
+function PlannerBody({ training, saved, draft, past, players, open, logistics, club }: {
   training: Training & EventRow; saved: Plan | null; draft: Draft | undefined; past: PastPlan[]; players: number; open: PlannerOpen | null
-  logistics: Logistics
+  logistics: Logistics; club: readonly ClubDrill[]
 }) {
   const { parked, comingSoon } = useParked()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const usage = useMemo(() => usageOf(past), [past])
-  const [start] = useState(() => startFrom({ state: location.state as PlannerState, saved, draft, past, players, usage }))
+  const [start] = useState(() => startFrom({ state: location.state as PlannerState, saved, draft, past, players, usage, club }))
   const [parts, setPartsRaw] = useState(start.parts)
   const [note, setNote] = useState(start.note)
   const [at, setAt] = useState(start.at)
@@ -169,7 +173,7 @@ function PlannerBody({ training, saved, draft, past, players, open, logistics }:
   }
   const step = at === REVIEW ? parts.length : Math.max(0, parts.findIndex(p => p.key === at))
   const part = at === REVIEW ? null : parts[step] ?? null
-  const all = useMemo(() => part ? candidates(part.type, players) : [], [part?.type, players]) // eslint-disable-line react-hooks/exhaustive-deps -- by the part's type
+  const all = useMemo(() => part ? candidates(part.type, players, club) : [], [part?.type, players, club]) // eslint-disable-line react-hooks/exhaustive-deps -- by the part's type
   const update = (key: string, change: Partial<Part>) => setParts(parts.map(p => p.key === key ? { ...p, ...change } : p))
   const go = (index: number) => { setRenaming(null); setAt(index >= parts.length ? REVIEW : parts[index].key); document.scrollingElement?.scrollTo?.(0, 0) }
 
@@ -184,15 +188,19 @@ function PlannerBody({ training, saved, draft, past, players, open, logistics }:
   }
   const add = (type: PartType, name: string) => {
     if (parts.length >= PARTS_MAX) { setSheet(null); return setProblem(t('coachTraining:planMax', { max: PARTS_MAX })) }
-    const part: Part = { key: newKey(), type, name, minutes: partInfo(type).mins, drill: usualFor(type, candidates(type, players), usage) }
+    const part: Part = { key: newKey(), type, name, minutes: partInfo(type).mins, drill: usualFor(type, candidates(type, players, club), usage) }
     setParts([...parts, part])
     setSheet(null)
     // From Review, the new part opens to pick its drill; Your session's Review & share goes back.
     if (at === REVIEW) setAt(part.key)
   }
-  const pick = (drill: PlanDrill) => { if (part) update(part.key, { drill }); setSheet(null); setViewing(null) }
+  // TRAK-641: a club drill sets the part's length to its own.
+  const pick = (drill: PlanDrill) => {
+    if (part) update(part.key, { drill, ...(drill.source === 'club' && drill.minutes ? { minutes: drill.minutes } : {}) })
+    setSheet(null); setViewing(null)
+  }
   const toStandard = () => {
-    const next = partsFromShape(standardShape(), players, usage)
+    const next = partsFromShape(standardShape(), players, usage, club)
     setParts(next)
     setAt(next[0].key)
   }
@@ -277,7 +285,7 @@ function PlannerBody({ training, saved, draft, past, players, open, logistics }:
             <div role="group" aria-labelledby="how-long" className="flex flex-wrap gap-1.5">
               {minuteOptions(part.type, part.minutes).map(m => <button key={m} type="button" aria-pressed={part.minutes === m}
                 onClick={() => update(part.key, { minutes: m })}
-                className={`min-h-9 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${part.minutes === m ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-ink-2 hover:bg-raised'}`}>{m} min</button>)}
+                className={`min-h-9 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${part.minutes === m ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-ink-2 hover:bg-raised'}`}>{minuteLabel(m, part)}</button>)}
             </div>
           </div>
         </div>
@@ -286,10 +294,13 @@ function PlannerBody({ training, saved, draft, past, players, open, logistics }:
             {shownFor(part.type, part.drill, all, usage).map(d => {
               const lib = libraryOf(d)
               // The tiles in a row share one height, so their View drill links line up.
-              return <li key={`${d.source}:${d.trak_drill ?? d.drill_id ?? d.name}`} className="grid grid-rows-[1fr_auto] gap-1">
+              return <li key={`${d.source}:${d.trak_drill ?? d.club_drill ?? d.drill_id ?? d.name}`} className="grid grid-rows-[1fr_auto] gap-1">
                 <DrillTile drill={d} picked={isSameDrill(d, part.drill)} tag={tagFor(d, part.type, all, usage, bookmarks)} onPick={() => pick(d)} />
                 {lib && <button type="button" aria-label={t('coachTraining:viewDrillNamed', { name: lib.name })} onClick={() => setViewing(lib)}
                   className="justify-self-start rounded px-1 py-1 text-sm font-medium text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{t('coachTraining:viewDrill')}</button>}
+                {/* TRAK-641: a club drill's View drill opens its own page; the draft keeps the plan meanwhile. */}
+                {d.source === 'club' && d.club_drill && <Link to={clubDrillPath(d.club_drill)} aria-label={t('coachTraining:viewDrillNamed', { name: d.name })}
+                  className="justify-self-start rounded px-1 py-1 text-sm font-medium text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{t('coachTraining:viewDrill')}</Link>}
               </li>
             })}
             {/* TRAK-404 (Kostas, 10 Nov): a fourth choice, any drill from the Drill Library. */}
@@ -321,7 +332,7 @@ function PlannerBody({ training, saved, draft, past, players, open, logistics }:
       saving={savePlan.isPending} draftNote={autosave ? <DraftNote saving={saveDraft.isPending} saved={drafted} /> : null} logistics={logistics} />}
 
     <AddPartSheet open={sheet === 'add'} onClose={() => setSheet(null)} onAdd={add} />
-    <MoreDrillsSheet part={sheet === 'more' ? part : null} players={players} usage={usage} bookmarks={bookmarks} onClose={() => setSheet(null)}
+    <MoreDrillsSheet part={sheet === 'more' ? part : null} players={players} usage={usage} bookmarks={bookmarks} club={club} onClose={() => setSheet(null)}
       onPick={pick} />
     <ViewDrillSheet drill={viewing} part={part} players={players} onClose={() => setViewing(null)} onUse={pick} />
   </div>
