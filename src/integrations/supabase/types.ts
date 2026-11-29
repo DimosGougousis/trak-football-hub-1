@@ -375,6 +375,77 @@ export type Database = {
           },
         ]
       }
+      club_drills: {
+        Row: {
+          area: string
+          club_group: string
+          created_at: string
+          how: string[]
+          id: string
+          kind: string
+          minutes: number
+          name: string
+          organization_id: string
+          pictures: string[]
+          pitches: string
+          players: string
+          position: number
+          their_name: string
+          time_label: string
+          updated_at: string
+          watch: string[]
+          why: string
+        }
+        Insert: {
+          area?: string
+          club_group: string
+          created_at?: string
+          how: string[]
+          id?: string
+          kind: string
+          minutes: number
+          name: string
+          organization_id: string
+          pictures?: string[]
+          pitches?: string
+          players?: string
+          position?: number
+          their_name?: string
+          time_label?: string
+          updated_at?: string
+          watch: string[]
+          why: string
+        }
+        Update: {
+          area?: string
+          club_group?: string
+          created_at?: string
+          how?: string[]
+          id?: string
+          kind?: string
+          minutes?: number
+          name?: string
+          organization_id?: string
+          pictures?: string[]
+          pitches?: string
+          players?: string
+          position?: number
+          their_name?: string
+          time_label?: string
+          updated_at?: string
+          watch?: string[]
+          why?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_drills_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coach_calendar_events: {
         Row: {
           cancel_reason: string | null
@@ -2183,6 +2254,8 @@ export type Database = {
           players_kind: string | null
           trak_drill: string | null
           trak_level: number | null
+          club_drill: string | null
+          time_label: string | null
           area: string
           conditions: string
           direction: string
@@ -2205,6 +2278,8 @@ export type Database = {
           players_kind?: string | null
           trak_drill?: string | null
           trak_level?: number | null
+          club_drill?: string | null
+          time_label?: string | null
           area?: string
           conditions?: string
           direction?: string
@@ -2227,6 +2302,8 @@ export type Database = {
           players_kind?: string | null
           trak_drill?: string | null
           trak_level?: number | null
+          club_drill?: string | null
+          time_label?: string | null
           area?: string
           conditions?: string
           direction?: string
@@ -2243,6 +2320,13 @@ export type Database = {
           tell?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "training_plan_practices_club_drill_fkey"
+            columns: ["club_drill"]
+            isOneToOne: false
+            referencedRelation: "club_drills"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "training_plan_practices_drill_id_fkey"
             columns: ["drill_id"]
