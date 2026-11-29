@@ -1,14 +1,15 @@
 import { Bookmark } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@/lib/i18n'
-import type { LibraryDrill } from '@/lib/training/library'
+/** What a bookmark needs: a Library drill, or a club drill under its bookmark id (TRAK-639). */
+type Marked = { id: string; name: string }
 import { useBookmarks, useToggleBookmark } from '../useTraining'
 
 /* TRAK-390 (Drill Library 5/11): the bookmark (Kostas, 8 Nov: a bookmark means My drills; + means Add to training). In
    a card's corner it fills in once the drill is in My drills; on the drill page it's a button that reads Add to My
    drills / In My drills. Tap again to take it out. */
 
-function useBookmark(drill: LibraryDrill) {
+function useBookmark(drill: Marked) {
   const { t } = useTranslation()
   const bookmarks = useBookmarks()
   const toggle = useToggleBookmark()
@@ -24,7 +25,7 @@ function useBookmark(drill: LibraryDrill) {
 }
 
 /** The bookmark in a card's corner. */
-export function CardBookmark({ drill }: { drill: LibraryDrill }) {
+export function CardBookmark({ drill }: { drill: Marked }) {
   const { t } = useTranslation()
   const { on, flip, ready } = useBookmark(drill)
   if (!ready) return null
@@ -37,7 +38,7 @@ export function CardBookmark({ drill }: { drill: LibraryDrill }) {
 }
 
 /** Add to My drills / In My drills, on the drill page. */
-export function PageBookmark({ drill }: { drill: LibraryDrill }) {
+export function PageBookmark({ drill }: { drill: Marked }) {
   const { t } = useTranslation()
   const { on, flip, ready } = useBookmark(drill)
   return (

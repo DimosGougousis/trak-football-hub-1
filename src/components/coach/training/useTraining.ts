@@ -342,6 +342,26 @@ export function useClubPictures(names: readonly string[]) {
   })
 }
 
+/** TRAK-639: which of the coach's saved trainings used each club drill (its practices name it), by club drill id. */
+export function useClubDrillUses() {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: ['coach', user?.id, 'club-drill-uses'],
+    enabled: !!user,
+    queryFn: async (): Promise<Record<string, string[]>> => {
+      const { data, error } = await supabase.from('training_plan_practices').select('event_id, club_drill').not('club_drill', 'is', null)
+      if (error) throw error
+      const uses: Record<string, string[]> = {}
+      for (const row of data ?? []) {
+        if (!row.club_drill) continue
+        const list = uses[row.club_drill] ??= []
+        if (!list.includes(row.event_id)) list.push(row.event_id)
+      }
+      return uses
+    },
+  })
+}
+
 /** The coach's academy's name, for "<Academy>'s own". Asked only when it will show (`wanted`). */
 export function useAcademyName(wanted = true) {
   const { user } = useAuth()

@@ -12,7 +12,7 @@ import {
 } from '@/lib/training/library'
 import { useAcademyName, useBookmarks, useClubDrills, useSquadSize } from '@/components/coach/training/useTraining'
 import { ClubDrillCards } from '@/components/coach/training/club/ClubDrillCard'
-import { CLUB_DRILLS_PATH, searchClubDrills } from '@/lib/training/club'
+import { CLUB_DRILLS_PATH, CLUB_GROUPS, CLUB_GROUP_WORD, clubBookmarkId, searchClubDrills, type ClubGroup } from '@/lib/training/club'
 import { DrillCards } from '@/components/coach/training/library/DrillCard'
 import { DrillPitch, PitchKey, PitchPicture } from '@/components/coach/training/library/DrillPitch'
 import { PageBookmark } from '@/components/coach/training/library/BookmarkButton'
@@ -116,13 +116,15 @@ export function LibraryHome() {
   const bookmarks = useBookmarks()
   const [query, setQuery] = useQueryParam('q')
   const searching = !!query.trim()
-  const saved = (bookmarks.data ?? []).filter(id => libraryDrill(id)).length
+  const savedLibrary = (bookmarks.data ?? []).filter(id => libraryDrill(id)).length
   const found = squad && searching ? searchDrills(query, squad) : []
   // TRAK-638: the academy's own drills (TRAK-636): a third tile, and found first by the search. None, no change.
   const club = useClubDrills().data ?? []
   const academy = useAcademyName(club.length > 0).data
   const clubFound = searching ? searchClubDrills(query, club) : []
   const foundCount = found.length + clubFound.length
+  // TRAK-639: My drills counts the club drills bookmarked too.
+  const saved = savedLibrary + club.filter(d => bookmarks.data?.includes(clubBookmarkId(d.id))).length
 
   return (
     <div className="grid gap-6 pt-2">
@@ -203,19 +205,68 @@ export function MyDrills() {
   const { squad } = useLibrarySquad()
   const bookmarks = useBookmarks()
   const mine = (bookmarks.data ?? []).flatMap(id => libraryDrill(id) ?? [])
+  // TRAK-639: the club drills bookmarked, in the club's order, before the Library's.
+  const clubMine = (useClubDrills().data ?? []).filter(d => bookmarks.data?.includes(clubBookmarkId(d.id)))
   return (
     <SubPage title={t('coachTraining:libMyDrills')}>
       {bookmarks.error ? <LoadError what={t('coachTraining:libYourDrillsWhat')} onRetry={() => void bookmarks.refetch()} retrying={bookmarks.isFetching} />
         : !squad || bookmarks.isPending ? <LoadingSkeleton label={t('coachTraining:libLoadingYour')} rows={2} />
-        : !mine.length ? <div className="arc"><EmptyState icon={<Bookmark size={24} strokeWidth={1.5} />} title={t('coachTraining:libNothingMine')}
+        : !mine.length && !clubMine.length ? <div className="arc"><EmptyState icon={<Bookmark size={24} strokeWidth={1.5} />} title={t('coachTraining:libNothingMine')}
             description={t('coachTraining:libNothingMineHow')}
             action={<Button onClick={() => navigate(allDrillsPath())}>{t('coachTraining:libBrowseAll')}</Button>} /></div>
         : <div className="grid gap-7">
+          {clubMine.length > 0 && <section aria-labelledby="mine-club">
+            <GroupLabel id="mine-club">{t('coachTraining:clubDrills')}</GroupLabel>
+            <ClubDrillCards drills={clubMine} />
+          </section>}
           {KIND_ORDER.map(kind => {
             const drills = LIBRARY.filter(d => d.kind === kind && mine.includes(d))
             return drills.length ? <section key={kind} aria-labelledby={`mine-${kind}`}>
               <GroupLabel id={`mine-${kind}`}>{t(GROUP_NAME[kind])}</GroupLabel>
               <DrillCards drills={drills} players={squad.players} level={squad.level} />
+            </section> : null
+          })}
+        </div>}
+    </SubPage>
+  )
+}
+
+/* ── Club drills ────────────────────────────────────────────────────────── */
+
+/** TRAK-639 (Club drills 3/7, parent TRAK-636): the academy's own drills, in All drills' look, grouped the way the
+ *  staff group them (Kostas, 28 Nov: Attacking, Defending, Attacking and defending, Set pieces), with those groups as
+ *  the filters. The search looks only through club drills. */
+export function ClubDrills() {
+  const { t } = useTranslation()
+  const club = useClubDrills()
+  const academy = useAcademyName()
+  const [rawShow, setShow] = useQueryParam('show')
+  const show = (CLUB_GROUPS as readonly string[]).includes(rawShow) ? rawShow as ClubGroup : ''
+  const [query, setQuery] = useQueryParam('q')
+  const all = club.data ?? []
+  const searching = !!query.trim()
+  const kept = (searching ? searchClubDrills(query, all) : all).filter(d => !show || d.group === show)
+  const intro = academy.data ? t('coachTraining:clubIntro', { club: academy.data }) : t('coachTraining:clubIntroNoName')
+
+  return (
+    <SubPage title={t('coachTraining:clubDrills')} intro={intro}>
+      <div className="arc mb-4">
+        <ChipGroup label={t('coachTraining:libShow')} multiple={false} value={[show]}
+          options={[{ value: '', label: t('coachTraining:filterAll') }, ...CLUB_GROUPS.map(g => ({ value: g, label: t(CLUB_GROUP_WORD[g]) }))]}
+          onValueChange={next => setShow(next[0] ?? '')} />
+      </div>
+      <div className="mb-6"><FindBox value={query} onChange={setQuery} /></div>
+      {club.error ? <LoadError what={t('coachTraining:clubDrills')} onRetry={() => void club.refetch()} retrying={club.isFetching} />
+        : club.isPending ? <LoadingSkeleton label={t('coachTraining:libLoadingDrills')} rows={3} />
+        : !all.length ? <Empty>{t('coachTraining:clubNoneYet')}</Empty>
+        : !kept.length ? <Empty>{t('coachTraining:noDrillsMatch')}</Empty>
+        : searching ? <ClubDrillCards drills={kept} label={t('coachTraining:clubDrillsFound')} />
+        : <div className="grid gap-7">
+          {CLUB_GROUPS.map(group => {
+            const drills = kept.filter(d => d.group === group)
+            return drills.length ? <section key={group} aria-labelledby={`club-${group}`}>
+              <GroupLabel id={`club-${group}`}>{t(CLUB_GROUP_WORD[group])}</GroupLabel>
+              <ClubDrillCards drills={drills} />
             </section> : null
           })}
         </div>}

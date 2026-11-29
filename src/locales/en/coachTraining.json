@@ -382,5 +382,13 @@
   "clubDrillsFound": "Club drills found",
   "clubTrakLibrary": "Trak Library",
   "clubDrillsOwn": "{{club}}’s own, {{count}} in all",
-  "clubDrillsOwnNoName": "Your club’s own, {{count}} in all"
+  "clubDrillsOwnNoName": "Your club’s own, {{count}} in all",
+  "clubGroupAttacking": "Attacking",
+  "clubGroupDefending": "Defending",
+  "clubGroupBoth": "Attacking and defending",
+  "clubIntro": "{{club}}’s own drills, from your staff’s training plans. Only your club sees them.",
+  "clubIntroNoName": "Your club’s own drills, from your staff’s training plans. Only your club sees them.",
+  "clubUsedIn_one": "Used in {{count}} training",
+  "clubUsedIn_other": "Used in {{count}} trainings",
+  "clubNoneYet": "Your club has no drills here yet."
 }
