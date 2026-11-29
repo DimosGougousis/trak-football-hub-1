@@ -7,4 +7,6 @@ import { authHandlers, consentBatchFromSingle, rpc, table } from './supabase'
 export const server = setupServer(...authHandlers(), consentBatchFromSingle(), table('report_for_player', []), table('report_for_family', []),
   rpc('my_tasks', () => []), rpc('my_training_plans', () => []),
   // TRAK-603: and the bell for announcements; none either.
-  rpc('my_announcements', () => []))
+  rpc('my_announcements', () => []),
+  // TRAK-638: Training › Drills asks for the academy's club drills; none unless a test says so.
+  table('club_drills', []))
