@@ -33,7 +33,8 @@ export function PlayerFactsEditor({ playerId, name, coachId, facts }: { playerId
     })
   }
 
-  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:profileTitle', { name: first })} description={t('coachSquad:onlyYou')}
+  // TRAK-566: opens at 92%, as the page's other sheets do, so the page behind doesn't show through the top half.
+  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:profileTitle', { name: first })} description={t('coachSquad:onlyYou')} initialDetent={1}
     // TRAK-455: a pencil (the sheet's trigger takes a plain button), its full name read out.
     trigger={<button type="button" aria-label={t('coachSquad:editProfileOf', { name: first })} title={t('coachSquad:editProfileOf', { name: first })}
       className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-brand hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Pencil aria-hidden size={18} strokeWidth={1.75} /></button>}>

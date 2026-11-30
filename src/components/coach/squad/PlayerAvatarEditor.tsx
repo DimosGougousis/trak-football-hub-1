@@ -46,7 +46,8 @@ export function PlayerAvatarEditor({ playerId, name, coachId, children }: { play
   }
   const option = (on: boolean) => `rounded-full border-2 transition-colors ${RING} ${on ? 'border-brand' : 'border-line'}`
 
-  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:avatarTitle', { name: first })} description={t('coachSquad:avatarOnlyYou')}
+  // TRAK-566: opens at 92%, as the page's other sheets do.
+  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:avatarTitle', { name: first })} description={t('coachSquad:avatarOnlyYou')} initialDetent={1}
     trigger={<button type="button" aria-label={t('coachSquad:editAvatarOf', { name: first })} title={t('coachSquad:editAvatarOf', { name: first })}
       className={`group relative block rounded-full ${RING}`}>
       {children}
