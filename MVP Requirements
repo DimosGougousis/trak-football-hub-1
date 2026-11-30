@@ -210,15 +210,17 @@ the deployed rehearsal.
 ### J7 — Measure actual use
 
 An authorized operator must answer within one minute: assessments per coach
-this week, and player and parent assessment opens this week. Count real UI
-events for the configured pilot cohort; exclude synthetic accounts in pilot
-reporting.
+this week, and player and parent opens this week, of an assessment or of a sent
+report (TRAK-533, 30 Nov). Count real UI events for the configured pilot cohort;
+exclude synthetic accounts in pilot reporting.
 
 **Known measurement limit:** `feedback_opened` means player home displayed the
 published message, not that the child deliberately opened or read it. Count
 distinct player/assessment pairs per week. Parent `assessment_viewed` means
 parent home displayed the latest bands and counts distinct parent/assessment
-pairs. General app-opening retention is a separate metric. Do not describe
+pairs. A sent report counts when its page was shown to the player it was sent
+to or to a linked parent: distinct person/report pairs per week, never also an
+assessment open. General app-opening retention is a separate metric. Do not describe
 these as proof of reading. A better measure and numeric value targets remain
 open. See TRAK-10 and TRAK-71.
 

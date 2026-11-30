@@ -14,6 +14,7 @@
 --   * a real coach in another academy;
 --   * last week's work.
 -- The pilot coach who did nothing must still appear, with 0.
+-- TRAK-533 (section F): a sent report's opens count, by report day, with the same decoys.
 -- ============================================================
 BEGIN;
 
@@ -287,6 +288,61 @@ SELECT pg_temp.assert_true(
 SELECT pg_temp.assert_true(
   (SELECT count(*) FROM public.pilot_synthetic_user_ids() WHERE user_id = pg_temp.jid(13)) = 1,
   'E4: each synthetic account is listed once');
+RESET ROLE;
+
+-- ── F. Report opens (TRAK-533) ──────────────────────────────
+-- A report's page logs its report day (evaluation_id) and, beside it, whichever assessment shares that day, which
+-- may be one with a published message (306 here, opened nowhere else). Child one is sent two reports; child two none.
+SELECT set_config('request.jwt.claims', '', true);
+INSERT INTO public.academy_features (organization_id, feature) VALUES (pg_temp.jid(101), 'season_plan') ON CONFLICT DO NOTHING;
+INSERT INTO public.season_plans (id, coach_user_id, squad, starts_on, ends_on) VALUES
+  (pg_temp.jid(501), pg_temp.jid(1), 'U16', current_date - 60, current_date + 200);
+INSERT INTO public.season_evaluations (id, plan_id, due_on) VALUES
+  (pg_temp.jid(601), pg_temp.jid(501), current_date - 1),
+  (pg_temp.jid(602), pg_temp.jid(501), current_date - 30);
+INSERT INTO public.coach_assessments (id, squad_player_id, coach_user_id) VALUES (pg_temp.jid(306), pg_temp.jid(201), pg_temp.jid(1));
+INSERT INTO public.coach_shared_feedback (assessment_id, coach_user_id, body, published_at) VALUES (pg_temp.jid(306), pg_temp.jid(1), 'Same-day words', now());
+INSERT INTO public.report_for_player (evaluation_id, squad_player_id, report) VALUES
+  (pg_temp.jid(601), pg_temp.jid(201), '{}'),
+  (pg_temp.jid(602), pg_temp.jid(201), '{}');
+-- Child two's parent: in the pilot academy (through child two), so only the parent link can keep them out of child
+-- one's report. The stranger above isn't in the academy at all.
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (pg_temp.jid(24), 'parent.two@j7family.org', now());
+INSERT INTO public.profiles (user_id, role, full_name) VALUES (pg_temp.jid(24), 'parent', 'Parent Two');
+INSERT INTO public.player_parent_links (player_user_id, parent_user_id) VALUES (pg_temp.jid(12), pg_temp.jid(24));
+INSERT INTO public.telemetry_events (user_id, role, event_type, metadata, created_at) VALUES
+  -- Child one opens the newest report twice (once naming 306 too) and the older one once: two report opens.
+  (pg_temp.jid(11), 'player', 'feedback_opened', jsonb_build_object('assessment_id', pg_temp.jid(306), 'evaluation_id', pg_temp.jid(601)), now()),
+  (pg_temp.jid(11), 'player', 'feedback_opened', jsonb_build_object('assessment_id', NULL, 'evaluation_id', pg_temp.jid(601)), now()),
+  (pg_temp.jid(11), 'player', 'feedback_opened', jsonb_build_object('evaluation_id', pg_temp.jid(602)), now()),
+  -- Parent one opens the newest report: one parent report open.
+  (pg_temp.jid(21), 'parent', 'assessment_viewed', jsonb_build_object('assessment_id', pg_temp.jid(306), 'evaluation_id', pg_temp.jid(601)), now()),
+  -- Decoys: child two on child one's report; child two's parent and a stranger on it; a parent sending the player's
+  -- event; a malformed report day; a report day never sent to anyone.
+  (pg_temp.jid(12), 'player', 'feedback_opened', jsonb_build_object('evaluation_id', pg_temp.jid(601)), now()),
+  (pg_temp.jid(24), 'parent', 'assessment_viewed', jsonb_build_object('evaluation_id', pg_temp.jid(601)), now()),
+  (pg_temp.jid(22), 'parent', 'assessment_viewed', jsonb_build_object('evaluation_id', pg_temp.jid(601)), now()),
+  (pg_temp.jid(21), 'parent', 'feedback_opened', jsonb_build_object('evaluation_id', pg_temp.jid(601)), now()),
+  (pg_temp.jid(11), 'player', 'feedback_opened', '{"evaluation_id": "not-a-uuid"}', now()),
+  (pg_temp.jid(11), 'player', 'feedback_opened', jsonb_build_object('evaluation_id', pg_temp.jid(699)), now());
+
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
+SELECT pg_temp.assert_true(pg_temp.metric('player_opens') = 3,
+  'F1: player opens are 3: child one''s message (A3) and the two reports they opened');
+SELECT pg_temp.assert_true(pg_temp.metric('parent_opens') = 2,
+  'F2: parent opens are 2: the bands (A4) and the report parent one opened');
+SELECT pg_temp.assert_true(
+  (SELECT array_agg(evaluation_id ORDER BY evaluation_id) FROM public.pilot_j7_opens WHERE user_id = pg_temp.jid(11) AND assessment_id IS NULL)
+    = ARRAY[pg_temp.jid(601), pg_temp.jid(602)]
+  AND NOT EXISTS (SELECT 1 FROM public.pilot_j7_opens WHERE assessment_id = pg_temp.jid(306))
+  AND (SELECT count(*) FROM public.pilot_j7_opens WHERE user_id = pg_temp.jid(11)) = 3,
+  'F3: child one has one row per report and the one message row; a report open naming 306 is not also a 306 open');
+SELECT pg_temp.assert_true(
+  NOT EXISTS (SELECT 1 FROM public.pilot_j7_opens WHERE user_id IN (pg_temp.jid(12), pg_temp.jid(22), pg_temp.jid(24)))
+  AND (SELECT count(*) FROM public.pilot_j7_opens WHERE user_id = pg_temp.jid(21)) = 2
+  AND NOT EXISTS (SELECT 1 FROM public.pilot_j7_opens WHERE user_id = pg_temp.jid(21) AND role = 'player'),
+  'F4: no report open for a child it wasn''t sent to, a stranger, or a parent sending the player''s event');
 RESET ROLE;
 
 ROLLBACK;
