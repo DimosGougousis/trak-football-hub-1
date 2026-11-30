@@ -98,14 +98,15 @@ export function TrailLink({ crumb }: { crumb: Crumb }) {
   return <Link to={crumb.href} onClick={back(crumb)}>{crumb.label}</Link>
 }
 
-/** TRAK-498: a phone's round back arrow. Settings' back button's size; it overhangs its row (-my-1), so every title
- *  stays where TRAK-422 put it. */
+/** TRAK-498: a phone's back arrow. Its 36 px tap area overhangs its row (-my-1), so every title stays where TRAK-422 put
+ *  it. TRAK-563 (phone review, 23 Nov): a plain arrow, no circle (the circle read as brackets); -ml-3.5 puts the arrow's
+ *  tip on the page's edge, where the circle's edge was (the chevron sits 7 px inside its 22 px icon). */
 function BackArrow({ to, onClick }: { to: string; onClick: (event: MouseEvent<HTMLElement>) => void }) {
   const { t } = useTranslation()
   return <Link to={to} onClick={onClick} aria-label={t('common:back')}
-    className="-my-1 flex h-9 w-9 flex-none items-center justify-center rounded-full border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    style={{ color: 'var(--accent-strong)', borderColor: 'var(--border-strong)' }}>
-    <ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+    className="-my-1 -ml-3.5 flex h-9 w-9 flex-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    style={{ color: 'var(--accent-strong)' }}>
+    <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" />
   </Link>
 }
 
