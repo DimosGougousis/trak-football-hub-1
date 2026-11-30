@@ -21,8 +21,6 @@ import { useAuth } from '@/contexts/AuthContext'
 import { EventTodoSlot } from '@/components/coach/EventTodo'
 import { CoachMenuButton } from '@/components/coach/CoachFrame'
 import { ABOVE_TAB_BAR } from '@/components/coach/coach-frame-context'
-import { PhoneBack } from '@/components/coach/CoachTrail'
-import { COACH_SCREEN_PATH } from '@/lib/coach-places'
 import { MobileShell, NavBar, LoadError } from '@/components/trak'
 import { QuickAdd } from '@/components/coach/QuickAdd'
 import { useGameEvaluations } from '@/components/coach/games/useGames'
@@ -615,9 +613,7 @@ export default function CoachSchedule() {
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 self-start">
               {/* TRAK-376 (Imad, 5 Nov): on a phone the avatar opens the side menu, where the squad picker is. */}
               <CoachMenuButton name={profile?.full_name || t('nav:coach')} />
-              {/* TRAK-540 (Imad, 22 Nov; TRAK-424 had taken Back away): on a phone Events opens from Home's calendar icon,
-                  so TRAK-498's arrow sits beside the avatar. */}
-              <PhoneBack to={COACH_SCREEN_PATH.home} />
+              {/* TRAK-564 (Tarek, 23 Nov) reverses TRAK-540: no back arrow on Events; the avatar and the title start it. */}
               <PageTitle>{t('nav:events')}</PageTitle>
               <SquadBadge>{everySquad ? t('coachHome:allSquads') : squadName(coachSquad.squad)}</SquadBadge>
               {/* TRAK-154: the drafts waiting are the box under the month; with none, this says so. */}
