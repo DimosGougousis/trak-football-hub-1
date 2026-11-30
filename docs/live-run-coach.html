@@ -112,7 +112,7 @@
 
 <section aria-labelledby="setup"><div class="sec-head"><h2 id="setup">Before the run</h2></div>
 <ul class="plain">
-<li><b>Accounts:</b> the synthetic test academy's coach (two squads, U16 and U18, 15 players each, footballer names) and its U18 test player. The password lives where the team keeps live-testing logins, never here, in Linear or in GitHub.</li>
+<li><b>Accounts:</b> the synthetic test academy's coach (squads U16, U17 and U18; U18 has 15 players with footballer names) and its U18 test player. The password lives where the team keeps live-testing logins, never here, in Linear or in GitHub.</li>
 <li><b>No parent account in this run.</b> The first pilot squad has no parents (28 Nov). Parent read-back (bands without the private note, consent) stays with the J1–J8 rehearsal.</li>
 <li><b>Record first:</b> main's commit, the deploy run, the served bundle (<code>/assets/index-*.js</code>), device and browser, the account, and the UTC time.</li>
 <li><b>Writes are real.</b> There is no staging. Create only what a check needs, name it "Live run …", and cancel or withdraw it at the end. Cancelled events stay cancelled; they are never deleted.</li>
@@ -124,13 +124,13 @@
 <section aria-labelledby="home"><div class="sec-head"><h2 id="home">Home</h2></div>
 <div class="step"><input class="box" type="checkbox" aria-label="Home greeting and To-do"><span class="uc">Home</span><div class="body">
   <h3>Greeting and To-do</h3>
-  <p>Open Home. The greeting names the coach, with today's day and time. To-do lists what is waiting on the coach, most urgent first, each with one action ("Evaluate", "Write plan") and a menu of more actions. Tap <b>Change order</b>, move one row, then put it back. Tap <b>Add a to-do</b>, add "Live run note", then remove it.</p>
-  <p class="look"><b>Record:</b> each row's action opens the right screen for that match or training; the order you set survives a reload; the added to-do appears and goes.</p>
+  <p>Open Home. The greeting names the coach, with today's day and time. To-do lists what is waiting on the coach, most urgent first, each with one action ("Evaluate", "Write plan") and a menu of more actions. Tap <b>Change order</b>, move one row, then put it back. Tap <b>Add a to-do</b>, add "Live run note" for Today, then tick it <b>Done</b>.</p>
+  <p class="look"><b>Record:</b> each row's action opens the right screen for that match or training; the order you set survives a reload; the added to-do survives a reload, and once Done shows a green ✓ (there is no delete).</p>
 </div></div>
 <div class="step"><input class="box" type="checkbox" aria-label="Home Upcoming"><span class="uc">Home</span><div class="body">
   <h3>Upcoming · next 7 days</h3>
-  <p>Trainings, Matches and Other, each event with its next step: a planned training reads "✓ Ready", an unplanned one offers <b>Plan training</b>, a match whose plan is owed reads "In To-do". Tap an event.</p>
-  <p class="look"><b>Record:</b> the next 7 days only, in time order; times as 24-hour ("19:00") and days as "Tue 1 Dec"; each tap opens that event.</p>
+  <p>Trainings, Matches and Other, each event with its next step: a planned training reads "✓ Ready", an unplanned one offers <b>Plan training</b>, a match whose step is in today's To-do reads "In To-do". Today's events are in To-do, not here. Tap each row's button.</p>
+  <p class="look"><b>Record:</b> tomorrow to 7 days ahead, in time order; times as 24-hour ("19:00") and days as "Tue 1 Dec"; each button opens that step for that event. The rows themselves don't open anything (TRAK-611).</p>
 </div></div>
 <div class="step"><input class="box" type="checkbox" aria-label="Home Season plan card"><span class="uc">Home</span><div class="body">
   <h3>The Season plan card</h3>
@@ -139,8 +139,8 @@
 </div></div>
 <div class="step"><input class="box" type="checkbox" aria-label="Home quick add and bell"><span class="uc">Home</span><div class="body">
   <h3>Quick add (+) and the bell</h3>
-  <p>Tap <b>+</b>: it offers Assess player, New event, Send a task and Post announcement. Close it with Escape and by tapping outside. Open <b>Alerts</b>.</p>
-  <p class="look"><b>Record:</b> each + item opens its form; closing leaves the page tappable (TRAK-644's trap); the bell lists only this coach's squads.</p>
+  <p>Tap <b>+</b> (on a laptop, <b>+ Create</b> in the top bar): it offers Assess player, New event, Send a task and Post announcement. Close it with Escape and by tapping outside. Open <b>Alerts</b>.</p>
+  <p class="look"><b>Record:</b> Assess player opens /coach/assess, New event and Send a task open their sheets, Post announcement opens /coach/announcements; closing leaves the page tappable (TRAK-644's trap); the bell lists only this coach's squads.</p>
 </div></div>
 </section>
 
