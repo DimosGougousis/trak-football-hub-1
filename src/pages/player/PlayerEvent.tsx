@@ -33,7 +33,6 @@ export default function PlayerEvent() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const backTo = useEventBack('/player/matches')
   const look = useFamilyLook()
   const [reloadKey, setReloadKey] = useState(0)
   const [result, setResult] = useState<{ id: string; reloadKey: number; event: Event | null; failed: boolean; changes: string[] } | null>(null)
@@ -69,6 +68,9 @@ export default function PlayerEvent() {
   const forThemselves = consent.data?.age != null && consent.data.consent_age != null && consent.data.age >= consent.data.consent_age
 
   const current = result && result.id === id && result.reloadKey === reloadKey ? result : null
+  // TRAK-649: opened with no screen before it, Back goes to the event's own tab, the one the bottom menu marks.
+  const tab = current?.event ? TAB[current.event.kind] : '/player/matches'
+  const backTo = useEventBack(tab)
   // TRAK-580: opening it records that they saw the coach's latest change. This device may not have the old version
   // to say what moved, so the page says when the coach changed it (a cancellation says so itself).
   const { t } = useTranslation()
@@ -118,7 +120,7 @@ export default function PlayerEvent() {
           {back}
           {body}
         </div>}
-      <NavBar role="player" activeTab={current?.event ? TAB[current.event.kind] : '/player/matches'} onNavigate={navigate} />
+      <NavBar role="player" activeTab={tab} onNavigate={navigate} />
     </MobileShell>
   )
 }

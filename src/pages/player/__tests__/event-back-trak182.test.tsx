@@ -57,6 +57,8 @@ describe("TRAK-182: the event page's Back", () => {
   })
 
   it('opened some other way, Back goes to Sessions', async () => {
+    // TRAK-649: a training opened this way goes to Trainings (event-trail-trak649); a match still goes to the list.
+    server.use(rpcRows('child_events', [{ ...EVENT, event_type: 'match' }]))
     at(['/player/event/ev-1'])
     await userEvent.click(await back('Sessions'))
     expect(await screen.findByRole('heading', { name: 'Player Sessions (PUSH)' })).toBeInTheDocument()
