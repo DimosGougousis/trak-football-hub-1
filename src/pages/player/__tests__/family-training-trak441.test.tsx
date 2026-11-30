@@ -62,7 +62,8 @@ describe('TRAK-441: a player\'s training in the coach\'s look', { timeout: 30_00
     expect(screen.getByText('Mon 16 Nov')).toBeInTheDocument()
     expect(screen.getByText(/Starts 18:30/)).toBeInTheDocument()
     expect(screen.getByText('Rehearsal Park')).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Matches')
+    // TRAK-649: opened from a link, a training's trail names Trainings, not Matches.
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Trainings')
 
     const rows = screen.getByRole('list', { name: 'Event details' })
     expect(rows).toHaveTextContent('Meet18:15')
