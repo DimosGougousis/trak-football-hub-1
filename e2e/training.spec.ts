@@ -551,6 +551,26 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
     expect(errors).toEqual([])
   })
 
+  // TRAK-633: a training with no plan yet, opened on Logistics, then its Training plan tab. On a laptop that tab drops the
+  // header's top row, so its small title has nowhere to go: at the top of the page only the page title shows, and it
+  // stays that way when scrolled. On a phone the row stays, and the small title comes once the page title has gone.
+  test(`Training plan tab at ${width} px: the small title never covers the page title`, async ({ page, context }, testInfo) => {
+    const { unexpected, errors } = await open(page, context, '/coach/training/t-thu', width, height)
+    const small = page.getByRole('button', { name: /, back to top$/ })
+    await expect(page.getByRole('heading', { level: 1, name: 'Before AEK U16 on Saturday' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Training plan' }).click()
+    await expect(page).toHaveURL(/\/coach\/training\/t-thu\?tab=plan$/)
+    await page.evaluate(() => window.scrollTo({ top: 0 }))
+    await page.waitForTimeout(400)
+    await expect(small).toHaveCount(0)
+    await page.screenshot({ path: testInfo.outputPath(`training-plan-tab-top-${width}.png`) })
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }))
+    await page.waitForTimeout(400)
+    await expect(small).toHaveCount(width >= 1280 ? 0 : 1)
+    expect(unexpected).toEqual([])
+    expect(errors).toEqual([])
+  })
+
   // TRAK-342: Who's here, with the register saved: one of the two U16 players came; Trak checks each part.
   // TRAK-367 (Kostas, 3 Nov): a part moves on Review as it does while planning. Plan session one column (25 Nov): its
   // card in Your session opens it, and Move earlier moves it; it saves with Save the plan.
