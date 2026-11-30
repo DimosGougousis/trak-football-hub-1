@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
 import { toast } from 'sonner'
 import { Alert } from '@/components/arc/alert/alert'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
@@ -28,7 +28,7 @@ const when = (at: string) => new Date(at).toLocaleDateString(currentLanguage() =
 
 export type SheetPlayer = { id: string; name: string; position: string | null }
 
-export function PositionAndRolesSheet({ coachId, player, open, onOpenChange, saveLabel, saveNeedsChange = false, quiet = false, onSaved, watch }: {
+export function PositionAndRolesSheet({ coachId, player, open, onOpenChange, saveLabel, saveNeedsChange = false, quiet = false, onSaved, watch, returnFocusTo }: {
   coachId: string
   player: SheetPlayer
   open: boolean
@@ -41,11 +41,13 @@ export function PositionAndRolesSheet({ coachId, player, open, onOpenChange, sav
   onSaved: () => void
   /** TRAK-355: in a set-up step, Watch first (or Keep watching) instead of setting them up now. */
   watch?: WatchAction
+  /** TRAK-650: the pencil that opened it, which gets focus back on close. */
+  returnFocusTo?: RefObject<HTMLElement | null>
 }) {
   const roles = usePlayerRoles(coachId, open)
   const { t } = useTranslation()
   const first = player.name.split(' ')[0]
-  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:sheetTitle', { name: first })} description={t('coachSquad:onlyYou')} initialDetent={1}>
+  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:sheetTitle', { name: first })} description={t('coachSquad:onlyYou')} initialDetent={1} returnFocusTo={returnFocusTo}>
     {roles.isError ? <LoadError what={t('coachSquad:rolesWhat', { name: first })} onRetry={() => { void roles.refetch() }} />
       : !roles.data ? <LoadingSkeleton label={t('coachSquad:loadingRoles', { name: first })} lines={3} />
       // Keyed by player, so Save · next starts the next one fresh.

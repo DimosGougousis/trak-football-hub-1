@@ -94,6 +94,20 @@ describe("TRAK-451: a player's page has structure", () => {
     expect(within(innerCard(position) as HTMLElement).getByRole('button', { name: "Edit Traianos's position and roles" })).toBeInTheDocument()
     expect(await within(innerCard(about) as HTMLElement).findByRole('button', { name: "Edit Traianos's profile" })).toBeInTheDocument()
   })
+
+  // TRAK-650: the page opens its editors itself, with no Trigger of their own, so Radix had nowhere to give focus back to.
+  it('TRAK-650: on a phone, closing an editor gives focus back to the pencil that opened it', async () => {
+    const user = userEvent.setup()
+    renderApp('/coach/squad/player/p1')
+    for (const [name, dialog] of [["Edit Traianos's position and roles", "Traianos's position and roles"], ["Edit Traianos's profile", "Traianos's profile"]] as const) {
+      const pencil = await screen.findByRole('button', { name })
+      await user.click(pencil)
+      await screen.findByRole('dialog', { name: dialog })
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await waitFor(() => expect(pencil).toHaveFocus())
+    }
+  })
 })
 
 // TRAK-565 (phone review 23 Nov, narrowed by Imad 24 Nov; Imad chose the menu 30 Nov): on a laptop, where the two cards
@@ -129,5 +143,19 @@ describe("TRAK-565: a player's page on a laptop", () => {
     await user.click(pencil)
     await user.click(await screen.findByRole('menuitem', { name: 'Position and roles' }))
     expect(await screen.findByRole('dialog', { name: "Traianos's position and roles" })).toBeInTheDocument()
+  })
+
+  it("TRAK-650: closing an editor gives focus back to the card's pencil", async () => {
+    const user = userEvent.setup()
+    renderApp('/coach/squad/player/p1')
+    const pencil = await screen.findByRole('button', { name: "Edit Traianos's profile" })
+    for (const [item, dialog] of [['About Traianos', "Traianos's profile"], ['Position and roles', "Traianos's position and roles"]] as const) {
+      await user.click(pencil)
+      await user.click(await screen.findByRole('menuitem', { name: item }))
+      await screen.findByRole('dialog', { name: dialog })
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await waitFor(() => expect(pencil).toHaveFocus())
+    }
   })
 })

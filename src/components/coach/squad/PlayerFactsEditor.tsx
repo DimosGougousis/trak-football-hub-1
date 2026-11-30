@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type RefObject } from 'react'
 import { toast } from 'sonner'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Button } from '@/components/arc/button/button'
@@ -17,13 +17,16 @@ const pill = (on: boolean) =>
 /** TRAK-263 (Imad, 22 Oct): the coach sets a player's foot, nationality and traits, from fixed lists only, so nothing
  *  free-text is written about a player. Picking one of an opposite pair unpicks the other. Only the coach sees it.
  *  TRAK-565: the page opens it (About's pencil on a phone, the card's menu on a laptop). */
-export function PlayerFactsEditor({ playerId, name, coachId, facts, open, onOpenChange }: {
+export function PlayerFactsEditor({ playerId, name, coachId, facts, open, onOpenChange, returnFocusTo }: {
   playerId: string; name: string; coachId: string; facts: PlayerFacts; open: boolean; onOpenChange: (open: boolean) => void
+  /** TRAK-650: the pencil that opened it, which gets focus back on close. */
+  returnFocusTo?: RefObject<HTMLElement | null>
 }) {
   const { t } = useTranslation()
   const first = name.split(' ')[0]
   // TRAK-566: opens at 92%, as the page's other sheets do, so the page behind doesn't show through the top half.
-  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:profileTitle', { name: first })} description={t('coachSquad:onlyYou')} initialDetent={1}>
+  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:profileTitle', { name: first })} description={t('coachSquad:onlyYou')} initialDetent={1}
+    returnFocusTo={returnFocusTo}>
     {/* The sheet mounts its content only while open, so each opening starts from the saved facts. */}
     <FactsForm playerId={playerId} coachId={coachId} facts={facts} first={first} onSaved={() => onOpenChange(false)} />
   </BottomSheet>

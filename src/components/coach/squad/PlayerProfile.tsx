@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FaceDrawing } from '@/components/trak/PlayerFace'
@@ -85,12 +85,14 @@ export function PlayerProfile({ player, squad, coachId, facts, factsFailed, onRe
   // card and one pencil, whose menu opens either editor. A phone keeps a card and a pencil each (TRAK-546).
   const shared = useSideMenuScreen() && !!placement
   const editProfile = t('coachSquad:editProfileOf', { name: first })
+  // TRAK-650: each editor gives focus back to the pencil that opened it (the card's one pencil on a laptop).
+  const cardPencil = useRef<HTMLButtonElement>(null), rolesPencil = useRef<HTMLButtonElement>(null), aboutPencilRef = useRef<HTMLButtonElement>(null)
   const aboutPencil = shared
-    ? <DropdownMenu label={editProfile} trigger={<EditIcon label={editProfile} />} items={[
+    ? <DropdownMenu label={editProfile} trigger={<EditIcon ref={cardPencil} label={editProfile} />} items={[
         { label: t('coachSquad:positionAndRoles'), onSelect: () => setEditing('roles') },
         { label: t('coachSquad:aboutName', { name: first }), onSelect: () => setEditing('about'), disabled: !aboutEditable },
       ]} />
-    : aboutEditable && <EditIcon label={editProfile} haspopup onClick={() => setEditing('about')} />
+    : aboutEditable && <EditIcon ref={aboutPencilRef} label={editProfile} haspopup onClick={() => setEditing('about')} />
   const inner = shared ? undefined : INNER
   const key = ['coach', coachId, 'player-assessments', player.id]
   const assessments = useQuery({ queryKey: key, queryFn: () => loadPlayerAssessments(player.id, coachId), enabled: !player.waiting })
@@ -141,7 +143,7 @@ export function PlayerProfile({ player, squad, coachId, facts, factsFailed, onRe
         TRAK-565: on a laptop the two share one card. */}
     <div data-inner-card={shared ? '' : undefined} className={`grid ${shared ? `${INNER} gap-x-10 gap-y-4` : 'gap-4'} ${placement ? 'laptop:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''}`}>
       {placement && <div data-inner-card={shared ? undefined : ''} className={inner}>
-        <PositionAndRoles coachId={coachId} id={player.id} name={player.name} position={placement.position} onEdit={shared ? undefined : () => setEditing('roles')} />
+        <PositionAndRoles coachId={coachId} id={player.id} name={player.name} position={placement.position} onEdit={shared ? undefined : () => setEditing('roles')} pencil={rolesPencil} />
       </div>}
       <section data-inner-card={shared ? undefined : ''} aria-labelledby={`about-${player.id}`} className={`${inner ?? ''} grid content-start gap-2`}>
         {/* TRAK-546: About's pencil right of its title, as Position and roles' is. TRAK-565: on a laptop, the card's one pencil. */}
@@ -163,8 +165,9 @@ export function PlayerProfile({ player, squad, coachId, facts, factsFailed, onRe
       </section>
     </div>
     {placement && <PositionAndRolesSheet coachId={coachId} player={{ id: player.id, name: player.name, position: placement.position }} open={editing === 'roles'}
-      onOpenChange={closed} saveNeedsChange onSaved={() => setEditing(null)} />}
-    {aboutEditable && <PlayerFactsEditor playerId={player.id} name={player.name} coachId={coachId} facts={facts} open={editing === 'about'} onOpenChange={closed} />}
+      onOpenChange={closed} saveNeedsChange onSaved={() => setEditing(null)} returnFocusTo={shared ? cardPencil : rolesPencil} />}
+    {aboutEditable && <PlayerFactsEditor playerId={player.id} name={player.name} coachId={coachId} facts={facts} open={editing === 'about'} onOpenChange={closed}
+      returnFocusTo={shared ? cardPencil : aboutPencilRef} />}
 
     {placement && <div data-inner-card className={INNER}><PlayerObjectivesSection coachId={coachId} id={player.id} name={player.name} position={placement.position} squad={squad} /></div>}
 
@@ -214,7 +217,9 @@ export function PlayerProfile({ player, squad, coachId, facts, factsFailed, onRe
 /** TRAK-353: the player's main position, roles and Can also play, with one Edit for all three (the mockup's profile).
  *  TRAK-565: without `onEdit` (a laptop, where the card's one pencil is About's), the pencil keeps its place unseen, so
  *  both titles and both lists line up. */
-function PositionAndRoles({ coachId, id, name, position, onEdit }: { coachId: string; id: string; name: string; position: string | null; onEdit?: () => void }) {
+function PositionAndRoles({ coachId, id, name, position, onEdit, pencil }: {
+  coachId: string; id: string; name: string; position: string | null; onEdit?: () => void; pencil: RefObject<HTMLButtonElement>
+}) {
   const { t } = useTranslation()
   const roles = usePlayerRoles(coachId)
   const first = name.split(' ')[0]
@@ -222,7 +227,7 @@ function PositionAndRoles({ coachId, id, name, position, onEdit }: { coachId: st
   return <section aria-labelledby={`position-${id}`} className="grid gap-2">
     <div className="flex items-baseline justify-between gap-3">
       <h4 id={`position-${id}`} className={TITLE}>{t('coachSquad:positionAndRoles')}</h4>
-      <EditIcon label={t('coachSquad:editPositionRoles', { name: first })} haspopup onClick={onEdit} style={onEdit ? undefined : { visibility: 'hidden' }} />
+      <EditIcon ref={pencil} label={t('coachSquad:editPositionRoles', { name: first })} haspopup onClick={onEdit} style={onEdit ? undefined : { visibility: 'hidden' }} />
     </div>
     {roles.isError ? <LoadError what={t('coachSquad:rolesWhat', { name: first })} onRetry={() => { void roles.refetch() }} />
       : <Grows loading={!roles.data} label={t('coachSquad:loadingRoles', { name: first })} height={138}>{roles.data && <dl className="m-0 border-t-2 border-line-soft">
