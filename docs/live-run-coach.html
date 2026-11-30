@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coach Live Run</title>
+<style>
+  :root {
+    --ground:#0A0A0B; --surface:#121314; --surface-2:#17191A;
+    --line:rgba(255,255,255,0.075); --line-firm:rgba(255,255,255,0.14);
+    --ink:#F0F2EE; --ink-mid:rgba(240,242,238,0.62); --ink-low:rgba(240,242,238,0.38);
+    --accent:#C8F25A; --accent-ink:#C8F25A; --accent-bg:rgba(200,242,90,0.11);
+    --ok:#4ade80; --warn:#fb923c; --risk:#fb7185; --info:#60a5fa;
+    --code-bg:#0E0F10; --shadow:0 1px 2px rgba(0,0,0,0.5);
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --ground:#FAFAF6; --surface:#FFFFFF; --surface-2:#F3F4EE;
+      --line:rgba(20,24,16,0.10); --line-firm:rgba(20,24,16,0.20);
+      --ink:#16180F; --ink-mid:rgba(22,24,15,0.66); --ink-low:rgba(22,24,15,0.44);
+      --accent:#B4DE3C; --accent-ink:#4E6B0B; --accent-bg:rgba(180,222,60,0.20);
+      --ok:#15803d; --warn:#b45309; --risk:#be123c; --info:#1d4ed8;
+      --code-bg:#F3F4EE; --shadow:0 1px 2px rgba(20,24,16,0.07);
+    }
+  }
+  :root[data-theme="light"] {
+    --ground:#FAFAF6; --surface:#FFFFFF; --surface-2:#F3F4EE;
+    --line:rgba(20,24,16,0.10); --line-firm:rgba(20,24,16,0.20);
+    --ink:#16180F; --ink-mid:rgba(22,24,15,0.66); --ink-low:rgba(22,24,15,0.44);
+    --accent:#B4DE3C; --accent-ink:#4E6B0B; --accent-bg:rgba(180,222,60,0.20);
+    --ok:#15803d; --warn:#b45309; --risk:#be123c; --info:#1d4ed8;
+    --code-bg:#F3F4EE; --shadow:0 1px 2px rgba(20,24,16,0.07);
+  }
+
+  * { box-sizing:border-box; }
+  body {
+    background:var(--ground); color:var(--ink);
+    font-family:"DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
+    margin:0; padding:0 20px 90px;
+  }
+  .wrap { max-width:800px; margin:0 auto; }
+
+  h1,h2,h3 { text-wrap:balance; margin:0; line-height:1.2; letter-spacing:-0.018em; }
+  h1 { font-size:clamp(28px,5vw,40px); font-weight:600; }
+  h2 { font-size:clamp(19px,2.6vw,24px); font-weight:600; }
+  h3 { font-size:16px; font-weight:600; }
+  p { margin:0; }
+
+  code { font-family:"DM Mono", ui-monospace, Menlo, monospace; font-size:0.88em; color:var(--ink); overflow-wrap:anywhere; }
+  pre { background:var(--code-bg); border:1px solid var(--line); border-radius:10px; padding:12px 14px; overflow-x:auto; font-size:13px; margin:0; color:var(--ink-mid); font-family:"DM Mono", ui-monospace, Menlo, monospace; }
+  .eyebrow { font-family:"DM Mono", ui-monospace, Menlo, monospace; font-size:11px; letter-spacing:0.13em; text-transform:uppercase; color:var(--accent-ink); }
+  .lede { font-size:17px; color:var(--ink-mid); }
+  .small { font-size:14.5px; color:var(--ink-mid); }
+  .tiny { font-size:12.5px; color:var(--ink-low); }
+
+  header.mast { padding:58px 0 28px; border-bottom:1px solid var(--line-firm); display:flex; flex-direction:column; gap:16px; }
+  section { padding:42px 0 0; display:flex; flex-direction:column; gap:16px; }
+  .sec-head { display:flex; flex-direction:column; gap:8px; }
+
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px 20px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:9px; }
+  .callout { background:var(--accent-bg); border:1px solid var(--line-firm); border-radius:12px; padding:16px 18px; display:flex; flex-direction:column; gap:7px; }
+  .alarm { background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--risk); border-radius:12px; padding:16px 18px; display:flex; flex-direction:column; gap:7px; }
+  .callout p, .card p, .alarm p { font-size:14.5px; color:var(--ink-mid); }
+  .callout b, .card b, .alarm b { color:var(--ink); }
+
+  /* Each step is a checkable row — this is worked through, not read. */
+  .step { display:grid; grid-template-columns:26px 62px 1fr; gap:14px; padding:16px 0; border-top:1px solid var(--line); align-items:start; }
+  .step:first-of-type { border-top:none; }
+  .box { width:18px; height:18px; border:1.5px solid var(--line-firm); border-radius:5px; margin-top:3px; }
+  .uc { font-family:"DM Mono", ui-monospace, Menlo, monospace; font-size:12px; color:var(--accent-ink); padding-top:3px; white-space:nowrap; }
+  .step .body { display:flex; flex-direction:column; gap:6px; }
+  .step .look { font-size:13.5px; color:var(--ink-low); }
+  .step .look b { color:var(--ink-mid); font-weight:500; }
+  .route { font-family:"DM Mono", ui-monospace, Menlo, monospace; font-size:11.5px; color:var(--ink-low); }
+
+  .who-band {
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    background:var(--surface-2); border:1px solid var(--line);
+    border-radius:10px; padding:10px 14px; margin-top:4px;
+  }
+  .who-band .role { font-size:14px; font-weight:600; color:var(--ink); }
+  .who-band code { font-size:12.5px; }
+
+  .chip { display:inline-flex; align-items:center; gap:6px; align-self:flex-start; font-family:"DM Mono", ui-monospace, Menlo, monospace; font-size:10.5px; letter-spacing:0.06em; text-transform:uppercase; padding:3px 9px; border-radius:999px; border:1px solid currentColor; }
+  .chip::before { content:""; width:5px; height:5px; border-radius:50%; background:currentColor; }
+  .c-risk{color:var(--risk);} .c-warn{color:var(--warn);} .c-ok{color:var(--ok);} .c-info{color:var(--info);}
+
+  ul.plain, ol.plain { margin:0; padding-left:19px; display:flex; flex-direction:column; gap:6px; }
+  ul.plain li { font-size:14.5px; color:var(--ink-mid); }
+  ul.plain li b { color:var(--ink); font-weight:600; }
+
+  a { color:var(--accent-ink); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+  /* On narrow screens the checkbox keeps its own column and everything else
+     stacks in the second. Both .uc and .body must be assigned explicitly:
+     giving only .uc a grid-column left .body to auto-place into the 22px
+     checkbox column, squashing every step to unreadable width. */
+  @media (max-width:560px) {
+    .step { grid-template-columns:22px 1fr; gap:6px 14px; }
+    .step .uc   { grid-column:2; padding-top:0; }
+    .step .body { grid-column:2; }
+  }
+</style></head>
+<body>
+<main class="wrap">
+<header class="mast">
+  <div class="eyebrow">TRAK-481 · written 30 November 2026 from the deployed app · synthetic accounts only</div>
+  <h1>Live run: the coach's platform</h1>
+  <p class="lede">Every coach flow as it is on the day, on trakfootball.com, at 390 px (a phone) and 1280 px (a laptop). Each check says what to tap, what should happen, and what to record. This page is the script, not the evidence: evidence goes on TRAK-481.</p>
+</header>
+
+<section aria-labelledby="setup"><div class="sec-head"><h2 id="setup">Before the run</h2></div>
+<ul class="plain">
+<li><b>Accounts:</b> the synthetic test academy's coach (two squads, U16 and U18, 15 players each, footballer names) and its U18 test player. The password lives where the team keeps live-testing logins, never here, in Linear or in GitHub.</li>
+<li><b>No parent account in this run.</b> The first pilot squad has no parents (28 Nov). Parent read-back (bands without the private note, consent) stays with the J1–J8 rehearsal.</li>
+<li><b>Record first:</b> main's commit, the deploy run, the served bundle (<code>/assets/index-*.js</code>), device and browser, the account, and the UTC time.</li>
+<li><b>Writes are real.</b> There is no staging. Create only what a check needs, name it "Live run …", and cancel or withdraw it at the end. Cancelled events stay cancelled; they are never deleted.</li>
+<li><b>Rules:</b> a failure gets its own linked bug issue and a re-run. A workaround is not a pass. No passwords, codes or full calendar-feed links in the record.</li>
+</ul>
+<p class="small">Check boxes are working notes only.</p>
+</section>
+
+<section aria-labelledby="home"><div class="sec-head"><h2 id="home">Home</h2></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Home greeting and To-do"><span class="uc">Home</span><div class="body">
+  <h3>Greeting and To-do</h3>
+  <p>Open Home. The greeting names the coach, with today's day and time. To-do lists what is waiting on the coach, most urgent first, each with one action ("Evaluate", "Write plan") and a menu of more actions. Tap <b>Change order</b>, move one row, then put it back. Tap <b>Add a to-do</b>, add "Live run note", then remove it.</p>
+  <p class="look"><b>Record:</b> each row's action opens the right screen for that match or training; the order you set survives a reload; the added to-do appears and goes.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Home Upcoming"><span class="uc">Home</span><div class="body">
+  <h3>Upcoming · next 7 days</h3>
+  <p>Trainings, Matches and Other, each event with its next step: a planned training reads "✓ Ready", an unplanned one offers <b>Plan training</b>, a match whose plan is owed reads "In To-do". Tap an event.</p>
+  <p class="look"><b>Record:</b> the next 7 days only, in time order; times as 24-hour ("19:00") and days as "Tue 1 Dec"; each tap opens that event.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Home Season plan card"><span class="uc">Home</span><div class="body">
+  <h3>The Season plan card</h3>
+  <p>The squad's season plan: name, season, when it was shared, weeks left, and the season's span. Open it, and fold it shut. Switch the side menu's squad to the other squad.</p>
+  <p class="look"><b>Record:</b> the card follows the selected squad; folded or open stays as left after a reload.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Home quick add and bell"><span class="uc">Home</span><div class="body">
+  <h3>Quick add (+) and the bell</h3>
+  <p>Tap <b>+</b>: it offers Assess player, New event, Send a task and Post announcement. Close it with Escape and by tapping outside. Open <b>Alerts</b>.</p>
+  <p class="look"><b>Record:</b> each + item opens its form; closing leaves the page tappable (TRAK-644's trap); the bell lists only this coach's squads.</p>
+</div></div>
+</section>
+
+<section aria-labelledby="events"><div class="sec-head"><div class="eyebrow">J8</div><h2 id="events">Events</h2></div>
+<div class="step"><input class="box" type="checkbox" aria-label="New event"><span class="uc">J8</span><div class="body">
+  <h3>New event, four steps, and publish</h3>
+  <p>From + → New event: select the squad, then a training. Select two themes, then tap one again to unselect it; leave Title empty and try to go on. Fill in the title "Live run training", a date this week, 18:30, a venue saved by name, a team kit. Review, then Publish.</p>
+  <p class="look"><b>Record:</b> Title is required; the kits are the squad selected in step 1, not the side menu's; the floating bar never covers a field at 390 px; the event shows on Events and on Home's Upcoming.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Event sheet"><span class="uc">J8</span><div class="body">
+  <h3>The event's sheet: Share, Edit, Take register</h3>
+  <p>On Events, tap the new event. The sheet shows when, where (Open in Maps), kit and note. Tap <b>Share</b>. Tap <b>Edit event</b>, move it to 19:00 and save. As the U18 test player, open Home.</p>
+  <p class="look"><b>Record:</b> every button in Edit takes a tap; the player sees "Changed" on the event and the new time; no change email is sent for a draft.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Weekly series and drafts"><span class="uc">J8</span><div class="body">
+  <h3>A weekly series and drafts</h3>
+  <p>Create a training that repeats weekly for three weeks, saved as a draft. Publish it.</p>
+  <p class="look"><b>Record:</b> three events; drafts are marked as drafts until published; the player sees none of them before Publish.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Cancel an event"><span class="uc">J8</span><div class="body">
+  <h3>Cancel with a reason</h3>
+  <p>Cancel "Live run training" with the reason "Live run finished". Cancel the series.</p>
+  <p class="look"><b>Record:</b> the events read Cancelled with the reason, for the coach and the player; nothing is deleted; a started event can't be edited or cancelled.</p>
+</div></div>
+</section>
+
+<section aria-labelledby="matches"><div class="sec-head"><h2 id="matches">Matches</h2></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Matches page"><span class="uc">Games</span><div class="body">
+  <h3>Next match, upcoming matches, past matches</h3>
+  <p>Open Matches: the next match first, with <b>Write plan</b> while its plan is owed; then upcoming matches; then <b>Past matches</b> with their count.</p>
+  <p class="look"><b>Record:</b> the next match is the soonest one; past matches show their scores; nothing from the other squad.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Line-up and jobs"><span class="uc">Games</span><div class="body">
+  <h3>Line-up and jobs, Not attending</h3>
+  <p>On the next match, use a saved formation. Move a player to the bench, one to Not selected, one to Not attending. Give a starter a job with context and an expectation.</p>
+  <p class="look"><b>Record:</b> the pitch matches Squad › Formations; the face shows ✓ for a job, i for context, a ring for the expectation; at about 1,480 px the layout doesn't stretch.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Game plan shared"><span class="uc">Games</span><div class="body">
+  <h3>The game plan reaches the squad</h3>
+  <p>Write the plan's instructions, offering a season objective. Share it. As the U18 test player, open the match.</p>
+  <p class="look"><b>Record:</b> the player reads the goals, their own job and note, and never another player's note; Not attending reads "Not selected" to the player.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Match evaluation"><span class="uc">Games</span><div class="body">
+  <h3>Evaluate the game</h3>
+  <p>From Home's To-do, <b>Evaluate</b> the last match: the score, the scorers (an own goal too), "Did the plan work?" for each instruction, and "Did the job?" only where a job was given. Share it.</p>
+  <p class="look"><b>Record:</b> an impossible score is refused with a reason; the steps stay in view; the season objectives on Home move from the answers; the player reads the review.</p>
+</div></div>
+</section>
+
+<section aria-labelledby="training"><div class="sec-head"><h2 id="training">Training</h2></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Plan session"><span class="uc">Training</span><div class="body">
+  <h3>Plan a training from the Drill Library</h3>
+  <p>Open Training: the next training, upcoming trainings, <b>Past trainings</b>. On an unplanned training, Plan training: each part offers three drills (the club's own first), and Find another drill has a Club drills tab. Pick a drill per part, set how long, then Review &amp; share.</p>
+  <p class="look"><b>Record:</b> one column, the part across the page and Your session under it as cards; the player sees "Plan ready", every part and drill, and not the coach's note or "Watch for" points; Got it on the plan shows in My tasks.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Drills and My drills"><span class="uc">Training</span><div class="body">
+  <h3>Drills, Club drills and My drills</h3>
+  <p>Open Training › Drills: Find a drill by kind of practice. Bookmark one; open My drills. Open a club drill's own page and Add to training.</p>
+  <p class="look"><b>Record:</b> the bookmark appears in My drills and goes when removed; Add to training adds it to the selected training's plan.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Register and past plans"><span class="uc">Training</span><div class="body">
+  <h3>Who's here, notes, past plans</h3>
+  <p>On a training that has started, take the register; add a note. Open a past training's plan.</p>
+  <p class="look"><b>Record:</b> the register saves; a past plan shows each drill's picture and the note under the title.</p>
+</div></div>
+</section>
+
+<section aria-labelledby="squad"><div class="sec-head"><h2 id="squad">Squad</h2></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Players"><span class="uc">Squad</span><div class="body">
+  <h3>Players, by position</h3>
+  <p>Open Squad: players grouped Goalkeepers, Defenders, Midfielders, Attackers, with counts; filter by each position.</p>
+  <p class="look"><b>Record:</b> counts add up to the squad; each player opens their page; the squad picker's "All squads" isn't cut off.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Player page"><span class="uc">Squad</span><div class="body">
+  <h3>A player's page</h3>
+  <p>Open Paolo Maldini. At 1280 px: one card and one pencil for Position, roles and About; its menu opens either editor. At 390 px: two cards, a pencil each. Open and close each editor with the keyboard (Enter, Escape); open the objectives and the avatar.</p>
+  <p class="look"><b>Record:</b> sheets open tall (top edge near 68 px at 390 × 844); focus returns to the pencil that opened the editor; the page takes taps after each close; the back arrow is plain, with no circle.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Formations"><span class="uc">Squad</span><div class="body">
+  <h3>Formations</h3>
+  <p>Squad › Formations: build a 3-4-3, Make default, Use for a match, before and after saving. With "All squads" selected, the squad dropdown shows instead of an empty state.</p>
+  <p class="look"><b>Record:</b> both actions work before Save; an out-of-position player is marked in the one "waiting" yellow.</p>
+</div></div>
+</section>
+
+<section aria-labelledby="season"><div class="sec-head"><div class="eyebrow">J5</div><h2 id="season">Season plan and Reports</h2></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Season plan"><span class="uc">J5</span><div class="body">
+  <h3>The season plan</h3>
+  <p>Open Season plan: core tactical objectives (each with Edit), squad readiness, positions (Manage Positions, pitch or list), player objectives. Edit Schedule: the rhythm offers every 3 months, every 6 months and Custom. Share Plan; Print / Pitch Sheet.</p>
+  <p class="look"><b>Record:</b> at most three season objectives and two per player; the player reads their objectives read-only on their Season page; Print gives one sheet.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Reports"><span class="uc">J5</span><div class="body">
+  <h3>Reports: report day (Checkpoint D)</h3>
+  <p>When a report day is due, Home's To-do brings it. Rate every consented player (six ratings and a band), answer each open objective, write one note, then Send. Do it once at 1280 px and once at 390 px.</p>
+  <p class="look"><b>Record:</b> every player is covered before Send; the player reads their band and the note; the next report day is named; a met objective closes.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Assess player"><span class="uc">J5</span><div class="body">
+  <h3>Assess one player (from +)</h3>
+  <p>+ → Assess player: three steps (player and bands; objectives and notes; review and save). Leave an objective unanswered and look at Save.</p>
+  <p class="look"><b>Record:</b> Review lists the objectives; Save says why it's grey; the card on the player's page shows the date and the answers.</p>
+</div></div>
+</section>
+
+<section aria-labelledby="squadmsgs"><div class="sec-head"><div class="eyebrow">P16–P18</div><h2 id="squadmsgs">Announcements and tasks</h2></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Announcement"><span class="uc">P16</span><div class="body">
+  <h3>Post an announcement, then withdraw it</h3>
+  <p>Announcements: select U18, write "Live run: ignore", Post. As the U18 test player, open the bell and tap Got it. As the coach, withdraw it.</p>
+  <p class="look"><b>Record:</b> only U18 receives it; Got it shows on the coach's side; after withdrawal the player no longer sees it.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Send a task"><span class="uc">P18</span><div class="body">
+  <h3>Send a task</h3>
+  <p>+ → Send a task to one player, due tomorrow. As the player, open My tasks: Got it, then Done.</p>
+  <p class="look"><b>Record:</b> the coach sees each state change; the whole-squad version reaches every U18 player and no U16 player.</p>
+</div></div>
+</section>
+
+<section aria-labelledby="look"><div class="sec-head"><h2 id="look">Settings and the new look</h2></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Settings"><span class="uc">UI</span><div class="body">
+  <h3>Settings</h3>
+  <p>Open Settings: Profile, Club, Language, Notifications, How Trak works, Account. Change the profile photo, then remove it. Switch to Ελληνικά, walk Home, Matches and Training, then back to English.</p>
+  <p class="look"><b>Record:</b> no English left on the Greek screens; the wording says "e.g." (π.χ.) and "select", never "For example" or "pick"; the photo shows in the menu.</p>
+</div></div>
+<div class="step"><input class="box" type="checkbox" aria-label="Frame"><span class="uc">UI</span><div class="body">
+  <h3>The frame at each width</h3>
+  <p>At 1280 px: the side menu, the top bar's trail, pop-ups as centred dialogs. At 390 px: the bottom bar (Home, Squad, Matches, Training, +), sheets from the bottom, a plain back arrow on pages one step in, none on Events.</p>
+  <p class="look"><b>Record:</b> nothing cut off or overlapping at either width; closing any pop-up leaves the page tappable.</p>
+</div></div>
+</section>
+
+<section aria-labelledby="close"><div class="sec-head"><h2 id="close">Close the run</h2></div>
+<ul class="plain">
+<li>Cancel every "Live run …" event, withdraw the announcement, and close the tasks.</li>
+<li>Post a per-section summary on TRAK-481: passed, failed (with its bug issue) and not run, with the evidence line for each.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
