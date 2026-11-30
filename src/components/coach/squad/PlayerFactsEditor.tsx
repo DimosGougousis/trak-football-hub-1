@@ -7,7 +7,6 @@ import { PLAYER_TRAIT_GROUPS, toggleTrait, type PreferredFoot } from '@/lib/play
 import { useSavePlayerFacts, type PlayerFacts } from './usePlayerFacts'
 import { useTranslation } from '@/lib/i18n'
 import { TRAIT_GROUP_WORD, TRAIT_WORD, shown } from '@/lib/squad/trait-words'
-import { Pencil } from 'lucide-react'
 
 const FEET = [
   { value: null, label: 'coachSchedule:notSet' }, { value: 'left', label: 'coachSquad:footLeft' }, { value: 'right', label: 'coachSquad:footRight' }, { value: 'both', label: 'coachSquad:footBoth' },
@@ -16,29 +15,33 @@ const pill = (on: boolean) =>
   `min-h-10 rounded-full border px-3.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${on ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-ink'}`
 
 /** TRAK-263 (Imad, 22 Oct): the coach sets a player's foot, nationality and traits, from fixed lists only, so nothing
- *  free-text is written about a player. Picking one of an opposite pair unpicks the other. Only the coach sees it. */
-export function PlayerFactsEditor({ playerId, name, coachId, facts }: { playerId: string; name: string; coachId: string; facts: PlayerFacts }) {
-  const [open, setOpen] = useState(false)
+ *  free-text is written about a player. Picking one of an opposite pair unpicks the other. Only the coach sees it.
+ *  TRAK-565: the page opens it (About's pencil on a phone, the card's menu on a laptop). */
+export function PlayerFactsEditor({ playerId, name, coachId, facts, open, onOpenChange }: {
+  playerId: string; name: string; coachId: string; facts: PlayerFacts; open: boolean; onOpenChange: (open: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const first = name.split(' ')[0]
+  // TRAK-566: opens at 92%, as the page's other sheets do, so the page behind doesn't show through the top half.
+  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:profileTitle', { name: first })} description={t('coachSquad:onlyYou')} initialDetent={1}>
+    {/* The sheet mounts its content only while open, so each opening starts from the saved facts. */}
+    <FactsForm playerId={playerId} coachId={coachId} facts={facts} first={first} onSaved={() => onOpenChange(false)} />
+  </BottomSheet>
+}
+
+function FactsForm({ playerId, coachId, facts, first, onSaved }: { playerId: string; coachId: string; facts: PlayerFacts; first: string; onSaved: () => void }) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(facts)
   const save = useSavePlayerFacts(coachId)
-  const first = name.split(' ')[0]
-
-  const onOpenChange = (next: boolean) => { if (next) setDraft(facts); setOpen(next) }
   const submit = (event: FormEvent) => {
     event.preventDefault()
     save.mutate({ id: playerId, foot: draft.foot, nationality: draft.nationality, traits: draft.traits }, {
-      onSuccess: () => { toast.success(t('coachSquad:savedProfile', { name: first })); setOpen(false) },
+      onSuccess: () => { toast.success(t('coachSquad:savedProfile', { name: first })); onSaved() },
       onError: () => toast.error(t('coachSquad:couldntSave')),
     })
   }
 
-  // TRAK-566: opens at 92%, as the page's other sheets do, so the page behind doesn't show through the top half.
-  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:profileTitle', { name: first })} description={t('coachSquad:onlyYou')} initialDetent={1}
-    // TRAK-455: a pencil (the sheet's trigger takes a plain button), its full name read out.
-    trigger={<button type="button" aria-label={t('coachSquad:editProfileOf', { name: first })} title={t('coachSquad:editProfileOf', { name: first })}
-      className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-brand hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Pencil aria-hidden size={18} strokeWidth={1.75} /></button>}>
-    <form onSubmit={submit} className="grid gap-6 pb-4">
+  return <form onSubmit={submit} className="grid gap-6 pb-4">
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-medium text-ink">{t('coachSquad:preferredFoot')}</legend>
         <div className="flex flex-wrap gap-2">
@@ -69,5 +72,4 @@ export function PlayerFactsEditor({ playerId, name, coachId, facts }: { playerId
 
       <Button type="submit" disabled={save.isPending}>{save.isPending ? t('coachSchedule:savingDots') : t('common:save')}</Button>
     </form>
-  </BottomSheet>
 }

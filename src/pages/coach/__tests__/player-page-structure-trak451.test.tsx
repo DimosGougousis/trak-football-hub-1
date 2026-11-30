@@ -4,9 +4,11 @@
  * chart. Every block has a bold title. TRAK-546 (Kostas, 22 Nov): "Season so far" and its radar come off; Position and
  * roles, and About, are a card each, About's pencil right of its title. Test people are named after footballers.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { SIDE_MENU_QUERY } from '@/lib/side-menu-screen'
 import { renderApp } from '../../../../tests/support/render-app'
 import { signInAs } from '../../../../tests/support/session'
 import { server } from '../../../../tests/msw/server'
@@ -83,5 +85,49 @@ describe("TRAK-451: a player's page has structure", () => {
     expect(screen.queryByRole('heading', { name: 'Position and roles' })).toBeNull()
     expect(innerCard(about)).not.toBeNull()
     expect(screen.queryByRole('heading', { name: 'Season so far' })).toBeNull()
+  })
+
+  it('TRAK-565: a phone keeps two cards with a pencil each', async () => {
+    renderApp('/coach/squad/player/p1')
+    const position = await screen.findByRole('heading', { name: 'Position and roles' })
+    const about = await screen.findByRole('heading', { name: 'About Traianos' })
+    expect(within(innerCard(position) as HTMLElement).getByRole('button', { name: "Edit Traianos's position and roles" })).toBeInTheDocument()
+    expect(await within(innerCard(about) as HTMLElement).findByRole('button', { name: "Edit Traianos's profile" })).toBeInTheDocument()
+  })
+})
+
+// TRAK-565 (phone review 23 Nov, narrowed by Imad 24 Nov; Imad chose the menu 30 Nov): on a laptop, where the two cards
+// sat side by side with a pencil each, Position and roles and About share one card and one pencil. The pencil opens a
+// menu of the two editors.
+describe("TRAK-565: a player's page on a laptop", () => {
+  const realMatchMedia = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      matches: query === SIDE_MENU_QUERY, media: query, onchange: null,
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+    })) as unknown as typeof window.matchMedia
+  })
+  afterEach(() => { window.matchMedia = realMatchMedia })
+
+  it('one card and one pencil for Position, roles and About; its menu opens either editor', async () => {
+    const user = userEvent.setup()
+    renderApp('/coach/squad/player/p1')
+    const position = await screen.findByRole('heading', { name: 'Position and roles' })
+    const about = await screen.findByRole('heading', { name: 'About Traianos' })
+    const card = innerCard(position) as HTMLElement
+    expect(card).not.toBeNull()
+    expect(innerCard(about)).toBe(card)
+    const pencil = await within(card).findByRole('button', { name: "Edit Traianos's profile" })
+    expect(within(card).getAllByRole('button', { name: /^Edit / })).toEqual([pencil])
+
+    await user.click(pencil)
+    await user.click(await screen.findByRole('menuitem', { name: 'About Traianos' }))
+    expect(await screen.findByRole('dialog', { name: "Traianos's profile" })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    await user.click(pencil)
+    await user.click(await screen.findByRole('menuitem', { name: 'Position and roles' }))
+    expect(await screen.findByRole('dialog', { name: "Traianos's position and roles" })).toBeInTheDocument()
   })
 })
