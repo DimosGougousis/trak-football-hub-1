@@ -38,7 +38,7 @@ const col = 'grid grid-cols-[minmax(0,1fr)] gap-4 laptop:gap-6'
 const meta = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const RouterLink = ({ href, ...props }: { href: string; children?: ReactNode }) => <Link to={href} {...props} />
 
-export function FamilyMatch({ event, changes, child, as, back, cantMakeIt, children }: {
+export function FamilyMatch({ event, changes, child, as, back, under, cantMakeIt, children }: {
   event: PlayerEvent
   /** TRAK-134: what moved since this device last saw it. */
   changes: string[]
@@ -47,6 +47,8 @@ export function FamilyMatch({ event, changes, child, as, back, cantMakeIt, child
   as: 'player' | 'parent'
   /** Where the trail's first crumb goes: the page this one was opened from. */
   back: { href: string; go: () => void }
+  /** TRAK-652: on a laptop, the side menu's tab it sits under; without it, the one its URL says. */
+  under?: string
   cantMakeIt?: ReactNode
   /** TRAK-601: under the logistics, a training's plan. */
   children?: ReactNode
@@ -60,7 +62,7 @@ export function FamilyMatch({ event, changes, child, as, back, cantMakeIt, child
   const plan = useSharedPlan(event, child.id, asPlayer)
   const review = useReview(event, child.id, asPlayer)
   const title = event.opponent ? `vs ${event.opponent}` : eventHeading(event)
-  const inTopBar = useFrameTrail(title)
+  const inTopBar = useFrameTrail(title, under)
   const [picked, setPicked] = useState<Tab | null>(null)
   // The tab with news, as it was when the page opened: showing it marks it opened, and "New" stays for this visit.
   const news = useRef<Tab | null>()

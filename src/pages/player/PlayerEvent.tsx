@@ -112,7 +112,7 @@ export default function PlayerEvent() {
   const inLook = look && user && current?.event ? current.event : null
   return (
     <MobileShell width={inLook ? 'wide' : 'page'}>
-      {inLook ? <div className="pb-28"><FamilyMatch event={inLook} changes={changes} child={{ id: user!.id, name: '' }} as="player" back={backTo}
+      {inLook ? <div className="pb-28"><FamilyMatch event={inLook} changes={changes} child={{ id: user!.id, name: '' }} as="player" back={backTo} under={tab}
         cantMakeIt={forThemselves && <CantMakeIt event={inLook} child={{ id: user!.id, name: 'you' }} self />}>
         <TrainingPlan event={inLook} />
       </FamilyMatch></div>
