@@ -2,7 +2,7 @@
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, FocusEvent, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode, WheelEvent } from "react";
+import type { CSSProperties, FocusEvent, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode, RefObject, WheelEvent } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, usePresence, useReducedMotion, useTransform } from "motion/react";
 import { X } from "lucide-react";
 import { motionTokens } from "../lib/motion-tokens";
@@ -33,8 +33,14 @@ export interface BottomSheetProps {
   className?: string;
   /** Trak (TRAK-404, Kostas 10 Nov): up to 64rem wide instead of 36rem (42rem as a laptop card), for a sheet with a picture beside its text. */
   wide?: boolean;
+  /** Trak (TRAK-650): where focus goes back when a sheet opened without a `trigger` closes. Radix only returns it to a Trigger. */
+  returnFocusTo?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
+
+/** Trak (TRAK-650): on close, focus goes to `returnFocusTo` instead of the page's body. */
+const giveFocusBack = (returnFocusTo?: RefObject<HTMLElement | null>) =>
+  returnFocusTo ? (event: Event) => { event.preventDefault(); returnFocusTo.current?.focus({ preventScroll: true }); } : undefined;
 
 type Stop = number | "closed";
 type Drag = { startY: number; origin: number; from: number; moved: boolean; samples: { t: number; y: number }[] };
@@ -93,7 +99,7 @@ export function BottomSheet({ trigger, open: openProp, defaultOpen = false, onOp
 type CardProps = Omit<BottomSheetProps, "trigger" | "open" | "defaultOpen" | "onOpenChange" | "detents" | "initialDetent" | "onDetentChange">;
 
 /** Trak (TRAK-450): the laptop's pop-up. Escape and Close shut it; focus goes back to whatever opened it (Radix). */
-function Card({ title, description, aside, closeLabel = "Close", className, wide = false, children }: CardProps) {
+function Card({ title, description, aside, closeLabel = "Close", className, wide = false, returnFocusTo, children }: CardProps) {
   const reduced = useReducedMotion() ?? false;
   const cardRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -117,6 +123,7 @@ function Card({ title, description, aside, closeLabel = "Close", className, wide
         forceMount
         {...(description ? {} : { "aria-describedby": undefined })}
         onOpenAutoFocus={event => { event.preventDefault(); cardRef.current?.focus({ preventScroll: true }); }}
+        onCloseAutoFocus={giveFocusBack(returnFocusTo)}
       >
         <motion.div ref={cardRef} className={[styles.card, wide ? styles.wide : undefined, className].filter(Boolean).join(" ")}
           initial={small} animate={grow} exit={small} transition={reduced ? fade : settle} data-card="">
@@ -139,7 +146,7 @@ function Card({ title, description, aside, closeLabel = "Close", className, wide
   </>;
 }
 
-function Sheet({ title, description, aside, detents = [.45, .92], initialDetent = 0, onDetentChange, closeLabel = "Close", className, wide = false, children, onDismiss }: Omit<BottomSheetProps, "trigger" | "open" | "defaultOpen" | "onOpenChange"> & { onDismiss: () => void }) {
+function Sheet({ title, description, aside, detents = [.45, .92], initialDetent = 0, onDetentChange, closeLabel = "Close", className, wide = false, returnFocusTo, children, onDismiss }: Omit<BottomSheetProps, "trigger" | "open" | "defaultOpen" | "onOpenChange"> & { onDismiss: () => void }) {
   const [isPresent, safeToRemove] = usePresence();
   const reduced = useReducedMotion() ?? false;
   const detentKey = detents.join(",");
@@ -416,6 +423,7 @@ function Sheet({ title, description, aside, detents = [.45, .92], initialDetent 
       forceMount
       {...(description ? {} : { "aria-describedby": undefined })}
       onOpenAutoFocus={event => { event.preventDefault(); sheetRef.current?.focus({ preventScroll: true }); }}
+      onCloseAutoFocus={giveFocusBack(returnFocusTo)}
       // Radix waits for the click before treating a press as outside. A press on the trigger while the sheet leaves reopens it first, so that press must not close it again.
       onPointerDownOutside={event => { const { present, at } = presenceChange.current; if (!present || event.detail.originalEvent.timeStamp < at) event.preventDefault(); }}
     >
