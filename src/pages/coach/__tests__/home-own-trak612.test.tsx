@@ -1,6 +1,6 @@
 /**
  * TRAK-612 (New Home 6/8, spec TRAK-606): the coach's own to-dos. A dotted "Add a to-do" step at the end of the To-do
- * opens in place: the words, Today / Tomorrow / Pick a date, and Urgent. Not linked to an event, not in + Create. It
+ * opens in place: the words, Today / Tomorrow / Select a date (TRAK-648), and Urgent. Not linked to an event, not in + Create. It
  * shows "Added by you" and Done; an urgent one goes to the top. Test people are named after footballers. The academy's
  * days are Dubai's (UTC+4); now is Wed 4 Nov at midday.
  */
