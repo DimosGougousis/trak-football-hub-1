@@ -39,10 +39,9 @@ describe('J4: a session or match cannot be dated in the future', () => {
     const user = userEvent.setup()
     renderApp('/coach/sessions/add')
     await user.click(await screen.findByRole('button', { name: /Technical/ }))
-    await user.click(screen.getByRole('button', { name: /^Session date\b/ }))
-    const dialog = await screen.findByRole('dialog', { name: 'Session date calendar' })
-    expect(dialog.querySelector(`[data-present] [data-date="${tomorrow()}"]`)).toBeDisabled()
-    await user.click(dialog.querySelector(`[data-present] [data-date="${localTodayISO()}"]`) as HTMLElement)
+    // TRAK-651: on a month's last day tomorrow is in the next month's grid; dateOffered pages there first.
+    expect(await dateOffered(user, 'Session date', tomorrow())).toBe(false)
+    await pickDate(user, 'Session date', localTodayISO())
     await waitFor(() => expect(next()).toBeEnabled())
   })
 
