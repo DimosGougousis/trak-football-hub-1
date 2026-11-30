@@ -148,7 +148,7 @@ function TickButton({ id }: { id: string }) {
 
 const addDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 
-/** TRAK-612 (Kostas, 26 Nov): the dotted "Add a to-do" step. It opens in place: the words, Today / Tomorrow / Pick a date,
+/** TRAK-612 (Kostas, 26 Nov): the dotted "Add a to-do" step. It opens in place: the words, Today / Tomorrow / Select a date (TRAK-648),
  *  and Urgent. Not linked to an event and not in + Create; only the coach sees it. */
 function AddTodo({ today }: { today: string }) {
   const { t } = useTranslation()
