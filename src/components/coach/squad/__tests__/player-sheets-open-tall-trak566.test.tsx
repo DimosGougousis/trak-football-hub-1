@@ -22,8 +22,8 @@ afterEach(cleanup)
 // The test setup's screen is a phone (no side menu), so each pencil opens the bottom sheet, not the laptop's card.
 describe("TRAK-566: a player's page, on a phone", () => {
   it('the profile sheet opens at its tallest stop', async () => {
-    onPage(<PlayerFactsEditor playerId={PLAYER} name="Paolo Maldini" coachId={COACH} facts={{ foot: null, nationality: null, traits: [], born: null }} />)
-    fireEvent.click(screen.getByRole('button', { name: "Edit Paolo's profile" }))
+    // TRAK-565: the page opens it (About's pencil, or the laptop card's menu).
+    onPage(<PlayerFactsEditor playerId={PLAYER} name="Paolo Maldini" coachId={COACH} facts={{ foot: null, nationality: null, traits: [], born: null }} open onOpenChange={() => {}} />)
     await screen.findByRole('dialog', { name: "Paolo's profile" })
     expect(screen.getByRole('button', { name: 'Collapse sheet' })).toHaveAttribute('aria-expanded', 'true')
   })

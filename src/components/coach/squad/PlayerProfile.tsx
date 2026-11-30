@@ -23,6 +23,8 @@ import { POSITION_WORD } from '@/lib/position-words'
 import { ATTRIBUTE_WORD } from '@/lib/squad/attribute-words'
 import { ROLE_WORD, TRAIT_WORD, shown } from '@/lib/squad/trait-words'
 import { EditIcon } from '@/components/trak/IconAction'
+import { DropdownMenu } from '@/components/arc/dropdown-menu/dropdown-menu'
+import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import { CategoryBar } from '@/components/trak/CategoryBar'
 import { BADGE, BTN, BTN_DARK, CARD, SECTION_TITLE } from '@/components/coach/pitch-ready'
 
@@ -76,6 +78,20 @@ export function PlayerProfile({ player, squad, coachId, facts, factsFailed, onRe
   const notSet = <span className="font-semibold text-ink-3">{t('coachSchedule:notSet')}</span>
   const client = useQueryClient()
   const first = player.name.split(' ')[0]
+  const [editing, setEditing] = useState<'roles' | 'about' | null>(null)
+  const closed = (open: boolean) => { if (!open) setEditing(null) }
+  const aboutEditable = !!facts && !factsFailed
+  // TRAK-565 (Imad, 24 and 30 Nov): on a laptop, where Position and roles and About sit side by side, they share one
+  // card and one pencil, whose menu opens either editor. A phone keeps a card and a pencil each (TRAK-546).
+  const shared = useSideMenuScreen() && !!placement
+  const editProfile = t('coachSquad:editProfileOf', { name: first })
+  const aboutPencil = shared
+    ? <DropdownMenu label={editProfile} trigger={<EditIcon label={editProfile} />} items={[
+        { label: t('coachSquad:positionAndRoles'), onSelect: () => setEditing('roles') },
+        { label: t('coachSquad:aboutName', { name: first }), onSelect: () => setEditing('about'), disabled: !aboutEditable },
+      ]} />
+    : aboutEditable && <EditIcon label={editProfile} haspopup onClick={() => setEditing('about')} />
+  const inner = shared ? undefined : INNER
   const key = ['coach', coachId, 'player-assessments', player.id]
   const assessments = useQuery({ queryKey: key, queryFn: () => loadPlayerAssessments(player.id, coachId), enabled: !player.waiting })
   const list = assessments.data?.list ?? []
@@ -121,14 +137,17 @@ export function PlayerProfile({ player, squad, coachId, facts, factsFailed, onRe
   return <>
     {header}
 
-    {/* TRAK-546 (Kostas, 22 Nov): Position and roles, and About, a card each; on a laptop side by side, the same height. */}
-    <div className={`grid gap-4 ${placement ? 'laptop:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''}`}>
-      {placement && <div data-inner-card className={INNER}><PositionAndRoles coachId={coachId} id={player.id} name={player.name} position={placement.position} /></div>}
-      <section data-inner-card aria-labelledby={`about-${player.id}`} className={`${INNER} grid content-start gap-2`}>
-        {/* TRAK-546: About's pencil right of its title, as Position and roles' is. */}
+    {/* TRAK-546 (Kostas, 22 Nov): Position and roles, and About, a card each; on a laptop side by side, the same height.
+        TRAK-565: on a laptop the two share one card. */}
+    <div data-inner-card={shared ? '' : undefined} className={`grid ${shared ? `${INNER} gap-x-10 gap-y-4` : 'gap-4'} ${placement ? 'laptop:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : ''}`}>
+      {placement && <div data-inner-card={shared ? undefined : ''} className={inner}>
+        <PositionAndRoles coachId={coachId} id={player.id} name={player.name} position={placement.position} onEdit={shared ? undefined : () => setEditing('roles')} />
+      </div>}
+      <section data-inner-card={shared ? undefined : ''} aria-labelledby={`about-${player.id}`} className={`${inner ?? ''} grid content-start gap-2`}>
+        {/* TRAK-546: About's pencil right of its title, as Position and roles' is. TRAK-565: on a laptop, the card's one pencil. */}
         <div className="flex items-baseline justify-between gap-3">
           <h4 id={`about-${player.id}`} className={TITLE}>{t('coachSquad:aboutName', { name: first })}</h4>
-          {facts && !factsFailed && <PlayerFactsEditor playerId={player.id} name={player.name} coachId={coachId} facts={facts} />}
+          {aboutPencil}
         </div>
         {factsFailed ? <LoadError what={t('coachSquad:profileWhat', { name: first })} onRetry={onRetryFacts} />
           : <Grows loading={!facts} label={t('coachSquad:loadingProfile', { name: first })} height={196}>{facts && <dl className="m-0 border-t-2 border-line-soft">
@@ -143,6 +162,9 @@ export function PlayerProfile({ player, squad, coachId, facts, factsFailed, onRe
             </dl>}</Grows>}
       </section>
     </div>
+    {placement && <PositionAndRolesSheet coachId={coachId} player={{ id: player.id, name: player.name, position: placement.position }} open={editing === 'roles'}
+      onOpenChange={closed} saveNeedsChange onSaved={() => setEditing(null)} />}
+    {aboutEditable && <PlayerFactsEditor playerId={player.id} name={player.name} coachId={coachId} facts={facts} open={editing === 'about'} onOpenChange={closed} />}
 
     {placement && <div data-inner-card className={INNER}><PlayerObjectivesSection coachId={coachId} id={player.id} name={player.name} position={placement.position} squad={squad} /></div>}
 
@@ -189,9 +211,10 @@ export function PlayerProfile({ player, squad, coachId, facts, factsFailed, onRe
   </>
 }
 
-/** TRAK-353: the player's main position, roles and Can also play, with one Edit for all three (the mockup's profile). */
-function PositionAndRoles({ coachId, id, name, position }: { coachId: string; id: string; name: string; position: string | null }) {
-  const [editing, setEditing] = useState(false)
+/** TRAK-353: the player's main position, roles and Can also play, with one Edit for all three (the mockup's profile).
+ *  TRAK-565: without `onEdit` (a laptop, where the card's one pencil is About's), the pencil keeps its place unseen, so
+ *  both titles and both lists line up. */
+function PositionAndRoles({ coachId, id, name, position, onEdit }: { coachId: string; id: string; name: string; position: string | null; onEdit?: () => void }) {
   const { t } = useTranslation()
   const roles = usePlayerRoles(coachId)
   const first = name.split(' ')[0]
@@ -199,7 +222,7 @@ function PositionAndRoles({ coachId, id, name, position }: { coachId: string; id
   return <section aria-labelledby={`position-${id}`} className="grid gap-2">
     <div className="flex items-baseline justify-between gap-3">
       <h4 id={`position-${id}`} className={TITLE}>{t('coachSquad:positionAndRoles')}</h4>
-      <EditIcon label={t('coachSquad:editPositionRoles', { name: first })} haspopup onClick={() => setEditing(true)} />
+      <EditIcon label={t('coachSquad:editPositionRoles', { name: first })} haspopup onClick={onEdit} style={onEdit ? undefined : { visibility: 'hidden' }} />
     </div>
     {roles.isError ? <LoadError what={t('coachSquad:rolesWhat', { name: first })} onRetry={() => { void roles.refetch() }} />
       : <Grows loading={!roles.data} label={t('coachSquad:loadingRoles', { name: first })} height={138}>{roles.data && <dl className="m-0 border-t-2 border-line-soft">
@@ -207,7 +230,5 @@ function PositionAndRoles({ coachId, id, name, position }: { coachId: string; id
         <Fact label={t('coachSquad:roles')}>{held.length ? held.map(role => shown(ROLE_WORD, role)).join(', ') : <span className="font-semibold text-ink-3">{t('coachSquad:noRoleYet')}</span>}</Fact>
         <Fact label={t('coachSquad:canAlsoPlay')}>{also.length ? also.map(p => t(POSITION_WORD[p])).join(', ') : <span className="font-semibold text-ink-3">{t('coachSquad:noneYet')}</span>}</Fact>
       </dl>}</Grows>}
-    <PositionAndRolesSheet coachId={coachId} player={{ id, name, position }} open={editing} onOpenChange={setEditing} saveNeedsChange
-      onSaved={() => setEditing(false)} />
   </section>
 }
