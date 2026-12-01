@@ -103,12 +103,16 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.t578actor(20);
 SELECT pg_temp.t578check(pg_temp.t578count() = 4 AND pg_temp.t578state('ola-review') = 'false/false',
   '1 Ola sees the three squad tasks and her own', pg_temp.t578count()::text);
-SELECT pg_temp.t578check((SELECT array_agg(m.task_id ORDER BY ord) FROM public.my_tasks() WITH ORDINALITY m(task_id,title,source_type,source_id,answer_kind,due_at,time_zone,answered,outdated,ord))
+SELECT pg_temp.t578check((SELECT array_agg(m.task_id ORDER BY ord) FROM public.my_tasks() WITH ORDINALITY m(task_id,title,source_type,source_id,answer_kind,due_at,time_zone,answered,outdated,coach_name,sent_at,ord))
     = ARRAY[pg_temp.t578task('squad-got-it'),pg_temp.t578task('squad-done'),pg_temp.t578task('ola-review'),pg_temp.t578task('squad-no-due')],
   '1 soonest due first, no due time last');
 SELECT pg_temp.t578check((SELECT m.time_zone = 'Asia/Dubai' AND m.source_type = 'manual' AND m.title = 'Bring your shin pads'
     FROM public.my_tasks() m WHERE m.task_id = pg_temp.t578task('squad-done')),
   '1 a row has the academy''s time zone, the source and the title as sent (squad name trimmed)');
+SELECT pg_temp.t578check((SELECT bool_and(m.sent_at IS NOT NULL AND m.sent_at <= now()) FROM public.my_tasks() m),
+  '1 TRAK-684 each row says when it was sent');
+SELECT pg_temp.t578check((SELECT string_agg(DISTINCT m.coach_name, ',') FROM public.my_tasks() m) = 'Synthetic Coach One',
+  '1 TRAK-684 each row names the coach who sent it', (SELECT string_agg(DISTINCT coalesce(m.coach_name, 'null'), ',') FROM public.my_tasks() m));
 SELECT pg_temp.t578actor(22);
 SELECT pg_temp.t578check(pg_temp.t578count() = 3 AND pg_temp.t578state('ola-review') = 'none',
   '1 Kai sees the squad tasks, never Ola''s own task');
@@ -329,6 +333,6 @@ DECLARE failed text;
 BEGIN
  SELECT string_agg(label || coalesce(' [' || detail || ']', ''), '; ') INTO failed FROM pg_temp.t578_results WHERE NOT ok;
  IF failed IS NOT NULL THEN RAISE EXCEPTION 'Task checks failed: %', failed; END IF;
- IF (SELECT count(*) FROM pg_temp.t578_results) < 48 THEN RAISE EXCEPTION 'Tasks: only % checks ran', (SELECT count(*) FROM pg_temp.t578_results); END IF;
+ IF (SELECT count(*) FROM pg_temp.t578_results) < 50 THEN RAISE EXCEPTION 'Tasks: only % checks ran', (SELECT count(*) FROM pg_temp.t578_results); END IF;
 END $$;
 ROLLBACK;

@@ -17,7 +17,7 @@ afterEach(() => cleanup())
 
 const task = (over: Partial<MyTask> = {}): MyTask => ({
   task_id: 't-1', title: 'Bring water', source_type: 'manual', source_id: null, answer_kind: 'got_it',
-  due_at: '2026-12-03T20:00:00Z', time_zone: 'Asia/Dubai', answered: false, outdated: false, ...over,
+  due_at: '2026-12-03T20:00:00Z', time_zone: 'Asia/Dubai', answered: false, outdated: false, coach_name: null, sent_at: '2026-11-30T09:00:00Z', ...over,
 })
 
 describe('TRAK-669: ConfirmButton', () => {

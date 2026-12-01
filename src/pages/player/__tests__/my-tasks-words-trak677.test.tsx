@@ -16,6 +16,9 @@ import { showLanguage } from '@/lib/i18n'
 let n = 0
 let PLAYER = { id: 'player-677' }
 let answered: Record<string, boolean> = {}
+// TRAK-684: whether the database sends the coach's name (the plan's task carries the "Coach" placeholder).
+let named = false
+const nameOf = (id: string) => (named ? (id === 'plan' ? 'Coach' : 'Alex Ferguson') : null)
 
 const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString()
 const DUE = inDays(2)
@@ -29,6 +32,7 @@ const TASKS = [
 
 beforeEach(() => {
   answered = {}
+  named = false
   PLAYER = { id: `player-677-${++n}` }
   signInAs(PLAYER)
   server.use(
@@ -40,8 +44,8 @@ beforeEach(() => {
     rpc('get_player_invites_for_current_user', () => []),
     rpc('my_consent_status', () => ({ required: false, invited_parent: null })),
     rpc('season_plan_for_player', () => []),
-    rpc('my_announcements', () => [NOTICE]),
-    rpc('my_tasks', () => TASKS.map(t => ({ ...t, answered: answered[t.task_id] ?? t.answered }))),
+    rpc('my_announcements', () => [{ ...NOTICE, coach_name: named ? 'Alex Ferguson' : null }]),
+    rpc('my_tasks', () => TASKS.map(t => ({ ...t, coach_name: nameOf(t.task_id), answered: answered[t.task_id] ?? t.answered }))),
     rpc('respond_to_task', ({ p_task_id }) => { answered[p_task_id as string] = true; return null }),
     rpc('undo_task_response', ({ p_task_id }) => { answered[p_task_id as string] = false; return null }),
   )
@@ -103,5 +107,19 @@ describe('TRAK-677: My tasks says what each task is about, in the language showi
     expect(said).toHaveClass('text-xs')
     expect(said.parentElement?.querySelector('svg')).toBeNull()
     expect(within(panel).queryByRole('button', { name: /Εντάξει/ })).toBeNull()
+  })
+
+  it('TRAK-684: a card and the bell name the coach who sent it; with no name, "From Coach"', async () => {
+    named = true
+    renderApp('/player/home')
+    const region = await screen.findByRole('region', { name: 'My tasks' }, { timeout: 5000 })
+    const due = dueLabel(DUE, 'Asia/Dubai')
+    expect(within(card(region, 'Bring water')).getByText(`From Coach Alex Ferguson · ${due}`)).toBeInTheDocument()
+    expect(within(card(region, NOTICE.body)).getByText(`From Coach Alex Ferguson · Announcement · ${due}`)).toBeInTheDocument()
+    // The "Coach" placeholder is no name: never "Coach Coach".
+    expect(within(card(region, 'Training plan: Finishing')).getByText(`From Coach · Training plan · ${due}`)).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: /^Alerts/ }))
+    const panel = await screen.findByRole('dialog', { name: 'Alerts' })
+    expect(await within(panel).findByRole('button', { name: /^From Coach Alex Ferguson, / })).toBeInTheDocument()
   })
 })

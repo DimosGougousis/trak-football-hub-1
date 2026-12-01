@@ -38,7 +38,7 @@ $$;
 -- What the caller reads, as kept names in the order given ('' when nothing).
 CREATE FUNCTION pg_temp.t602reads() RETURNS text LANGUAGE sql STABLE AS $$
  SELECT coalesce(string_agg(coalesce(k.name, '?'), ',' ORDER BY m.ord), '')
- FROM public.my_announcements() WITH ORDINALITY m(id, body, link, published_at, time_zone, ord)
+ FROM public.my_announcements() WITH ORDINALITY m(id, body, link, published_at, time_zone, coach_name, ord)
  LEFT JOIN pg_temp.t602_kept k ON k.id = m.id
 $$;
 CREATE FUNCTION pg_temp.t602withdraw(name text) RETURNS text LANGUAGE sql STABLE AS $$
@@ -125,6 +125,8 @@ SELECT pg_temp.t602check(pg_temp.t602reads() = 'got-it,plain', '2 Ola reads her 
 SELECT pg_temp.t602check((SELECT m.body = 'Training moves to 18:00 on Friday.' AND m.link = 'https://example.org/pitch-map' AND m.time_zone = 'Asia/Dubai'
     FROM public.my_announcements(pg_temp.t602id(20)) m WHERE m.id = pg_temp.t602kept('plain')),
   '2 a row has the message, the link and the academy''s time zone (asked for herself by id too)');
+SELECT pg_temp.t602check((SELECT m.coach_name FROM public.my_announcements() m WHERE m.id = pg_temp.t602kept('plain')) = 'Synthetic Coach One',
+  '2 TRAK-684 a row names the coach who posted it');
 SELECT public.respond_to_task(pg_temp.t602kept('got-it-task'));
 SELECT pg_temp.t602check((SELECT t.answered FROM public.my_tasks() t WHERE t.task_id = pg_temp.t602kept('got-it-task')),
   '2 the Got it is in Ola''s My tasks, and she answers it');
@@ -285,6 +287,6 @@ DECLARE failed text;
 BEGIN
  SELECT string_agg(label || coalesce(' [' || detail || ']', ''), '; ') INTO failed FROM pg_temp.t602_results WHERE NOT ok;
  IF failed IS NOT NULL THEN RAISE EXCEPTION 'Announcement checks failed: %', failed; END IF;
- IF (SELECT count(*) FROM pg_temp.t602_results) < 50 THEN RAISE EXCEPTION 'Announcements: only % checks ran', (SELECT count(*) FROM pg_temp.t602_results); END IF;
+ IF (SELECT count(*) FROM pg_temp.t602_results) < 51 THEN RAISE EXCEPTION 'Announcements: only % checks ran', (SELECT count(*) FROM pg_temp.t602_results); END IF;
 END $$;
 ROLLBACK;

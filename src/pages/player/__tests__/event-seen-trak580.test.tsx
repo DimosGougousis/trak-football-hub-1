@@ -22,7 +22,7 @@ const today = new Date().toLocaleDateString('en-CA')
 const TRAINING = { id: 'tuesday', event_type: 'training', title: 'Finishing', event_date: today, start_time: '23:30:00',
   status: 'scheduled', sequence: 3, updated_at: '2026-11-26T09:00:00Z' }
 const seenTask = (over: Partial<MyTask> = {}): MyTask => ({ task_id: 'seen-1', title: 'Finishing', source_type: 'event', source_id: 'tuesday',
-  answer_kind: 'seen', due_at: null, time_zone: 'Asia/Dubai', answered, outdated, ...over })
+  answer_kind: 'seen', due_at: null, time_zone: 'Asia/Dubai', answered, outdated, coach_name: null, sent_at: '2026-11-30T09:00:00Z', ...over })
 
 beforeEach(() => {
   localStorage.clear()

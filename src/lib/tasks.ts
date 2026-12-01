@@ -19,6 +19,12 @@ export function answerWord(kind: string): string {
   return ''
 }
 
+/** TRAK-684 (fix 9): who sent it, by name: "From Coach Alex Ferguson"; "From Coach" with no name on file. */
+export function fromCoach(name: string | null | undefined): string {
+  const named = name?.trim()
+  return named && named !== 'Coach' ? i18n.t('common:fromCoach', { name: named }) : i18n.t('common:taskFromCoach')
+}
+
 /** TRAK-677 (Makis's rules: who it's from, plus what it's about): "Training plan" or "Announcement"; nothing for a task
  *  the coach sent from "+", which is about itself. */
 export function aboutWord(sourceType: string | null): string {

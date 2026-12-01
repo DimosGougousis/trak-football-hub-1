@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { aboutWord, answerWord, dueLabel, type MyTask } from '@/lib/tasks'
+import { aboutWord, answerWord, dueLabel, fromCoach, type MyTask } from '@/lib/tasks'
 import { useTranslation } from '@/lib/i18n'
 import { ConfirmButton } from './ConfirmButton'
 
@@ -21,7 +21,7 @@ export function TaskCard({ task, offline, onAnswer }: { task: MyTask; offline: b
           ? <Link to={`/player/event/${task.source_id}`} state={{ from: '/player/home' }}
             className="rounded-md underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand">{task.title}</Link>
           : task.title}</h3>
-        <p className="text-sm text-ink-3">{[t('common:taskFromCoach'), aboutWord(task.source_type), task.due_at && dueLabel(task.due_at, task.time_zone)].filter(Boolean).join(' · ')}</p>
+        <p className="text-sm text-ink-3">{/* TRAK-684: the coach's name. */}{[fromCoach(task.coach_name), aboutWord(task.source_type), task.due_at && dueLabel(task.due_at, task.time_zone)].filter(Boolean).join(' · ')}</p>
       </div>
       <ConfirmButton label={label} name={task.title} answered={task.answered} outdated={task.outdated} disabled={offline}
         onAnswer={() => onAnswer(false)} onUndo={() => onAnswer(true)} />
