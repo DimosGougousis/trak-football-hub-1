@@ -2784,6 +2784,7 @@ export type Database = {
           coach_name: string | null
           due_at: string | null
           outdated: boolean
+          sent_at: string
           source_id: string | null
           source_type: string
           task_id: string
