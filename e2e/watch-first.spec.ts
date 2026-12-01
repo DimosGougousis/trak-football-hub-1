@@ -9,10 +9,13 @@ type Row = Record<string, unknown>
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000)
 const day = (date: Date) => date.toISOString().slice(0, 10)
 
+// TRAK-653: they joined the squad 5 days ago, so none is due an assessment yet. Home's "If you have time" offers one
+// Players job, and assessing comes before a watched player (TRAK-610).
+const JOINED = new Date(Date.now() - 5 * 86_400_000).toISOString()
 async function backend(context: BrowserContext, unexpected: string[]) {
   const players: Row[] = [['Bea Synthetic', 'Defender'], ['Cal Synthetic', 'Attacker'], ['Dee Synthetic', 'Midfielder'], ['Eli Synthetic', 'Goalkeeper']].map(([name, position], i) => ({
     id: `sq-${i + 1}`, coach_user_id: coachId, player_name: name, position, age_group: 'U16', shirt_number: i + 1,
-    status: 'active', linked_player_id: `child-${i + 1}`, created_at: '2026-10-01T08:00:00Z',
+    status: 'active', linked_player_id: `child-${i + 1}`, created_at: JOINED,
   }))
   const plan: Row = { id: 'plan-1', squad: 'U16', starts_on: null, ends_on: null, shared_at: null, positions_known: 'yes', watch_rule: 't2' }
   let watches: Row[] = [{ squad_player_id: 'sq-1', since: daysAgo(15).toISOString() }]
@@ -77,7 +80,7 @@ async function backend(context: BrowserContext, unexpected: string[]) {
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
 
 for (const [width, height] of [[1280, 800], [390, 844]] as const) {
-  test(`watch first at ${width} px: a due player comes back to Needs you, and Squad shows who is watched`, async ({ context, page }, testInfo) => {
+  test(`watch first at ${width} px: a due player comes back to Home, and Squad shows who is watched`, async ({ context, page }, testInfo) => {
     const unexpected: string[] = []
     const watched = await backend(context, unexpected)
     await page.setViewportSize({ width, height })
@@ -113,7 +116,7 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await page.goto('/coach/squad')
     await expect(page.getByRole('button', { name: /Dee Synthetic/ })).toContainText('Watching')
     await page.goto('/coach/home')
-    await expect(page.getByRole('heading', { name: /^Needs you/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'To-do', level: 2 })).toBeVisible()
     await expect(page.getByText(/Set Bea up$/)).toHaveCount(0)
     expect(unexpected).toEqual([])
   })

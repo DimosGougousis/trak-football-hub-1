@@ -58,7 +58,9 @@ test('coach saves squad kits, publishes a kit event and reopens its announcement
     // TRAK-262: notification_settings is coach Home's Needs you switch (no row: on).
     if (['coach_sessions', 'coach_assessments', 'event_absences', 'session_attendance', 'coach_shared_feedback', 'matches', 'recognition_awards', 'notification_settings',
       // TRAK-286: no game plan, shared or not.
-      'game_plans', 'game_shares', 'game_evaluations', 'game_evaluation_players', 'game_evaluation_notes', 'game_review_for_family', 'game_review_for_player', 'training_plans', 'training_plan_practices', 'training_notes'].some(t => path === `/rest/v1/${t}`)) return json([])
+      'game_plans', 'game_shares', 'game_evaluations', 'game_evaluation_players', 'game_evaluation_notes', 'game_review_for_family', 'game_review_for_player', 'training_plans', 'training_plan_practices', 'training_notes',
+      // TRAK-617: the players' avatars, read where their faces show (the event sheet's Attending); none set.
+      'squad_player_profiles'].some(t => path === `/rest/v1/${t}`)) return json([])
     if (path === '/rest/v1/telemetry_events') return json(null)
     // TRAK-261: the coach's notification switches (the bell's "Can't make it"); no row means on.
     if (path === '/rest/v1/notification_settings') return json([])
@@ -95,10 +97,9 @@ test('coach saves squad kits, publishes a kit event and reopens its announcement
   await expect(form).not.toBeVisible()
   // Publish saves the draft, closes the sheet, then publishes it: wait for that last step.
   await expect.poll(() => event).toMatchObject({ published: true, kit_snapshot: { version: 1, slot: 'away', design: { shirt: '#F5F3EC' } } })
-  await page.goto('/coach/home')
-  // TRAK-262: the coach's week picks an event on a tap; Details opens its sheet.
-  await page.getByRole('button', { name: /Synthetic United/ }).click()
-  await page.getByRole('button', { name: 'Details' }).click()
+  // TRAK-653: reopened from the match's card on Events. Home's week, where it used to be reopened, is gone (TRAK-611).
+  await page.goto('/coach/schedule')
+  await page.getByRole('button', { name: String(event?.title ?? 'League'), exact: true }).click()
   const sheet = page.getByRole('dialog', { name: 'vs Synthetic United' })
   await expect(sheet.getByRole('heading', { name: 'Away kit' })).toBeVisible()
   for (const width of [320, 390, 768]) {

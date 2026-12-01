@@ -87,7 +87,9 @@ async function coachBackend(context: BrowserContext, unexpected: string[], withM
     // TRAK-262: notification_settings is Home's Needs you switch (no row: on).
     if (['matches', 'event_absences', 'recognition_awards', 'coach_shared_feedback', 'player_details', 'coach_assessment_notes', 'notification_settings',
       // TRAK-286: no game plan, shared or not.
-      'game_plans', 'game_shares', 'game_evaluations', 'game_evaluation_players', 'game_evaluation_notes', 'game_for_family', 'game_for_player', 'game_review_for_family', 'game_review_for_player', 'training_plans', 'training_plan_practices', 'training_notes'].some(t => path === `/rest/v1/${t}`)) return json([])
+      'game_plans', 'game_shares', 'game_evaluations', 'game_evaluation_players', 'game_evaluation_notes', 'game_for_family', 'game_for_player', 'game_review_for_family', 'game_review_for_player', 'training_plans', 'training_plan_practices', 'training_notes',
+      // TRAK-653: the new coach Home (TRAK-606) reads the coach's own to-dos and their order.
+      'coach_todos', 'coach_home_order'].some(t => path === `/rest/v1/${t}`)) return json([])
     unexpected.push(`${req.method()} ${path}`)
     return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Unmocked request blocked"}' })
   })
@@ -127,8 +129,8 @@ test.describe('TRAK-182 coach screens', () => {
   })
 
   for (const [name, path, ready] of [
-    // TRAK-262: Home's week, Squad shape and Needs you. TRAK-304: with Training and Games on, Today takes Squad shape's place.
-    ['home', '/coach/home', 'Today'],
+    // TRAK-653: the new Home (TRAK-606) opens on the greeting, the To-do and Upcoming.
+    ['home', '/coach/home', 'To-do'],
     ['feedback', '/coach/feedback', 'Hugo Lloris'],
     ['squad', '/coach/squad', 'Bukayo Saka'],
     ['assess', '/coach/assess', 'Assessment'],
@@ -152,36 +154,8 @@ test.describe('TRAK-182 coach screens', () => {
     })
   }
 
-  // TRAK-496 (Imad, 19 Nov, on his phone): switching weeks shows the week's skeleton until the days load, not a blank strip.
-  for (const width of [390, 1280]) test(`at ${width} px, the next week loads behind a skeleton`, async ({ page, context }, testInfo) => {
-    const unexpected: string[] = []
-    await page.setViewportSize({ width, height: 900 })
-    await coachBackend(context, unexpected)
-    let release = () => {}
-    const held = new Promise<void>(resolve => { release = resolve })
-    let hold = false
-    // Registered last, so it runs first: the next week's events wait until the test lets them through.
-    await context.route('**/rest/v1/coach_calendar_events*', async route => { if (hold) await held; await route.fallback() })
-    await page.goto('/coach/home')
-    await expect(page.getByRole('button', { name: 'Next week' })).toBeVisible()
-    await page.waitForTimeout(800) // the first week has grown in
-    hold = true
-    await page.getByRole('button', { name: 'Next week' }).click()
-    await page.waitForTimeout(500) // well past any fade
-    // The header, the arrows and the next week's seven days stay; only the events wait, behind a skeleton.
-    await expect(page.getByRole('heading', { name: 'Next week', level: 2 })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Previous week' })).toBeVisible()
-    await expect(page.getByRole('group', { name: /^\d+–\d+ / }).getByRole('button')).toHaveCount(7)
-    const skeleton = page.locator('[aria-busy="true"] [data-state="skeleton"] > [aria-hidden="true"]')
-    await expect(skeleton).toHaveCount(1)
-    expect((await skeleton.boundingBox())!.height).toBeGreaterThan(40)
-    expect(Number(await skeleton.evaluate(el => getComputedStyle(el).opacity))).toBeGreaterThan(.5)
-    await page.screenshot({ path: testInfo.outputPath(`home-week-loading-${width}.png`) })
-    release()
-    await expect(page.getByRole('listitem').getByText('Nothing planned')).toBeVisible()
-    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
-    expect(unexpected).toEqual([])
-  })
+  // TRAK-496's "the next week loads behind a skeleton" is retired (TRAK-653): the coach's week strip left Home for
+  // Upcoming (TRAK-611), and no coach page shows it any more.
 
   // Imad, 16 Oct: the event sheet's layout, with the names folded behind the avatars and opened.
   test('coach event sheet, a published away match', async ({ page, context }, testInfo) => {
@@ -193,10 +167,9 @@ test.describe('TRAK-182 coach screens', () => {
     // the sheet rightly says Attended (TRAK-182) and this check depends on the hour.
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date())
     await page.clock.setFixedTime(new Date(Math.min(Date.now(), Date.parse(`${day}T13:00:00Z`))))
-    await page.goto('/coach/home')
-    // TRAK-262: tapping the event picks it on the week; Details opens its sheet.
-    await page.getByRole('button', { name: /Rivals FC/ }).click()
-    await page.getByRole('button', { name: 'Details' }).click()
+    // TRAK-653: Home's week is gone (TRAK-611); the same sheet opens from the match's card on Events.
+    await page.goto('/coach/schedule')
+    await page.getByRole('button', { name: 'League', exact: true }).click()
     const sheet = page.getByRole('dialog', { name: 'vs Rivals FC' })
     await expect(sheet.getByRole('heading', { name: 'Attending · 3' })).toBeVisible()
     await expect(sheet.getByText(/not counted yet: waiting for consent/)).toBeVisible()
@@ -213,33 +186,25 @@ test.describe('TRAK-182 coach screens', () => {
     expect(errors).toEqual([])
   })
 
-  // TRAK-427: on a laptop the event pop-up is the centred card (TRAK-450), the same from Home's Details and from Events.
-  test('coach event pop-up on a laptop: one centred card from Home and from Events', async ({ page, context }, testInfo) => {
+  // TRAK-427: on a laptop the event pop-up is the centred card (TRAK-450). TRAK-653: Home's week and its Details are gone
+  // (TRAK-611), so it's checked from Events.
+  test('coach event pop-up on a laptop: one centred card from Events', async ({ page, context }, testInfo) => {
     const unexpected: string[] = [], errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.setViewportSize({ width: 1280, height: 800 })
     await coachBackend(context, unexpected, true)
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date())
     await page.clock.setFixedTime(new Date(Math.min(Date.now(), Date.parse(`${day}T13:00:00Z`))))
-    const boxes = []
-    for (const path of ['/coach/home', '/coach/schedule']) {
-      await page.goto(path)
-      // Home picks the event on the week, then Details opens it; on Events the card's title opens it.
-      if (path === '/coach/home') {
-        await page.getByRole('button', { name: /Rivals FC/ }).first().click()
-        await page.getByRole('button', { name: 'Details' }).click()
-      } else await page.getByRole('button', { name: 'League', exact: true }).click()
-      const card = page.getByRole('dialog', { name: 'vs Rivals FC' })
-      await expect(card.getByRole('heading', { name: 'Attending · 3' })).toBeVisible()
-      await expect(card.getByRole('button', { name: 'Expand sheet' })).toHaveCount(0)
-      await page.waitForTimeout(500)
-      await page.screenshot({ path: testInfo.outputPath(`coach-event-popup-laptop${path.replace(/\//g, '-')}.png`) })
-      const box = (await card.boundingBox())!
-      expect(Math.round(box.width)).toBe(672)
-      expect(Math.round(box.x + box.width / 2)).toBe(640)
-      boxes.push(box)
-    }
-    expect(boxes[1]).toEqual(boxes[0])
+    await page.goto('/coach/schedule')
+    await page.getByRole('button', { name: 'League', exact: true }).click()
+    const card = page.getByRole('dialog', { name: 'vs Rivals FC' })
+    await expect(card.getByRole('heading', { name: 'Attending · 3' })).toBeVisible()
+    await expect(card.getByRole('button', { name: 'Expand sheet' })).toHaveCount(0)
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: testInfo.outputPath('coach-event-popup-laptop-coach-schedule.png') })
+    const box = (await card.boundingBox())!
+    expect(Math.round(box.width)).toBe(672)
+    expect(Math.round(box.x + box.width / 2)).toBe(640)
     expect(unexpected).toEqual([])
     expect(errors).toEqual([])
   })
@@ -530,9 +495,9 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
       const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date())
       // Before tonight's kick-off, so the sheet still offers Share.
       await page.clock.setFixedTime(new Date(Math.min(Date.now(), Date.parse(`${day}T13:00:00Z`))))
-      await page.goto('/coach/home')
-      await page.getByRole('button', { name: /Rivals FC/ }).first().click()
-      await page.getByRole('button', { name: 'Details' }).click()
+      // TRAK-653: from the match's card on Events (Home's week is gone, TRAK-611).
+      await page.goto('/coach/schedule')
+      await page.getByRole('button', { name: 'League', exact: true }).click()
       const sheet = page.getByRole('dialog', { name: 'vs Rivals FC' })
       const published = sheet.getByText('Published', { exact: true })
       await expect(published).toBeVisible()
@@ -722,32 +687,8 @@ test.describe('TRAK-189 calendar on Dubai time', () => {
   })
 })
 
-// TRAK-495 (Imad, 19 Nov): on Home, the Needs you badge is the corner's yellow, the item says only "Played", and Details
-// looks like a button before any hover. Tonight's match is over and not evaluated, so it needs the coach.
-test.describe('TRAK-495 coach Home', () => {
-  test.use({ timezoneId: 'Asia/Dubai', deviceScaleFactor: 2 })
-  for (const width of [390, 1280]) {
-    test(`at ${width} px: one yellow, "Played", and a Details button`, async ({ page, context }, testInfo) => {
-      const unexpected: string[] = []
-      await page.setViewportSize({ width, height: 900 })
-      await coachBackend(context, unexpected, true, false, 36)
-      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date())
-      await page.clock.setFixedTime(new Date(`${day}T19:30:00Z`)) // 23:30 in Dubai: the 20:00 match is over
-      await page.goto('/coach/home')
-      const badge = page.getByRole('button', { name: /Rivals FC/ }).getByText('Needs you', { exact: true })
-      // The label sits in a span inside the badge; the yellow is the badge's own background.
-      await expect.poll(() => badge.evaluate(el => getComputedStyle(el.closest('[class*="badge"]')!).backgroundColor)).toBe('rgb(234, 179, 8)')
-      await expect(page.getByText('Played', { exact: true }).first()).toBeVisible()
-      await expect(page.getByText(/not (evaluated|logged) yet/)).toHaveCount(0)
-      const details = page.getByRole('button', { name: 'Details', exact: true })
-      await expect(details).toBeVisible()
-      expect(await details.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
-      await page.waitForTimeout(400) // let springs settle for the screenshot
-      await page.screenshot({ path: testInfo.outputPath(`home-trak495-${width}.png`) })
-      expect(unexpected).toEqual([])
-    })
-  }
-})
+// TRAK-495's coach Home check (Needs you's yellow, "Played", a Details button on Home's week) is retired (TRAK-653):
+// the week and Needs you left Home for the To-do and Upcoming (TRAK-606).
 
 // Imad, 23 Oct: event times follow the phone's own clock. Tonight's away match is 20:00 at a Dubai academy.
 test.describe("Event times on the phone's clock", () => {
@@ -766,9 +707,9 @@ test.describe("Event times on the phone's clock", () => {
       // before its 20:00 kick-off, whenever the suite runs. The real clock failed from 20:00 to 22:00 UTC, when
       // Dubai is already on the next day and Athens isn't.
       await page.clock.setFixedTime(new Date(`${day}T13:00:00Z`))
-      await page.goto('/coach/home')
-      await page.getByRole('button', { name: /Rivals FC/ }).click()
-      await page.getByRole('button', { name: 'Details' }).click()
+      // TRAK-653: from the match's card on Events (Home's week is gone, TRAK-611).
+      await page.goto('/coach/schedule')
+      await page.getByRole('button', { name: 'League', exact: true }).click()
       const sheet = page.getByRole('dialog', { name: 'vs Rivals FC' })
       await expect(sheet.getByText(kickOff(timeZone, day), { exact: true })).toBeVisible()
       if (academyLine) await expect(sheet.getByText('20:00 Dubai time', { exact: true })).toBeVisible()

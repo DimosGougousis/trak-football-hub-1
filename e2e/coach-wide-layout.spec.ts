@@ -68,6 +68,8 @@ async function backend(context: BrowserContext, role: Role, unexpected: string[]
 }
 
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!
+// TRAK-653: the laptop's side rail is 192 px since the design standard (TRAK-769, 24 Nov; RAIL_WIDTH in sidebar-rail.tsx).
+const RAIL = 192
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
 
 async function open(page: Page, context: BrowserContext, role: Role, path: string, width: number, height: number, features?: string[]) {
@@ -87,7 +89,8 @@ for (const [label, width, height, pageWidth] of [
 ] as const) {
   test(`coach Home on ${label}: the page, and the glass tab bar with the "+" under it`, async ({ page, context }, testInfo) => {
     const { unexpected, errors } = await open(page, context, 'coach', '/coach/home', width, height)
-    await expect(page.getByRole('heading', { name: 'Squad shape' })).toBeVisible()
+    // TRAK-653: the new Home (TRAK-606) opens on the To-do.
+    await expect(page.getByRole('heading', { name: 'To-do', level: 2 })).toBeVisible()
 
     // TRAK-259: Home, Squad and Library, with the "+" merged in at the right; no Calendar, Feedback or Profile tab.
     const bar = page.getByRole('tablist', { name: 'Coach' })
@@ -114,18 +117,19 @@ for (const [label, width, height, pageWidth] of [
 
 test('coach Home on a laptop: the sidebar on the left, "+ Create" at the top right, the page beside it', async ({ page, context }, testInfo) => {
   const { unexpected, errors } = await open(page, context, 'coach', '/coach/home', 1440, 900)
-  await expect(page.getByRole('heading', { name: 'Squad shape' })).toBeVisible()
+  // TRAK-653: the new Home (TRAK-606) opens on the To-do.
+  await expect(page.getByRole('heading', { name: 'To-do', level: 2 })).toBeVisible()
 
   // TRAK-259: Arc's sidebar rail. The club, then Home, Calendar, Squad, Library; Settings and the coach at the bottom.
   const sidebar = page.getByRole('navigation', { name: 'Your academy' })
   const rows = sidebar.getByRole('button')
   await expect(rows).toHaveText(['Home', 'Events', 'Squad', 'Library', 'Settings']) // TRAK-255; TRAK-449
   const rail = await sidebar.evaluate(el => el.closest('[id$="-sidebar"]')!.getBoundingClientRect().toJSON() as DOMRect)
-  expect([rail.x, rail.y, rail.width, rail.height].map(Math.round)).toEqual([0, 0, 240, 900])
+  expect([rail.x, rail.y, rail.width, rail.height].map(Math.round)).toEqual([0, 0, RAIL, 900])
   const [first, last] = [(await rows.first().boundingBox())!, (await rows.last().boundingBox())!]
   expect(last.y + last.height).toBeGreaterThan(900 - 140)
   await expect(page.getByText('Synthetic Coach').first()).toBeVisible()
-  expect(first.x).toBeLessThan(240)
+  expect(first.x).toBeLessThan(RAIL)
   await page.waitForTimeout(600) // let the radar draw in for the screenshot
   await page.screenshot({ path: testInfo.outputPath('coach-home-1440.png') })
   // "+ Create" at the top right, after the bell; it opens the same menu.
@@ -139,13 +143,14 @@ test('coach Home on a laptop: the sidebar on the left, "+ Create" at the top rig
   await expect(page.getByRole('button', { name: 'Close create' })).toBeVisible()
   await expect(page.getByRole('tablist', { name: 'Coach' })).toHaveCount(0)
 
-  // TRAK-262: Home takes the wide column on a laptop, the week and Squad shape side by side. TRAK-307: the menu pages'
-  // one column, up to 1,280 px, so the whole 1,200 px beside the sidebar here.
+  // TRAK-262: Home takes the wide column on a laptop. TRAK-307: the menu pages' one column, up to 1,280 px, so the whole
+  // 1,248 px beside the 192 px sidebar here. TRAK-653: the new Home (TRAK-606) stacks the To-do over Upcoming, each across it.
   const shell = await box(page, '.trak-wide')
-  expect(Math.round(shell.width)).toBe(1200)
-  expect(Math.round(shell.x + shell.width / 2)).toBe(240 + (1440 - 240) / 2)
-  const [week, shape] = [(await page.getByRole('region', { name: 'This week' }).boundingBox())!, (await page.getByRole('region', { name: 'Squad shape' }).boundingBox())!]
-  expect(shape.x).toBeGreaterThan(week.x + week.width - 1)
+  expect(Math.round(shell.width)).toBe(1440 - RAIL)
+  expect(Math.round(shell.x + shell.width / 2)).toBe(RAIL + (1440 - RAIL) / 2)
+  const [todo, upcoming] = [(await page.getByRole('region', { name: 'To-do' }).boundingBox())!, (await page.getByRole('region', { name: /^Upcoming/ }).boundingBox())!]
+  expect(upcoming.y).toBeGreaterThan(todo.y + todo.height - 1)
+  for (const part of [todo, upcoming]) expect(part.width).toBeGreaterThan(shell.width - 80)
   expect(await noSidewaysScroll(page)).toBeLessThanOrEqual(0)
   expect(unexpected).toEqual([])
   expect(errors).toEqual([])
@@ -179,7 +184,7 @@ test("a coach's Settings is Arc's settings page in the wide column on a laptop",
   const { unexpected } = await open(page, context, 'coach', '/settings', 1440, 900)
   await expect(page.getByRole('textbox', { name: 'Full name' })).toHaveValue('Synthetic Coach')
   const column = await box(page, '.trak-wide')
-  expect(Math.round(column.x + column.width / 2)).toBe(240 + (1440 - 240) / 2)
+  expect(Math.round(column.x + column.width / 2)).toBe(RAIL + (1440 - RAIL) / 2)
   const menu = (await page.getByRole('navigation', { name: 'Settings sections' }).boundingBox())!
   const profile = (await page.getByRole('heading', { name: 'Profile', exact: true }).boundingBox())!
   expect(profile.x).toBeGreaterThan(menu.x + menu.width)
@@ -345,7 +350,7 @@ for (const who of ['player', 'parent'] as const) for (const [label, width, heigh
 // [screen, width, height, rail]
 for (const [label, width, height, rail] of [
   ['an upright tablet', 820, 1180, 0],
-  ['a laptop', 1440, 900, 240],
+  ['a laptop', 1440, 900, RAIL],
 ] as const) {
   test(`coach Squad on ${label}: the three views across a wide page, a player's own full page, no sheet`, async ({ page, context }, testInfo) => {
     const { unexpected, errors } = await open(page, context, 'coach', '/coach/squad', width, height)
@@ -554,7 +559,7 @@ const MENU_PAGES = [
 ] as const
 for (const [label, width, height] of [['a phone', 390, 844], ['an upright tablet', 820, 1180], ['a laptop', 1440, 900], ['a big screen', 1920, 1080], ['a 2,560 px monitor', 2560, 1440]] as const) {
   test(`TRAK-307: every page in the coach's menu takes the same width on ${label}`, async ({ browser }, testInfo) => {
-    const rail = width >= 1024 ? 240 : 0
+    const rail = width >= 1024 ? RAIL : 0
     const margin = width >= 768 ? 32 : 20
     // TRAK-463 (11 Nov walk-through): beside a laptop's sidebar the column fills the screen; a tablet keeps 1,280 px.
     const column = rail ? width - rail : Math.min(1280, width)
@@ -621,17 +626,19 @@ test('TRAK-463: Squad lists its players in columns on a 2,560 px monitor, one co
   expect(errors).toEqual([])
 })
 
-// TRAK-422 (Kostas, 13 Nov): ONE page title on every coach page, Squad's and Matches' style (22 px on a phone, 26 px on a
-// laptop, medium), and the same gap above it on every page of the same kind: 20 px from the top of a phone (60 px on a
-// sub-page, under its trail), 20 px under a laptop's top bar. Before, there were six sizes and gaps from 72 to 97 px.
+// TRAK-422 (Kostas, 13 Nov): ONE page title on every coach page, and the same gap above it on every page of the same
+// kind: 20 px from the top of a phone (60 px on a sub-page, under its trail), 20 px under a laptop's top bar. Before,
+// there were six sizes and gaps from 72 to 97 px. TRAK-653: the size is the design standard's since 24 Nov (TRAK-768/769):
+// 28 px on a phone and 32 px on a laptop, extra bold, under a 64 px top bar. Home's heading is its greeting (TRAK-616,
+// Kostas 27 Nov), in its own style, so Home isn't on this list.
 const TITLED_PAGES = [
-  ['Home', '/coach/home', 'menu'], ['Schedule', '/coach/schedule', 'menu'], ['Squad', '/coach/squad', 'menu'],
+  ['Schedule', '/coach/schedule', 'menu'], ['Squad', '/coach/squad', 'menu'],
   ['Matches', '/coach/matches', 'menu'], ['Training', '/coach/training', 'menu'], ['Drills', '/coach/training/drills', 'menu'],
   ['Feedback', '/coach/feedback', 'menu'], ['Settings', '/settings', 'menu'],
   ['Season plan', '/coach/season-plan', 'sub'], ['Evaluation', '/coach/evaluation', 'sub'], ['Past trainings', '/coach/training/past', 'sub'], ['Past matches', '/coach/matches/past', 'sub'],
   ['My drills', '/coach/training/drills/mine', 'sub'], ['All drills', '/coach/training/drills/all', 'sub'], ['How Trak works', '/coach/how-trak-works', 'sub'],
 ] as const
-for (const [label, width, height, size, menuTop, subTop] of [['a phone', 390, 844, 22, 20, 60], ['a laptop', 1440, 900, 26, 80, 80]] as const) {
+for (const [label, width, height, size, menuTop, subTop] of [['a phone', 390, 844, 28, 20, 60], ['a laptop', 1440, 900, 32, 84, 84]] as const) {
   test(`TRAK-422: every coach page has the one title, at the same height, on ${label}`, async ({ browser }) => {
     const found: Record<string, string> = {}, wanted: Record<string, string> = {}
     for (const [name, path, kind] of TITLED_PAGES) {
@@ -648,7 +655,9 @@ for (const [label, width, height, size, menuTop, subTop] of [['a phone', 390, 84
         return { px: parseFloat(style.fontSize), weight: style.fontWeight, top: Math.round(el.getBoundingClientRect().top) }
       })
       found[name] = `${px} px, weight ${weight}, ${top} px from the top`
-      wanted[name] = `${size} px, weight 500, ${kind === 'menu' ? menuTop : subTop} px from the top`
+      // TRAK-653: on a phone "Feedback and assessment" is too long for the avatar's row at 28 px, so it wraps under it.
+      const at = name === 'Feedback' && width < 768 ? 64 : kind === 'menu' ? menuTop : subTop
+      wanted[name] = `${size} px, weight 800, ${at} px from the top`
       expect(unexpected).toEqual([])
       expect(errors).toEqual([])
       await context.close()

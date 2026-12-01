@@ -690,82 +690,55 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
 }
 
 // Kostas, 29 Oct: a rehearsal coach's training had a whole session plan pasted as its name (1,000+ characters), and
-// Today showed all of it. Today names no training ("keep it simple"; the week above cuts the name to one line), and a
-// long name never widens the card or the page.
+// Today showed all of it. TRAK-653: Today left Home for the To-do (TRAK-606), which names the training in the line under
+// each to-do. That line takes two lines at most, and a long name never widens the card or the page.
 const PASTED = `How To Win Games${' '.repeat(40)}OBJECTIVES ORGANISATION ${'Players will develop their understanding of how to organise their team effectively. '.repeat(12)}`
+const todayRoute = (page: Page, today: unknown[]) => page.route('**/rest/v1/coach_calendar_events*', route => {
+  const type = new URL(route.request().url()).searchParams.get('event_type')
+  const rows = type && type !== 'eq.training' ? [] : today
+  return route.fulfill({ contentType: 'application/json', body: JSON.stringify(rows), headers: { 'content-range': '0-0/1' } })
+})
 for (const [width, height] of [[390, 844], [1440, 900]] as const) {
-  test(`Home at ${width} px: a training with a long name keeps Today a small snapshot`, async ({ page, context }, testInfo) => {
-    const today = [...TRAININGS.map(t => t.id === 't-tue' ? training('t-tue', 'U16', 0, '18:00', 'Receiving under pressure') : t),
-      training('t-long', 'U14', 0, '19:45', PASTED)]
-    await page.route('**/rest/v1/coach_calendar_events*', route => {
-      const type = new URL(route.request().url()).searchParams.get('event_type')
-      const rows = type && type !== 'eq.training' ? [] : today
-      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(rows), headers: { 'content-range': '0-0/1' } })
-    })
+  test(`Home at ${width} px: a training with a pasted 1,000-character name takes two lines in the To-do`, async ({ page, context }, testInfo) => {
+    await todayRoute(page, [...TRAININGS.map(t => t.id === 't-tue' ? training('t-tue', 'U16', 0, '18:00', 'Receiving under pressure') : t),
+      training('t-long', 'U14', 0, '19:45', PASTED)])
     const { unexpected, errors } = await open(page, context, '/coach/home', width, height)
-    const card = page.getByRole('region', { name: 'Today' })
-    const planned = card.getByRole('article', { name: 'Training, Receiving under pressure' })
-    const long = card.getByRole('article', { name: /^Training, How To Win Games/ })
-    await expect(long.getByRole('button', { name: 'Plan this session' })).toBeVisible()
-    // Each header is one line of text. This coach has U14 and U16, and Home starts on All, so each says its age group
-    // (Kostas, 29 Oct). Counted on the words themselves: since 20 Nov their row also holds "Plan this session", so the
-    // row is the button's height (TRAK-539).
-    for (const [article, text] of [[planned, 'Training plan · U16'], [long, 'Training plan · U14']] as const) {
-      const heading = article.getByText(text, { exact: true })
-      await expect(heading).toBeVisible()
-      const lines = await heading.evaluate(el => {
-        const range = document.createRange()
-        range.selectNodeContents(el)
-        return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size
-      })
-      expect(lines, `"${text}" wraps onto ${lines} lines`).toBe(1)
-    }
-    await expect(card.getByText(/How To Win Games|Receiving under pressure/)).toHaveCount(0)
-    // The total time on the label's line, on the right. The row centres its items since TRAK-507 (20 Nov), for the
-    // next-step button, so the two line up by their middles; their tops differ by the font sizes. Both are measured in
-    // one go: the page can still be settling, and two separate reads can catch it mid-move (TRAK-539).
-    const [total, words] = await planned.getByText('40 min', { exact: true }).evaluate(el => {
-      const box = (node: Element) => { const r = node.getBoundingClientRect(); return { x: r.x, width: r.width, middle: r.y + r.height / 2 } }
-      return [box(el), box(el.parentElement!.querySelector('h3')!)]
-    })
-    expect(Math.abs(total.middle - words.middle), `40 min's middle ${total.middle}, the heading's ${words.middle}`).toBeLessThanOrEqual(2)
-    expect(total.x).toBeGreaterThan(words.x + words.width)
-    // The card stays a snapshot: the long one is no taller than the planned one with its two practices.
-    expect((await long.boundingBox())!.height).toBeLessThan((await planned.boundingBox())!.height)
-    await card.scrollIntoViewIfNeeded()
-    await page.screenshot({ path: testInfo.outputPath(`home-today-long-name-${width}.png`), fullPage: true })
+    const todo = page.getByRole('region', { name: 'To-do' })
+    await expect(todo.getByText(/How To Win Games/).first()).toBeVisible()
+    // Every line that names the long training: two lines high, the rest clipped (still read out). A short one shows whole.
+    const lines = await todo.evaluate(root => [...root.querySelectorAll<HTMLElement>('li span, li button')]
+      .filter(el => el.children.length === 0 && /How To Win Games|Receiving under pressure/.test(el.textContent ?? ''))
+      .map(el => ({ long: el.textContent!.includes('How To Win Games'), lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+        clipped: el.scrollHeight > el.clientHeight + 1 })))
+    expect(lines.filter(l => l.long).length).toBeGreaterThan(0)
+    for (const line of lines.filter(l => l.long)) expect(line).toEqual({ long: true, lines: 2, clipped: true })
+    for (const line of lines.filter(l => !l.long)) expect(line.clipped, 'a short name shows whole').toBe(false)
+    await page.screenshot({ path: testInfo.outputPath(`home-todo-long-name-${width}.png`), fullPage: true })
     expect(await sideways(page)).toBeLessThanOrEqual(0)
     expect(unexpected).toEqual([])
     expect(errors).toEqual([])
   })
 }
 
+// Kostas, 29 Oct: today's training at a glance, its practices and the total time, without Run it. TRAK-653: the Today
+// card left Home (TRAK-606); today's plan is a to-do, and Preview plan shows the same parts and minutes in place.
 for (const [width, height] of [[390, 844], [1440, 900]] as const) {
-  test(`Home at ${width} px: today's training as a quick snapshot, after the week`, async ({ page, context }, testInfo) => {
-    // Receiving under pressure (planned) moved to today, 18:00.
-    const today = TRAININGS.map(t => t.id === 't-tue' ? training('t-tue', 'U16', 0, '18:00', 'Receiving under pressure') : t)
-    // Games reads matches only: none here.
-    await page.route('**/rest/v1/coach_calendar_events*', route => {
-      const type = new URL(route.request().url()).searchParams.get('event_type')
-      const rows = type && type !== 'eq.training' ? [] : today
-      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(rows), headers: { 'content-range': '0-0/1' } })
-    })
+  test(`Home at ${width} px: today's training plan, previewed from the To-do`, async ({ page, context }, testInfo) => {
+    // Receiving under pressure (planned) moved to today, 18:00. Games reads matches only: none here.
+    await todayRoute(page, TRAININGS.map(t => t.id === 't-tue' ? training('t-tue', 'U16', 0, '18:00', 'Receiving under pressure') : t))
     const { unexpected, errors } = await open(page, context, '/coach/home', width, height)
-    const card = page.getByRole('region', { name: 'Today' })
-    const list = card.getByRole('list', { name: 'Today’s practices' })
-    await expect(list.getByRole('listitem')).toHaveText(['Warm-up: rondos 4v115 min', 'Pressing on the trigger25 min'])
-    // Kostas, 29 Oct: which age group the plan is for (this coach has U14 and U16; Home starts on All).
-    await expect(card.getByText('Training plan · U16', { exact: true })).toBeVisible()
-    // Kostas, 29 Oct: no Run it; the total time is on the right.
-    await expect(card.getByText('40 min', { exact: true })).toBeVisible()
-    await expect(card.getByRole('link', { name: 'Run it' })).toHaveCount(0)
-    if (width < 1024) {
-      // Kostas, 28 Oct: on a phone the week comes first.
-      const week = await page.getByRole('heading', { name: 'This week' }).boundingBox()
-      expect(week!.y).toBeLessThan((await card.boundingBox())!.y)
-    }
-    await card.scrollIntoViewIfNeeded()
-    await page.screenshot({ path: testInfo.outputPath(`home-today-${width}.png`), fullPage: true })
+    const todo = page.getByRole('region', { name: 'To-do' })
+    const item = todo.getByRole('listitem').filter({ hasText: /Today.s training plan/ })
+    await expect(item).toContainText('U16 · Receiving under pressure')
+    await item.getByRole('button', { name: 'Preview plan' }).click()
+    const box = page.getByLabel('The plan')
+    await expect(box.getByText('Warm-up: rondos 4v1', { exact: true })).toBeVisible()
+    await expect(box.getByText('Pressing on the trigger', { exact: true })).toBeVisible()
+    await expect(box.getByText('15 min', { exact: true })).toBeVisible()
+    await expect(box.getByText('25 min', { exact: true })).toBeVisible()
+    await expect(box.getByText('40 min', { exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Run it' })).toHaveCount(0)
+    await page.screenshot({ path: testInfo.outputPath(`home-todo-plan-${width}.png`), fullPage: true })
     expect(await sideways(page)).toBeLessThanOrEqual(0)
     expect(unexpected).toEqual([])
     expect(errors).toEqual([])
