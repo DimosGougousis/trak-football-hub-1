@@ -132,7 +132,8 @@ test.describe('TRAK-182 coach screens', () => {
     // TRAK-653: the new Home (TRAK-606) opens on the greeting, the To-do and Upcoming.
     ['home', '/coach/home', 'To-do'],
     ['feedback', '/coach/feedback', 'Hugo Lloris'],
-    ['squad', '/coach/squad', 'Bukayo Saka'],
+    // TRAK-654: Squad groups its players by position (24 Nov); a tile names its player in its label only.
+    ['squad', '/coach/squad', 'Goalkeepers'],
     ['assess', '/coach/assess', 'Assessment'],
     // TRAK-368: the player's own page in Squad; the list behind it is hidden, so wait for the page's own section.
     // TRAK-546: "Season so far" is gone from it, so About is the section waited for.
@@ -302,7 +303,7 @@ test.describe('TRAK-182 coach screens', () => {
     expect(errors).toEqual([])
   })
 
-  // TRAK-182 part 7: the assessment one step per screen, ending in Review.
+  // TRAK-182 part 7: the assessment one step per screen, ending in Review. TRAK-559: 3 steps (Player & bands, Message & note, Review).
   test('coach assess, through the steps', async ({ page, context }, testInfo) => {
     const unexpected: string[] = [], errors: string[] = []
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
@@ -310,7 +311,7 @@ test.describe('TRAK-182 coach screens', () => {
     await page.goto('/coach/assess')
     await page.getByRole('combobox', { name: 'Player' }).click()
     await page.getByRole('option', { name: 'Bukayo Saka' }).click()
-    await page.getByRole('button', { name: 'Next' }).click()
+    // TRAK-559: the bands share step 1 with the player, so no Next before them.
     const slider = page.getByRole('slider', { name: 'Work Rate' })
     await slider.focus()
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
@@ -360,7 +361,8 @@ test.describe('TRAK-425 Assess player on a laptop', () => {
     await expect(page.getByText('Bukayo Saka')).toHaveCount(1)
     await steps.getByRole('button', { name: /Review/ }).click()
     await expect(page.getByRole('button', { name: 'Publish' }).or(page.getByRole('button', { name: 'Save' })).first()).toBeVisible()
-    await steps.getByRole('button', { name: /Ratings/ }).click()
+    // TRAK-559: the bands are on step 1, Player & bands.
+    await steps.getByRole('button', { name: /Player & bands/ }).click()
     await expect(page.getByRole('slider', { name: 'Work Rate' })).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('coach-assess-laptop.png') })
     expect(unexpected).toEqual([])
@@ -524,11 +526,17 @@ test.describe('Squad Players on a phone', () => {
     const unexpected: string[] = []
     await coachBackend(context, unexpected)
     await page.goto('/coach/squad')
-    const list = page.getByRole('list', { name: 'Players' })
+    // TRAK-654: the players sit in a list per position under "Filter by position" (24 Nov), not one Players list.
+    const list = page.getByRole('group', { name: 'Filter by position' })
     await expect(list).toBeVisible()
     await page.evaluate(() => scrollTo({ top: 200 }))
+    // TRAK-654: the position tiles are taller (24 Nov), so the tile is brought to the middle of the screen first, clear
+    // of the floating tab bar, as a finger would tap it; the list then comes back to exactly where it was.
+    const thiago = page.getByRole('button', { name: /^Thiago Silva/ })
+    await thiago.evaluate(el => el.scrollIntoView({ block: 'center' }))
     const before = await page.evaluate(() => scrollY)
-    await page.getByRole('button', { name: /^Thiago Silva/ }).click()
+    expect(before).toBeGreaterThan(0)
+    await thiago.click()
     const profile = page.locator('article[aria-label^="Thiago Silva"]')
     await expect(profile).toBeInViewport()
     await expect(list).toBeHidden()
@@ -552,7 +560,8 @@ test.describe('TRAK-221 assessment sliders under a finger', () => {
     await page.goto('/coach/assess')
     await page.getByRole('combobox', { name: 'Player' }).click()
     await page.getByRole('option', { name: 'Bukayo Saka' }).click()
-    await page.getByRole('button', { name: 'Next' }).click()
+    // TRAK-559: the bands show on step 1 once the player is picked.
+    await expect(page.getByRole('slider', { name: 'Work Rate' })).toBeVisible()
     const cdp = await context.newCDPSession(page)
     const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
@@ -852,6 +861,7 @@ test("TRAK-428 at 390 px: a player's page has one way back, and neither the name
   await card.screenshot({ path: testInfo.outputPath('assessment-card-320.png') })
 
   await trail.getByRole('link', { name: 'Squad' }).click()
-  await expect(page.getByRole('list', { name: 'Players' })).toBeVisible()
+  // TRAK-654: back on Squad's players, grouped by position (24 Nov).
+  await expect(page.getByRole('group', { name: 'Filter by position' })).toBeVisible()
   expect(unexpected).toEqual([])
 })

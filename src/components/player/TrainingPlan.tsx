@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/arc/badge/badge'
 import { LoadError } from '@/components/trak/LoadError'
 import { useTranslation } from '@/lib/i18n'
-import { ANSWER, useAnswerTask, useMyTasks } from '@/lib/tasks'
+import { answerWord, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
+import { offlineLine, useOnline } from '@/lib/online'
 import { ConfirmButton } from '@/components/trak/ConfirmButton'
 import { planTask, usePlayerPlan, workingOn } from '@/lib/player-plans'
 import { DrillCard } from '@/components/trak/DrillCard'
@@ -12,25 +14,32 @@ import type { PlayerEvent } from '@/lib/player-events'
    players read it. One Got it for the whole plan, at the top: Updated and asked again after the coach saves a change,
    Undo until the training starts. "What we're working on" is the plan's parts. Each practice: its part and minutes, the
    drill, its picture when it's one of Trak's, the set-up and its details. Nothing for a training without a plan, or
-   where the academy has tasks off. */
+   where the academy has tasks off.
+   TRAK-676 (Makis's rules for every player screen): Got it and Undo are named after the plan for a screen reader, wait
+   with the offline line while the phone is offline, and each answer is said to a screen reader, as on My tasks. */
 
 export function TrainingPlan({ event }: { event: PlayerEvent }) {
   const { t } = useTranslation()
   const plan = usePlayerPlan(event.kind === 'training' ? event.id : null)
+  const task = planTask(useMyTasks().data, event.id)
+  const online = useOnline()
+  const [said, setSaid] = useState('')
   if (event.kind !== 'training') return null
-  if (plan.isError) return <LoadError what="the training plan" onRetry={() => plan.refetch()} retrying={plan.isFetching} />
+  if (plan.isError) return <LoadError what={t('common:theTrainingPlan')} onRetry={() => plan.refetch()} retrying={plan.isFetching} />
   if (!plan.data?.length) return null
   return <section aria-labelledby="training-plan" className="arc grid gap-4 rounded-2xl border border-line bg-surface p-5 laptop:p-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id="training-plan" className="text-lg font-medium text-ink">{t('common:trainingPlan')}</h2>
-      <GotIt eventId={event.id} />
+      {task && <GotIt task={task} offline={!online} onSaid={setSaid} />}
     </div>
+    {task && !online && <p className="text-sm text-ink-2">{offlineLine()}</p>}
     <div className="grid gap-1">
       <h3 className="text-sm text-ink-3">{t('common:workingOn')}</h3>
       <p className="text-[15px] font-medium text-ink">{workingOn(plan.data)}</p>
     </div>
     {/* TRAK-672: each drill is DrillCard (src/components/trak/, Makis's contract). */}
     <ol className="grid gap-4">{plan.data.map(practice => <DrillCard key={practice.position} practice={practice} />)}</ol>
+    <p role="status" aria-live="polite" className="sr-only">{said}</p>
   </section>
 }
 
@@ -45,15 +54,18 @@ export function PlanInSheet({ event }: { event: PlayerEvent }) {
   </div>
 }
 
-function GotIt({ eventId }: { eventId: string }) {
+function GotIt({ task, offline, onSaid }: { task: MyTask; offline: boolean; onSaid: (words: string) => void }) {
   const { t } = useTranslation()
-  const task = planTask(useMyTasks().data, eventId)
   const answer = useAnswerTask()
-  if (!task) return null
-  const send = (undo: boolean) => answer.mutate({ taskId: task.task_id, undo }, { onError: () => toast("That didn't save. Try again.") })
+  const send = (undo: boolean) => {
+    const what = `${answerWord('got_it')}: ${task.title}`
+    onSaid(undo ? t('common:taskTakenBack', { what }) : what)
+    answer.mutate({ taskId: task.task_id, undo }, { onError: () => { onSaid(''); toast(t('common:taskDidntSave')) } })
+  }
   return <span className="flex items-center gap-3">
     {task.outdated && <Badge tone="info" size="sm">{t('common:updated')}</Badge>}
-    {/* TRAK-669: the task's one answer is ConfirmButton, as on My tasks. */}
-    <ConfirmButton label={ANSWER.got_it} answered={task.answered} outdated={task.outdated} onAnswer={() => send(false)} onUndo={() => send(true)} />
+    {/* TRAK-669: the task's one answer is ConfirmButton, as on My tasks. TRAK-676: named after the plan. */}
+    <ConfirmButton label={answerWord('got_it')} name={task.title} answered={task.answered} outdated={task.outdated} disabled={offline}
+      onAnswer={() => send(false)} onUndo={() => send(true)} />
   </span>
 }
