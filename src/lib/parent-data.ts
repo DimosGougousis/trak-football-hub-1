@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client'
+import { rosterSquad } from '@/lib/roster-squad'
 import { scoreToBand } from '@/lib/rating-engine'
 import { bandConfig } from '@/lib/types'
 import type { Tables } from '@/integrations/supabase/types'
@@ -103,12 +104,14 @@ export async function fetchParentDevelopment(childId: string, signal: AbortSigna
   const [detailsResult, squadResult] = await Promise.all([
     supabase.from('player_details').select('position, current_club, age_group')
       .eq('user_id', childId).abortSignal(signal).retry(false).maybeSingle(),
-    supabase.from('squad_players').select('id').eq('linked_player_id', childId).abortSignal(signal).retry(false),
+    supabase.from('squad_players').select('id, age_group, status').eq('linked_player_id', childId).abortSignal(signal).retry(false),
   ])
   if (detailsResult.error) throw detailsResult.error
   if (squadResult.error) throw squadResult.error
+  // TRAK-674: the age group shown is the squad the coach put the child in; the sign-up copy only while on no roster.
+  const details = detailsResult.data && { ...detailsResult.data, age_group: rosterSquad(squadResult.data, detailsResult.data.age_group) }
   const ids = (squadResult.data ?? []).map(row => row.id)
-  if (!ids.length) return { details: detailsResult.data, assessments: [], awards: [], coachNames: {} }
+  if (!ids.length) return { details, assessments: [], awards: [], coachNames: {} }
 
   const [assessmentResult, awardResult] = await Promise.all([
     supabase.from('coach_assessments')
@@ -126,7 +129,7 @@ export async function fetchParentDevelopment(childId: string, signal: AbortSigna
   const coachIds = [...new Set([...assessments, ...awards].map(row => row.coach_user_id)
     .filter((coachId): coachId is string => coachId !== null))]
   const coachNames = await fetchCoachNames(coachIds, signal)
-  return { details: detailsResult.data, assessments, awards, coachNames }
+  return { details, assessments, awards, coachNames }
 }
 
 export function matchResult(match: ParentMatch): 'W' | 'D' | 'L' | null {
