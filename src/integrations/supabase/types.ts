@@ -2832,6 +2832,10 @@ export type Database = {
         Args: { p_body: string; p_got_it_by?: string; p_link?: string; p_squad: string }
         Returns: string
       }
+      publish_announcement: {
+        Args: { p_body: string; p_got_it_by?: string; p_link?: string; p_squad: string }
+        Returns: string
+      }
       withdraw_announcement: { Args: { p_id: string }; Returns: undefined }
       coach_announcements: {
         Args: never

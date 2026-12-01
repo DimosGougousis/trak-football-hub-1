@@ -45,7 +45,7 @@ beforeEach(() => {
     ]),
     rpc('feature_on', ({ p_feature }) => switches.includes(p_feature as string)),
     rpc('coach_announcements', () => list),
-    rpc('post_announcement', args => { posted.push(args); return 'a-1' }),
+    rpc('publish_announcement', args => { posted.push(args); return 'a-1' }),
     rpc('withdraw_announcement', args => { withdrawn.push(args); return null }),
   )
 })
