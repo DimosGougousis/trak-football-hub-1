@@ -71,6 +71,17 @@ export function unseenEventChanges(tasks: MyTask[] | undefined): Map<string, str
     .map(t => [t.source_id!, t.task_id]))
 }
 
+/** TRAK-671: the same changed events, as event id → the academy's time zone, for "Updated 12 Nov" on its clock. */
+export function changedEventZones(tasks: MyTask[] | undefined): Map<string, string> {
+  const byTask = new Map((tasks ?? []).map(t => [t.task_id, t.time_zone]))
+  return new Map([...unseenEventChanges(tasks)].map(([eventId, taskId]) => [eventId, byTask.get(taskId) ?? '']))
+}
+
+/** TRAK-671: the academy's time zone for an event the player was asked to see, answered or not. */
+export function eventTimeZone(tasks: MyTask[] | undefined, eventId: string | undefined): string | null {
+  return (tasks ?? []).find(t => t.source_type === 'event' && t.source_id === eventId)?.time_zone ?? null
+}
+
 /** TRAK-580: opening an event records that the player saw its latest change, once per change, with no button. True
  *  when it was unseen as it opened, so the page can still say so on this visit. */
 export function useSeenOnOpen(eventId: string | undefined): boolean {

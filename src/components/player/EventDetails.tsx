@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { MapPin } from 'lucide-react'
 import { academyLine, eventDay, eventHeading, eventTime, meetText, type PlayerEvent } from '@/lib/player-events'
 import { CANCELLED_COLOR } from '@/lib/coach-events'
@@ -11,12 +12,14 @@ import { venueParts } from '@/lib/venue-link'
  * Cancelled stays visible, with the coach's reason. Kit and the family note
  * show on every kind of event (TRAK-161).
  */
-export function EventDetails({ event: e, changes = [], bare = false }: {
+export function EventDetails({ event: e, changes = [], bare = false, updated }: {
   event: PlayerEvent
   /** TRAK-441: under the match header, which already says who, the day, the time and the venue. */
   bare?: boolean
   /** TRAK-134: what moved since this device last saw it (changesSinceSeen). */
   changes?: string[]
+  /** TRAK-671: the player's "Updated 12 Nov" beside the title, on the visit that saw the change. */
+  updated?: ReactNode
 }) {
   const cancelled = e.status === 'cancelled'
   // TRAK-161: home or away sits on the venue line, "Olympiacos Stadium (Away)".
@@ -36,7 +39,10 @@ export function EventDetails({ event: e, changes = [], bare = false }: {
   ]
   return (
     <div className="space-y-4">
-      {!bare && <h1 className={`text-[22px] font-medium ${cancelled ? 'line-through text-ink-2' : 'text-ink'}`}>{eventHeading(e)}</h1>}
+      {!bare && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className={`text-[22px] font-medium ${cancelled ? 'line-through text-ink-2' : 'text-ink'}`}>{eventHeading(e)}</h1>
+        {updated}
+      </div>}
       {changes.length > 0 && (
         <div role="status" aria-label="What changed" className="rounded-2xl px-4 py-3 border border-primary/40">
           <p className="text-[13px] font-semibold text-primary">Changed since you last looked</p>

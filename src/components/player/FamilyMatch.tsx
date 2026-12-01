@@ -38,10 +38,12 @@ const col = 'grid grid-cols-[minmax(0,1fr)] gap-4 laptop:gap-6'
 const meta = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const RouterLink = ({ href, ...props }: { href: string; children?: ReactNode }) => <Link to={href} {...props} />
 
-export function FamilyMatch({ event, changes, child, as, back, under, cantMakeIt, children }: {
+export function FamilyMatch({ event, changes, updated, child, as, back, under, cantMakeIt, children }: {
   event: PlayerEvent
   /** TRAK-134: what moved since this device last saw it. */
   changes: string[]
+  /** TRAK-671: the player's "Updated 12 Nov", in the header beside the title, on the visit that saw the change. */
+  updated?: ReactNode
   /** The child, with the first name a parent reads. */
   child: Who
   as: 'player' | 'parent'
@@ -97,7 +99,7 @@ export function FamilyMatch({ event, changes, child, as, back, under, cantMakeIt
   return <ArcProvider link={RouterLink}>
     {/* On a laptop the trail is the top bar's and a family page has no actions, so the header's own top row folds away. */}
     <PageHeader className="[--ph-bleed:1.25rem] tablet:[--ph-bleed:2rem] laptop:![--ph-bar:0px]" top={wide ? `${TOP_BAR}px` : '0px'}
-      title={title} status={status}
+      title={title} status={updated && !cancelled ? <span className="flex flex-wrap items-center gap-2">{status}{updated}</span> : status}
       crumbs={inTopBar ? undefined : <Breadcrumb items={[{ label: t(back.href.endsWith('/home') ? 'nav:home' : back.href.endsWith('/trainings') ? 'nav:trainings' : asPlayer ? 'nav:matches' : 'nav:events'), href: back.href,
         onClick: click => { click.preventDefault(); back.go() } }, { label: title }]} />}
       details={<>

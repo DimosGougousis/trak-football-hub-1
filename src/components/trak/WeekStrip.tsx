@@ -8,6 +8,7 @@ import { LoadError } from '@/components/trak/LoadError'
 import { LoadingSkeleton } from '@/components/trak/LoadingSkeleton'
 import { WeekPicker, type WeekDay } from '@/components/arc/blocks/availability-picker/week-picker'
 import { dateLocale, i18n } from '@/lib/i18n'
+import { updatedWords } from './UpdatedBadge'
 import { eventHeading, toPlayerEvent, type PlayerEvent } from '@/lib/player-events'
 import { venueName } from '@/lib/venue-link'
 // The coach calendar's colours (TRAK-159, founders 12 Oct): one constant everywhere.
@@ -136,8 +137,9 @@ export function LoadedWeekStrip({ load, loadKey, renderSheet, renderPrimary, abs
   picker?: boolean
   /** TRAK-441: beside Details in the picker, the family's one action on the chosen event (a parent's Can't make it). */
   renderPrimary?: (event: StripEvent) => ReactNode
-  /** TRAK-580: the player's events changed since they last opened them, said "Changed" in the picker. */
-  changed?: ReadonlyMap<string, unknown>
+  /** TRAK-580: the player's events changed since they last opened them, as event id → the academy's time zone. TRAK-671:
+   *  said "Updated 12 Nov" in the picker, on the academy's clock. */
+  changed?: ReadonlyMap<string, string>
   /** TRAK-601: the player's trainings with a plan, said "Plan ready" in the picker. */
   planned?: ReadonlySet<string>
 }) {
@@ -206,7 +208,7 @@ function FamilyWeekPicker({ dates, offset, onOffset, events, renderSheet, render
   renderSheet: RenderEventSheet
   renderPrimary?: (event: StripEvent) => ReactNode
   refresh: () => void
-  changed?: ReadonlyMap<string, unknown>
+  changed?: ReadonlyMap<string, string>
   planned?: ReadonlySet<string>
 }) {
   const locale = dateLocale()
@@ -221,7 +223,7 @@ function FamilyWeekPicker({ dates, offset, onOffset, events, renderSheet, render
     events: events.filter(event => event.date === date).sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'))
       .map(event => ({ id: event.id, kind: event.kind, title: eventHeading(event), time: event.time,
         state: event.status === 'cancelled' ? 'cancelled' : 'published',
-        note: event.status === 'cancelled' ? i18n.t('coachHome:noteCancelled') : changed?.has(event.id) ? i18n.t('common:changed')
+        note: event.status === 'cancelled' ? i18n.t('coachHome:noteCancelled') : changed?.has(event.id) ? updatedWords(event.updatedAt, changed.get(event.id))
           : event.absent ? "Can't make it" : planned?.has(event.id) ? i18n.t('common:planReady') : venueName(event.venue) })),
   }))
   return <WeekPicker family key={dates[0]} title={weekTitle(offset, dates[0])}
