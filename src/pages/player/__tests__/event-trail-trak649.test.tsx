@@ -25,7 +25,7 @@ beforeEach(() => {
     table('game_review_for_family', []), table('game_review_for_player', []), table('game_lineup_for_players', []),
     table('matches', []), table('event_absences', []),
     rpcRows('season_plan_for_player', []), rpcRows('family_academy', [{ name: 'Rehearsal FC', logo_url: null }]),
-    rpcRows('child_training_attendance', []), rpcRows('my_training_plans', []),
+    rpcRows('child_training_attendance', []), rpcRows('child_training_plan', []),
     rpc('get_player_invites_for_current_user', () => []),
     rpc('my_consent_status', () => ({ required: false, invited_parent: null })),
     rpc('family_feature_on', ({ p_feature }) => p_feature === 'family_look'),

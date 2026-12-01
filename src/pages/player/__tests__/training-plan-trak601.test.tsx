@@ -23,7 +23,7 @@ let planReads: string[]
 const today = new Date().toLocaleDateString('en-CA')
 const TRAINING = { id: 'tuesday', event_type: 'training', title: 'Finishing', event_date: today, start_time: '23:30:00', status: 'scheduled' }
 const MATCH = { id: 'saturday', event_type: 'match', title: 'vs Parkview', opponent: 'Parkview', event_date: today, start_time: '23:45:00', status: 'scheduled' }
-// As my_training_plans sends them, plus a coaching point and a note the database never sends: they must never show.
+// As child_training_plan sends them, plus a coaching point and a note the database never sends: they must never show.
 const PLAN = [
   { event_id: 'tuesday', event_date: today, session_id: 's1', position: 1, part: 'Warm-up', name: 'Tag games', minutes: 10, how: 'Two taggers.\nSwap every minute.',
     area: '', numbers: '', direction: '', targets: '', conditions: '', trak_drill: 'lib-tag-games', trak_level: 4, tell: 'SECRET coaching point' },
@@ -33,13 +33,14 @@ const PLAN = [
 const planTask = (over: Partial<MyTask> = {}): MyTask => ({ task_id: 'plan-task', title: 'Training plan: Finishing', source_type: 'training_plan',
   source_id: 'tuesday', answer_kind: 'got_it', due_at: null, time_zone: 'Asia/Dubai', answered: false, outdated: false, ...over })
 
-/** my_training_plans with PostgREST's filters applied (event_id, position), as the database would. */
-const plans = (rows: Record<string, unknown>[]) => http.post(`${SUPABASE_URL}/rest/v1/rpc/my_training_plans`, ({ request }) => {
+/** child_training_plan (TRAK-672) as the database answers it: one training's plan for p_event, every plan without it,
+ *  and PostgREST's position filter applied. */
+const plans = (rows: Record<string, unknown>[]) => http.post(`${SUPABASE_URL}/rest/v1/rpc/child_training_plan`, async ({ request }) => {
   const query = new URL(request.url).searchParams
-  const eq = (key: string) => query.get(key)?.replace(/^eq\./, '')
-  planReads.push(eq('event_id') ?? 'all')
-  return HttpResponse.json(rows.filter(row => [['event_id', eq('event_id')], ['position', eq('position')]]
-    .every(([key, value]) => value === undefined || String(row[key!]) === value)))
+  const position = query.get('position')?.replace(/^eq\./, '')
+  const event = ((await request.json().catch(() => ({}))) as { p_event?: string } | null)?.p_event
+  planReads.push(event ?? 'all')
+  return HttpResponse.json(rows.filter(row => (event === undefined || row.event_id === event) && (position === undefined || String(row.position) === position)))
 })
 
 beforeEach(() => {
