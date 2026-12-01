@@ -1,4 +1,5 @@
 -- @trak-suite mode=--tasks-and-responses in-all=true
+-- TRAK-667 (rename 1/6): each answer stores its task's answer_kind, and every refusal of create_task is 42501.
 -- TRAK-578 (coach–player P01): a coach sends a task to a squad or one player; each player answers their own copy with
 -- the answer it asks for, and can undo it until the due time. Nobody answers another player's copy, a coach answers
 -- nothing, and nothing is open with consent missing, off the roster, in another academy or with the switch off. A
@@ -127,6 +128,16 @@ RESET ROLE;
 SELECT pg_temp.t578check((SELECT responder_user_id = pg_temp.t578id(20) AND squad_player_id = pg_temp.t578id(40) AND source_version = 1
     FROM public.task_responses WHERE task_id = pg_temp.t578task('squad-got-it')),
   '2 the answer row records Ola as the responder, on her own roster row');
+SELECT pg_temp.t578check((SELECT string_agg(t.title || '=' || r.answer_kind, ', ' ORDER BY t.title) FROM public.task_responses r
+    JOIN public.trak_tasks t ON t.id = r.task_id WHERE r.squad_player_id = pg_temp.t578id(40))
+    = 'Bring your shin pads=done, Read the plan for Tuesday=got_it, Your first touch=ready_for_review',
+  '2 TRAK-667 each answer stores the kind its task asked for',
+  (SELECT string_agg(t.title || '=' || r.answer_kind, ', ' ORDER BY t.title) FROM public.task_responses r
+    JOIN public.trak_tasks t ON t.id = r.task_id WHERE r.squad_player_id = pg_temp.t578id(40)));
+SELECT pg_temp.t578check((SELECT is_nullable = 'NO' FROM information_schema.columns WHERE table_schema = 'public'
+    AND table_name = 'task_responses' AND column_name = 'answer_kind')
+    AND pg_temp.t578refused(format('UPDATE public.task_responses SET answer_kind = %L WHERE task_id = %L', 'maybe', pg_temp.t578task('squad-got-it')), '23514'),
+  '2 TRAK-667 answer_kind is required and only one of got_it, done, ready_for_review, seen');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.t578actor(20);
 SELECT public.undo_task_response(pg_temp.t578task('squad-got-it'));
@@ -193,6 +204,12 @@ SELECT pg_temp.t578check(pg_temp.t578state('squad-got-it') = 'true/true' AND pg_
   pg_temp.t578state('squad-got-it') || ' ' || pg_temp.t578state('squad-done'));
 SELECT public.respond_to_task(pg_temp.t578task('squad-got-it'));
 SELECT pg_temp.t578check(pg_temp.t578state('squad-got-it') = 'true/false', '5 answering again clears outdated');
+RESET ROLE;
+SELECT pg_temp.t578check((SELECT source_version = 2 AND answer_kind = 'got_it' FROM public.task_responses
+    WHERE task_id = pg_temp.t578task('squad-got-it') AND squad_player_id = pg_temp.t578id(40)),
+  '5 TRAK-667 answering again keeps the kind and records the new version');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t578actor(20);
 
 -- ── 6. Consent withdrawn ────────────────────────────────────────────────────
 SELECT pg_temp.t578actor(30);
@@ -233,6 +250,11 @@ SELECT pg_temp.t578check((SELECT count(*) FROM public.task_responses WHERE squad
 SET LOCAL ROLE authenticated;
 
 -- ── 8. What a coach can send ────────────────────────────────────────────────
+-- TRAK-667: every refusal below is 42501 and writes nothing.
+RESET ROLE;
+CREATE TEMP TABLE t578_before AS SELECT count(*) AS n FROM public.trak_tasks;
+GRANT SELECT ON t578_before TO authenticated;
+SET LOCAL ROLE authenticated;
 SELECT pg_temp.t578actor(11);
 SELECT pg_temp.t578check(pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''got_it'', ''Not my squad'', current_date + 1)', '42501'),
   '8 a coach without that squad can''t send it a task');
@@ -242,12 +264,13 @@ SELECT pg_temp.t578check(pg_temp.t578refused(format('SELECT public.create_task('
 SELECT pg_temp.t578actor(10);
 SELECT pg_temp.t578check(pg_temp.t578refused(format('SELECT public.create_task(''U16'', %L, ''got_it'', ''Waiting for consent'', current_date + 1)', pg_temp.t578id(46)), '42501'),
   '8 a task for a player waiting for consent is refused');
-SELECT pg_temp.t578check(pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''seen'', ''A silent one'', current_date + 1)', '22023')
-    AND pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, NULL, ''No answer'', current_date + 1)', '22023'),
+SELECT pg_temp.t578check(pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''seen'', ''A silent one'', current_date + 1)', '42501')
+    AND pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, NULL, ''No answer'', current_date + 1)', '42501')
+    AND pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''maybe'', ''Not a kind'', current_date + 1)', '42501'),
   '8 a coach asks for Got it, Done or Ready for review, never seen');
-SELECT pg_temp.t578check(pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''done'', ''Too late'', (now() AT TIME ZONE ''Asia/Dubai'')::date - 1)', '22023'),
+SELECT pg_temp.t578check(pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''done'', ''Too late'', (now() AT TIME ZONE ''Asia/Dubai'')::date - 1)', '42501'),
   '8 a day already past on the academy''s clock is refused');
-SELECT pg_temp.t578check(pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''done'', ''No day'', NULL)', '22023'),
+SELECT pg_temp.t578check(pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''done'', ''No day'', NULL)', '42501'),
   '8 a manual task always has a day');
 INSERT INTO pg_temp.t578_kept SELECT 'today', public.create_task('U16', NULL, 'done', 'Due today', (now() AT TIME ZONE 'Asia/Dubai')::date);
 RESET ROLE;
@@ -255,9 +278,15 @@ SELECT pg_temp.t578check((SELECT due_at FROM public.trak_tasks WHERE id = pg_tem
   '8 today on the academy''s clock is allowed, open until the academy''s midnight');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.t578actor(10);
-SELECT pg_temp.t578check(pg_temp.t578refused(format('SELECT public.create_task(''U16'', NULL, ''done'', %L, current_date + 1)', repeat('x', 81)), '23514')
-    AND pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''done'', ''   '', current_date + 1)', '23514'),
+SELECT pg_temp.t578check(pg_temp.t578refused(format('SELECT public.create_task(''U16'', NULL, ''done'', %L, current_date + 1)', repeat('x', 81)), '42501')
+    AND pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''done'', ''   '', current_date + 1)', '42501')
+    AND pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''done'', NULL, current_date + 1)', '42501'),
   '8 a title is 1 to 80 characters');
+-- Only "Due today" above was sent; every refusal in this section wrote nothing.
+RESET ROLE;
+SELECT pg_temp.t578check((SELECT count(*) FROM public.trak_tasks) - (SELECT n FROM pg_temp.t578_before) = 1,
+  '8 TRAK-667 a refused send writes nothing');
+SET LOCAL ROLE authenticated;
 SELECT pg_temp.t578actor(22);
 SELECT pg_temp.t578check(pg_temp.t578refused('SELECT public.create_task(''U16'', NULL, ''done'', ''From a player'', current_date + 1)', '42501'),
   '8 a player can''t send a task');
@@ -300,6 +329,6 @@ DECLARE failed text;
 BEGIN
  SELECT string_agg(label || coalesce(' [' || detail || ']', ''), '; ') INTO failed FROM pg_temp.t578_results WHERE NOT ok;
  IF failed IS NOT NULL THEN RAISE EXCEPTION 'Task checks failed: %', failed; END IF;
- IF (SELECT count(*) FROM pg_temp.t578_results) < 44 THEN RAISE EXCEPTION 'Tasks: only % checks ran', (SELECT count(*) FROM pg_temp.t578_results); END IF;
+ IF (SELECT count(*) FROM pg_temp.t578_results) < 48 THEN RAISE EXCEPTION 'Tasks: only % checks ran', (SELECT count(*) FROM pg_temp.t578_results); END IF;
 END $$;
 ROLLBACK;
