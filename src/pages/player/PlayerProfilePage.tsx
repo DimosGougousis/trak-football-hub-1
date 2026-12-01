@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { rosterSquad, type RosterRow } from '@/lib/roster-squad'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -30,6 +31,9 @@ export default function PlayerProfilePage() {
   // TRAK-437: the position is the one the coach set, nothing if none; never the sign-up value in player_details.
   const position = useMySeason().data?.position
   const [assessments, setAssessments] = useState<any[]>([])
+  // TRAK-674: the squads the coach put the player in, for the age group shown (not the sign-up copy).
+  const [rosterRows, setRosterRows] = useState<RosterRow[] | null>(null)
+  const ageGroup = rosterSquad(rosterRows, details?.age_group)
   const assessment = assessments[0] ?? null
 
   useEffect(() => {
@@ -37,8 +41,9 @@ export default function PlayerProfilePage() {
     supabase.from('player_details').select('*').eq('user_id', user.id).maybeSingle().then(({ data }) => setDetails(data))
     // Coach assessments, newest first — via squad_players, since
     // coach_assessments.squad_player_id is a row ID, not a user ID.
-    supabase.from('squad_players').select('id').eq('linked_player_id', user.id)
+    supabase.from('squad_players').select('id, age_group, status').eq('linked_player_id', user.id)
       .then(async ({ data: squadRows }) => {
+        setRosterRows(squadRows ?? [])
         if (!squadRows?.length) return
         const ids = squadRows.map((r: any) => r.id)
         const { data } = await supabase.from('coach_assessments')
@@ -52,7 +57,7 @@ export default function PlayerProfilePage() {
 
   // TRAK-441 slice 6, behind family_look: the coach's look. The old blocks' functions are kept (see ProfileLook).
   const look = useFamilyLook()
-  if (look) return <ProfileLook position={position} ageGroup={details?.age_group} />
+  if (look) return <ProfileLook position={position} ageGroup={ageGroup} />
 
   const initials = profile?.full_name
     ? profile.full_name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)
@@ -91,7 +96,7 @@ export default function PlayerProfilePage() {
             )}
             {details?.current_club && (
               <span className="h-5 px-2.5 rounded-full bg-raised border border-line text-[8px] font-medium tracking-[0.06em] uppercase text-ink-3 inline-flex items-center"
-                style={{ fontFamily: 'var(--t-font-mono)' }}>{details.current_club} {details.age_group}</span>
+                style={{ fontFamily: 'var(--t-font-mono)' }}>{details.current_club} {ageGroup}</span>
             )}
             {details?.shirt_number && (
               <span className="h-5 px-2.5 rounded-full bg-raised border border-line text-[8px] font-medium tracking-[0.06em] uppercase text-ink-3 inline-flex items-center"
