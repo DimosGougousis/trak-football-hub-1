@@ -6,7 +6,7 @@ import type { MyTask } from '@/lib/tasks'
 
 /* TRAK-601 (coach–player P13): the squad's training plans as the player reads them: no coaching points, no coach's
    note, and nothing where the academy has tasks off. TRAK-672 (rename 4/6): through child_training_plan(p_event,
-   p_child), the contract's name; my_training_plans() stays only for older copies of the app. */
+   p_child), the contract's name. TRAK-673 dropped the old my_training_plans(). */
 export type PlanPractice = Database['public']['Functions']['child_training_plan']['Returns'][number]
 
 /** The trainings that have a plan: by event id, and by the register taken for them (a past training's session id).

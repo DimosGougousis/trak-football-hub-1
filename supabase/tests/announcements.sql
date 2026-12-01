@@ -91,8 +91,7 @@ SELECT public.record_parental_consent(pg_temp.t602id(22), 'parent', '{"coaching_
 SELECT pg_temp.t602actor(10);
 INSERT INTO pg_temp.t602_kept SELECT 'plain', public.publish_announcement(' U16 ', E'  Training moves to 18:00 on Friday.\n ', 'https://example.org/pitch-map');
 INSERT INTO pg_temp.t602_kept SELECT 'got-it', public.publish_announcement('U16', 'Bring your passport for the tournament.', NULL, current_date + 2);
--- TRAK-668: the old name, for older copies of the app, runs the same code.
-INSERT INTO pg_temp.t602_kept SELECT 'u14', public.post_announcement('U14', 'U14: no training on Monday.', '');
+INSERT INTO pg_temp.t602_kept SELECT 'u14', public.publish_announcement('U14', 'U14: no training on Monday.', '');
 RESET ROLE;
 -- Posted apart, so "newest first" has something to order.
 UPDATE public.announcements SET published_at = now() - interval '2 hours' WHERE id = pg_temp.t602kept('plain');
@@ -116,8 +115,8 @@ SELECT pg_temp.t602check((SELECT is_generated = 'ALWAYS' FROM information_schema
     AND table_name = 'announcements' AND column_name = 'ask_got_it')
     AND pg_temp.t602refused(format('UPDATE public.announcements SET ask_got_it = false WHERE id = %L', pg_temp.t602kept('got-it')), '428C9'),
   '1 TRAK-668 ask_got_it is worked out from got_it_by, never written');
-SELECT pg_temp.t602check((SELECT body = 'U14: no training on Monday.' FROM public.announcements WHERE id = pg_temp.t602kept('u14')),
-  '1 TRAK-668 the old name, post_announcement, still posts');
+SELECT pg_temp.t602check(to_regprocedure('public.post_announcement(text,text,text,date)') IS NULL,
+  '1 TRAK-673 the old name, post_announcement, is gone');
 SET LOCAL ROLE authenticated;
 
 -- ── 2. The squad reads it; nobody else does ────────────────────────────────
@@ -181,8 +180,6 @@ SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.publish_announcement
   '4 a Got it day already past on the academy''s clock is refused');
 SELECT pg_temp.t602check(pg_temp.t602refused(format('SELECT public.publish_announcement(''U16'', ''Map'', %L)', 'https://example.org/' || repeat('a', 2000)), '42501'),
   '4 TRAK-668 a link over 2,000 characters is refused');
-SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''   '')', '42501'),
-  '4 TRAK-668 the old name refuses the same way');
 RESET ROLE;
 SELECT pg_temp.t602check((SELECT count(*) FROM public.announcements) - (SELECT posts FROM pg_temp.t602_before) = 1
     AND (SELECT count(*) FROM public.trak_tasks) - (SELECT tasks FROM pg_temp.t602_before) = 1,
@@ -288,6 +285,6 @@ DECLARE failed text;
 BEGIN
  SELECT string_agg(label || coalesce(' [' || detail || ']', ''), '; ') INTO failed FROM pg_temp.t602_results WHERE NOT ok;
  IF failed IS NOT NULL THEN RAISE EXCEPTION 'Announcement checks failed: %', failed; END IF;
- IF (SELECT count(*) FROM pg_temp.t602_results) < 51 THEN RAISE EXCEPTION 'Announcements: only % checks ran', (SELECT count(*) FROM pg_temp.t602_results); END IF;
+ IF (SELECT count(*) FROM pg_temp.t602_results) < 50 THEN RAISE EXCEPTION 'Announcements: only % checks ran', (SELECT count(*) FROM pg_temp.t602_results); END IF;
 END $$;
 ROLLBACK;
