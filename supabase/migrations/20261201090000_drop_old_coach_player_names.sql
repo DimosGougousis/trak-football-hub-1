@@ -4,8 +4,9 @@
 --   post_announcement   -> publish_announcement (TRAK-668, 20261201070000)
 --   my_training_plans   -> child_training_plan  (TRAK-672, 20261201050000)
 --
--- Merged only after the API logs showed no call to either for 7 days in a row (from 1 Dec ~03:20 UTC, when the last
--- app copy that called them went out of date). The app on main has called neither since #863 and #864.
+-- The issue proposed 7 days with no calls first; Kostas decided on 1 Dec to drop them the same day. The API logs then
+-- showed no call to either since 1 Dec 03:16 UTC (post_announcement: none in the last 24 hours; my_training_plans:
+-- last called just before #863 went live), while the new names were in use. The app on main calls neither.
 --
 -- Rollback: a follow-up migration that recreates post_announcement (as the one-line wrapper of publish_announcement
 -- in 20261201070000) and my_training_plans() from 20261127120000_player_training_plans.sql, with their grants.
