@@ -14,16 +14,35 @@ export const ANSWER: Record<string, string> = { got_it: 'Got it', done: 'Done', 
 
 const key = (userId?: string) => ['my-tasks', userId] as const
 
+/* TRAK-669 (coach–player rename 2/6): the contract's three calls, by Makis's names. childId is the player; left out,
+   the database reads the signed-in player (parents don't read or answer tasks yet, Kostas 25 Nov). */
+const child = (childId?: string | null) => (childId ? { p_child: childId } : {})
+
+/** The player's open tasks, through my_tasks. */
+export async function fetchMyTasks(childId?: string | null): Promise<MyTask[]> {
+  const { data, error } = await supabase.rpc('my_tasks', child(childId))
+  if (error) throw error
+  return data ?? []
+}
+
+/** The player answers their own copy of a task with the answer it asks for, through respond_to_task. */
+export async function answerTask(taskId: string, childId?: string | null): Promise<void> {
+  const { error } = await supabase.rpc('respond_to_task', { p_task_id: taskId, ...child(childId) })
+  if (error) throw error
+}
+
+/** The player takes their answer back before the due time, through undo_task_response. */
+export async function undoTask(taskId: string, childId?: string | null): Promise<void> {
+  const { error } = await supabase.rpc('undo_task_response', { p_task_id: taskId, ...child(childId) })
+  if (error) throw error
+}
+
 export function useMyTasks() {
   const { user } = useAuth()
   return useQuery({
     queryKey: key(user?.id),
     enabled: !!user,
-    queryFn: async (): Promise<MyTask[]> => {
-      const { data, error } = await supabase.rpc('my_tasks')
-      if (error) throw error
-      return data ?? []
-    },
+    queryFn: () => fetchMyTasks(),
   })
 }
 
@@ -33,10 +52,7 @@ export function useAnswerTask() {
   const client = useQueryClient()
   const tasks = key(user?.id)
   return useMutation({
-    mutationFn: async ({ taskId, undo }: { taskId: string; undo: boolean }) => {
-      const { error } = await supabase.rpc(undo ? 'undo_task_response' : 'respond_to_task', { p_task_id: taskId })
-      if (error) throw error
-    },
+    mutationFn: ({ taskId, undo }: { taskId: string; undo: boolean }) => (undo ? undoTask(taskId) : answerTask(taskId)),
     onMutate: async ({ taskId, undo }) => {
       await client.cancelQueries({ queryKey: tasks })
       const before = client.getQueryData<MyTask[]>(tasks)

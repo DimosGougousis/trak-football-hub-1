@@ -1,12 +1,11 @@
-import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/arc/badge/badge'
-import { Button } from '@/components/arc/button/button'
 import { LoadError } from '@/components/trak/LoadError'
 import { DrillPitch } from '@/components/coach/training/library/DrillPitch'
 import { useTranslation } from '@/lib/i18n'
 import { FALLBACK_PLAYERS, START_LEVEL, libraryDrill } from '@/lib/training/library'
 import { ANSWER, useAnswerTask, useMyTasks } from '@/lib/tasks'
+import { ConfirmButton } from '@/components/trak/ConfirmButton'
 import { planTask, usePlayerPlan, workingOn, type PlanPractice } from '@/lib/player-plans'
 import type { PlayerEvent } from '@/lib/player-events'
 
@@ -54,12 +53,8 @@ function GotIt({ eventId }: { eventId: string }) {
   const send = (undo: boolean) => answer.mutate({ taskId: task.task_id, undo }, { onError: () => toast("That didn't save. Try again.") })
   return <span className="flex items-center gap-3">
     {task.outdated && <Badge tone="info" size="sm">{t('common:updated')}</Badge>}
-    {!task.answered || task.outdated
-      ? <Button size="sm" onClick={() => send(false)}>{ANSWER.got_it}</Button>
-      : <>
-        <span className="flex items-center gap-1.5 text-sm font-medium text-ink"><Check size={16} aria-hidden="true" />{ANSWER.got_it}</span>
-        <Button size="sm" variant="ghost" aria-label={`Undo ${ANSWER.got_it}`} onClick={() => send(true)}>Undo</Button>
-      </>}
+    {/* TRAK-669: the task's one answer is ConfirmButton, as on My tasks. */}
+    <ConfirmButton label={ANSWER.got_it} answered={task.answered} outdated={task.outdated} onAnswer={() => send(false)} onUndo={() => send(true)} />
   </span>
 }
 

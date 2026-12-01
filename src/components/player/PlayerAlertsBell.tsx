@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { useMyAnnouncements, type Announcement } from '@/lib/announcements'
 import { useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
+import { ConfirmButton } from '@/components/trak/ConfirmButton'
 import { AlertsBell, type BellAlert } from '@/components/trak/AlertsBell'
 import { LoadError } from '@/components/trak/LoadError'
 import { assessmentAlertTitle, eventAlert } from '@/lib/parent-data'
@@ -96,7 +96,8 @@ export function PlayerAlertsBell({ userId, events, news = [], assessment, assess
     alerts.push({
       id: `announcement-${item.id}`, title: 'From Coach', description: item.body, date: item.published_at, readOnClose: true,
       details: (task && !asks) || item.link ? <span className="flex flex-wrap items-center gap-3 text-sm">
-        {task && !asks && <span className="flex items-center gap-1.5 font-medium text-ink"><Check size={16} aria-hidden="true" />Got it</span>}
+        {/* TRAK-669: answered, the task's ConfirmButton shows its tick; the ask is this alert's own action below. */}
+        {task && !asks && <ConfirmButton label="Got it" answered onAnswer={() => announcements!.gotIt(task.task_id)} />}
         {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">Open link</a>}
       </span> : undefined,
       action: task && asks ? { label: 'Got it', onSelect: () => announcements!.gotIt(task.task_id) } : undefined,
