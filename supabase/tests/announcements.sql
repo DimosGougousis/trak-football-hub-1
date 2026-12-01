@@ -89,8 +89,9 @@ SELECT public.record_parental_consent(pg_temp.t602id(22), 'parent', '{"coaching_
 
 -- ── 1. The coach posts to their own squad ──────────────────────────────────
 SELECT pg_temp.t602actor(10);
-INSERT INTO pg_temp.t602_kept SELECT 'plain', public.post_announcement(' U16 ', E'  Training moves to 18:00 on Friday.\n ', 'https://example.org/pitch-map');
-INSERT INTO pg_temp.t602_kept SELECT 'got-it', public.post_announcement('U16', 'Bring your passport for the tournament.', NULL, current_date + 2);
+INSERT INTO pg_temp.t602_kept SELECT 'plain', public.publish_announcement(' U16 ', E'  Training moves to 18:00 on Friday.\n ', 'https://example.org/pitch-map');
+INSERT INTO pg_temp.t602_kept SELECT 'got-it', public.publish_announcement('U16', 'Bring your passport for the tournament.', NULL, current_date + 2);
+-- TRAK-668: the old name, for older copies of the app, runs the same code.
 INSERT INTO pg_temp.t602_kept SELECT 'u14', public.post_announcement('U14', 'U14: no training on Monday.', '');
 RESET ROLE;
 -- Posted apart, so "newest first" has something to order.
@@ -109,6 +110,14 @@ SELECT pg_temp.t602check((SELECT count(*) FROM public.trak_tasks WHERE source_ty
           AND title = 'Bring your passport for the tournament.' AND due_at = (current_date + 3)::timestamp AT TIME ZONE 'Asia/Dubai'
         FROM public.trak_tasks WHERE id = pg_temp.t602kept('got-it-task')),
   '1 Got it asked: one squad task, due at the end of the coach''s day on the academy''s clock; none without it');
+SELECT pg_temp.t602check((SELECT bool_and(ask_got_it = (got_it_by IS NOT NULL)) AND bool_or(ask_got_it) AND bool_or(NOT ask_got_it) FROM public.announcements),
+  '1 TRAK-668 ask_got_it is true exactly when the coach asked for Got it');
+SELECT pg_temp.t602check((SELECT is_generated = 'ALWAYS' FROM information_schema.columns WHERE table_schema = 'public'
+    AND table_name = 'announcements' AND column_name = 'ask_got_it')
+    AND pg_temp.t602refused(format('UPDATE public.announcements SET ask_got_it = false WHERE id = %L', pg_temp.t602kept('got-it')), '428C9'),
+  '1 TRAK-668 ask_got_it is worked out from got_it_by, never written');
+SELECT pg_temp.t602check((SELECT body = 'U14: no training on Monday.' FROM public.announcements WHERE id = pg_temp.t602kept('u14')),
+  '1 TRAK-668 the old name, post_announcement, still posts');
 SET LOCAL ROLE authenticated;
 
 -- ── 2. The squad reads it; nobody else does ────────────────────────────────
@@ -137,13 +146,13 @@ SELECT pg_temp.t602check(pg_temp.t602reads() = '', '2 the coach has no player co
 
 -- ── 3. Only the squad's coach posts ────────────────────────────────────────
 SELECT pg_temp.t602actor(11);
-SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''Not my squad'')', '42501'),
+SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.publish_announcement(''U16'', ''Not my squad'')', '42501'),
   '3 a coach without that squad can''t post to it');
 SELECT pg_temp.t602actor(20);
-SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''From a player'')', '42501'),
+SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.publish_announcement(''U16'', ''From a player'')', '42501'),
   '3 a player can''t post');
 SELECT pg_temp.t602actor(12);
-INSERT INTO pg_temp.t602_kept SELECT 'b-u16', public.post_announcement('U16', 'Academy B: kit check on Thursday.');
+INSERT INTO pg_temp.t602_kept SELECT 'b-u16', public.publish_announcement('U16', 'Academy B: kit check on Thursday.');
 SELECT pg_temp.t602actor(24);
 SELECT pg_temp.t602check(pg_temp.t602reads() = 'b-u16', '3 academy B''s coach posts to his own U16, and Max reads it', pg_temp.t602reads());
 SELECT pg_temp.t602actor(20);
@@ -151,21 +160,36 @@ SELECT pg_temp.t602check(pg_temp.t602reads() = 'got-it,plain', '3 Ola, in academ
 
 -- ── 4. What is refused ─────────────────────────────────────────────────────
 SELECT pg_temp.t602actor(10);
--- 500 characters, one of them two bytes: the limit counts characters.
-INSERT INTO pg_temp.t602_kept SELECT 'long', public.post_announcement('U16', repeat('a', 499) || 'é', NULL, current_date + 1);
-SELECT pg_temp.t602check(pg_temp.t602refused(format('SELECT public.post_announcement(''U16'', %L)', repeat('x', 501)), '23514'),
-  '4 501 characters are refused; 500 are allowed');
-SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''   '')', '23514')
-    AND pg_temp.t602refused('SELECT public.post_announcement(''U16'', E''\n\t '')', '23514'),
-  '4 an empty message is refused');
-SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''Map'', ''http://example.org/map'')', '23514')
-    AND pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''Map'', ''javascript:alert(1)'')', '23514')
-    AND pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''Map'', ''https://example.org/a map'')', '23514')
-    AND pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''Map'', ''https://'')', '23514'),
-  '4 a link must be https:// and an address');
-SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''Too late'', NULL, (now() AT TIME ZONE ''Asia/Dubai'')::date - 1)', '22023'),
-  '4 a Got it day already past on the academy''s clock is refused');
+-- TRAK-668: every refusal is 42501 (it was 23514 from the table, 22023 for a past day) and writes nothing.
 RESET ROLE;
+CREATE TEMP TABLE t602_before AS SELECT (SELECT count(*) FROM public.announcements) AS posts, (SELECT count(*) FROM public.trak_tasks) AS tasks;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t602actor(10);
+-- 500 characters, one of them two bytes: the limit counts characters.
+INSERT INTO pg_temp.t602_kept SELECT 'long', public.publish_announcement('U16', repeat('a', 499) || 'é', NULL, current_date + 1);
+SELECT pg_temp.t602check(pg_temp.t602refused(format('SELECT public.publish_announcement(''U16'', %L)', repeat('x', 501)), '42501'),
+  '4 501 characters are refused; 500 are allowed');
+SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.publish_announcement(''U16'', ''   '')', '42501')
+    AND pg_temp.t602refused('SELECT public.publish_announcement(''U16'', E''\n\t '')', '42501'),
+  '4 an empty message is refused');
+SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.publish_announcement(''U16'', ''Map'', ''http://example.org/map'')', '42501')
+    AND pg_temp.t602refused('SELECT public.publish_announcement(''U16'', ''Map'', ''javascript:alert(1)'')', '42501')
+    AND pg_temp.t602refused('SELECT public.publish_announcement(''U16'', ''Map'', ''https://example.org/a map'')', '42501')
+    AND pg_temp.t602refused('SELECT public.publish_announcement(''U16'', ''Map'', ''https://'')', '42501'),
+  '4 a link must be https:// and an address');
+SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.publish_announcement(''U16'', ''Too late'', NULL, (now() AT TIME ZONE ''Asia/Dubai'')::date - 1)', '42501'),
+  '4 a Got it day already past on the academy''s clock is refused');
+SELECT pg_temp.t602check(pg_temp.t602refused(format('SELECT public.publish_announcement(''U16'', ''Map'', %L)', 'https://example.org/' || repeat('a', 2000)), '42501'),
+  '4 TRAK-668 a link over 2,000 characters is refused');
+SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''   '')', '42501'),
+  '4 TRAK-668 the old name refuses the same way');
+RESET ROLE;
+SELECT pg_temp.t602check((SELECT count(*) FROM public.announcements) - (SELECT posts FROM pg_temp.t602_before) = 1
+    AND (SELECT count(*) FROM public.trak_tasks) - (SELECT tasks FROM pg_temp.t602_before) = 1,
+  '4 TRAK-668 every refusal wrote nothing (only the 500-character post and its Got it were stored)');
+SELECT pg_temp.t602check(pg_temp.t602refused(format('INSERT INTO public.announcements (organization_id, coach_user_id, squad, body) VALUES (%L, %L, %L, %L)',
+    pg_temp.t602id(100), pg_temp.t602id(10), 'U16', repeat('x', 501)), '23514'),
+  '4 TRAK-668 the table keeps its own checks');
 SELECT pg_temp.t602check((SELECT title = repeat('a', 79) || '…' FROM public.trak_tasks WHERE source_type = 'announcement' AND source_id = pg_temp.t602kept('long')),
   '4 a long message''s Got it has the task title''s 80 characters, cut with an ellipsis');
 SET LOCAL ROLE authenticated;
@@ -228,15 +252,15 @@ RESET ROLE;
 DELETE FROM public.academy_features WHERE organization_id = pg_temp.t602id(100) AND feature = 'tasks';
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.t602actor(10);
-SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''Got it?'', NULL, current_date + 1)', '42501'),
+SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.publish_announcement(''U16'', ''Got it?'', NULL, current_date + 1)', '42501'),
   '8 with tasks off, Got it can''t be asked');
-INSERT INTO pg_temp.t602_kept SELECT 'tasks-off', public.post_announcement('U16', 'Posted with tasks off.');
+INSERT INTO pg_temp.t602_kept SELECT 'tasks-off', public.publish_announcement('U16', 'Posted with tasks off.');
 SELECT pg_temp.t602check(pg_temp.t602kept('tasks-off') IS NOT NULL, '8 without Got it it still posts');
 RESET ROLE;
 DELETE FROM public.academy_features WHERE organization_id = pg_temp.t602id(100) AND feature = 'announcements';
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.t602actor(10);
-SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''Switched off'')', '42501')
+SELECT pg_temp.t602check(pg_temp.t602refused('SELECT public.publish_announcement(''U16'', ''Switched off'')', '42501')
     AND pg_temp.t602refused(pg_temp.t602withdraw('plain'), '42501')
     AND (SELECT count(*) FROM public.coach_announcements()) = 0,
   '8 with announcements off the coach can''t post, withdraw or list');
@@ -255,7 +279,7 @@ RESET ROLE;
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 SELECT pg_temp.t602check(pg_temp.t602refused('SELECT * FROM public.my_announcements()', '42501')
-    AND pg_temp.t602refused('SELECT public.post_announcement(''U16'', ''From a visitor'')', '42501'),
+    AND pg_temp.t602refused('SELECT public.publish_announcement(''U16'', ''From a visitor'')', '42501'),
   '9 a visitor who isn''t signed in can''t call the functions');
 RESET ROLE;
 
@@ -264,6 +288,6 @@ DECLARE failed text;
 BEGIN
  SELECT string_agg(label || coalesce(' [' || detail || ']', ''), '; ') INTO failed FROM pg_temp.t602_results WHERE NOT ok;
  IF failed IS NOT NULL THEN RAISE EXCEPTION 'Announcement checks failed: %', failed; END IF;
- IF (SELECT count(*) FROM pg_temp.t602_results) < 44 THEN RAISE EXCEPTION 'Announcements: only % checks ran', (SELECT count(*) FROM pg_temp.t602_results); END IF;
+ IF (SELECT count(*) FROM pg_temp.t602_results) < 51 THEN RAISE EXCEPTION 'Announcements: only % checks ran', (SELECT count(*) FROM pg_temp.t602_results); END IF;
 END $$;
 ROLLBACK;

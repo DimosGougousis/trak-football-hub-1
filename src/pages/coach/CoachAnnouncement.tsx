@@ -24,7 +24,7 @@ import { currentLanguage, useTranslation } from '@/lib/i18n'
    from "+" (behind the academy's announcements switch, App.tsx). A link is optional and https:// only; Got it is asked
    by a day, as Send a task does (Tarek, 27 Nov), and only where the tasks switch is on too. Each one posted stays listed
    here; Withdraw hides it from players and keeps it for the coach. The database checks all of it again
-   (post_announcement); players read it in their bell from P17. Nothing counts who read or answered. */
+   (publish_announcement, TRAK-668; was post_announcement); players read it in their bell from P17. Nothing counts who read or answered. */
 
 type Posted = Database['public']['Functions']['coach_announcements']['Returns'][number]
 
@@ -33,7 +33,7 @@ const field = 'w-full rounded-xl border border-line bg-ground px-3 py-2.5 text-[
 const locale = () => (currentLanguage() === 'en' ? 'en-GB' : currentLanguage())
 const shortDay = (date: Date) => date.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })
 
-export default function CoachAnnouncements() {
+export default function CoachAnnouncement() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
@@ -94,7 +94,7 @@ function PostForm({ squads, picked, known, onPosted }: { squads: string[]; picke
     if (link.trim() && !/^https:\/\/\S+$/.test(link.trim())) { setError(t('coachTasks:linkHttps')); return }
     if (gotIt && !day) { setError(t('coachTasks:needAnswerBy')); return }
     setPosting(true)
-    const { error: failed } = await supabase.rpc('post_announcement', {
+    const { error: failed } = await supabase.rpc('publish_announcement', {
       p_squad: squad, p_body: body.trim(), p_link: link.trim() || undefined, p_got_it_by: gotIt ? day : undefined,
     })
     setPosting(false)
