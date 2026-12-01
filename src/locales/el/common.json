@@ -143,5 +143,6 @@
   "theTrainingPlan": "το πλάνο προπόνησης",
   "theAnnouncements": "τις ανακοινώσεις",
   "openLink": "Άνοιγμα συνδέσμου",
-  "taskYouSaid": "Απαντήσατε «{{answer}}»"
+  "taskYouSaid": "Απαντήσατε «{{answer}}»",
+  "openPlan": "Άνοιγμα πλάνου"
 }

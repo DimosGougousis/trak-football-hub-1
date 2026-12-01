@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useMyAnnouncements, type Announcement } from '@/lib/announcements'
-import { answerWord, fromCoach, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
+import { answerWord, dueLabel, fromCoach, tasksToShow, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
 import { AlertsBell, type BellAlert } from '@/components/trak/AlertsBell'
 import { LoadError } from '@/components/trak/LoadError'
 import { assessmentAlertTitle, eventAlert } from '@/lib/parent-data'
@@ -105,6 +105,22 @@ export function PlayerAlertsBell({ userId, events, news = [], assessment, assess
       </span> : undefined,
       // TRAK-676: named after its task, as on My tasks, so a screen reader says what the Got it answers.
       action: task && asks ? { label: answerWord('got_it'), name: `${answerWord('got_it')}: ${task.title}`, onSelect: () => announcements!.gotIt(task.task_id) } : undefined,
+    })
+  }
+  // TRAK-685 (fix 5 of the coach → player review): a task the coach sent from "+", and a training plan's Got it, ring the
+  // bell too, where a player looks for what's new. One answer in both places, as announcements. A task answers here;
+  // a plan opens to be read first. Read once the bell has been opened and closed; that never answers.
+  for (const task of tasksToShow(announcements?.tasks ?? [], Date.now())) {
+    if (task.source_type !== 'manual' && task.source_type !== 'training_plan') continue
+    const asks = !task.answered || task.outdated
+    const answer = answerWord(task.answer_kind)
+    const plan = task.source_type === 'training_plan' && task.source_id
+    alerts.push({
+      id: `task-${task.task_id}`, title: fromCoach(task.coach_name), readOnClose: true, date: task.sent_at,
+      description: [task.title, task.due_at && dueLabel(task.due_at, task.time_zone)].filter(Boolean).join(' · '),
+      details: !plan && !asks ? <span className="text-xs text-ink-3">{t('common:taskYouSaid', { answer })}</span> : undefined,
+      action: plan ? { label: t('common:openPlan'), onSelect: () => navigate(`/player/event/${task.source_id}`, { state: { from: pathname } }) }
+        : asks ? { label: answer, name: `${answer}: ${task.title}`, onSelect: () => announcements!.gotIt(task.task_id) } : undefined,
     })
   }
   alerts.sort((a, b) => (Date.parse(b.date ?? '') || 0) - (Date.parse(a.date ?? '') || 0))
