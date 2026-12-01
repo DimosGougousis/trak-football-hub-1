@@ -6,7 +6,7 @@ import { useParentChildren } from '@/contexts/ParentChildrenContext'
 import { useParentDevelopment, useParentEvents } from '@/hooks/useParentData'
 import { firstName, parentAlerts } from '@/lib/parent-data'
 import { newsAlert, useFamilyNews } from '@/lib/games/news'
-import { noteEventSnapshots, noteFirstSeen, readFirstSeen } from '@/lib/player-events'
+import { changesSinceSeen, noteEventSnapshots, noteFirstSeen, readFirstSeen } from '@/lib/player-events'
 import { trackEvent } from '@/lib/telemetry'
 import { useFamilyLook } from '@/components/trak/FamilyFrame'
 import { reportAlert, useFamilyReports } from '@/lib/player-report'
@@ -46,7 +46,8 @@ export function ParentAlertsBell() {
   // Read before this render's events are recorded as first seen.
   const latest = reports.data?.[0]
   const alerts = failed || loading ? [] : [...parentAlerts([], development.data,
-    { awards: false, assessments: !look, events: events.data ?? [], eventsFirstSeen: readFirstSeen(firstSeenKey) }),
+    { awards: false, assessments: !look, events: events.data ?? [], eventsFirstSeen: readFirstSeen(firstSeenKey),
+      eventChanges: event => changesSinceSeen(parentId, event) }),
   ...news.all.map(item => ({ ...newsAlert(item, 'parent', firstName(selectedChild)), kind: 'news' as const })),
   ...(latest ? [{ ...reportAlert(latest, parentId, selectedChild.id, 'parent'), kind: 'report' as const }] : [])]
     .sort((a, b) => (Date.parse(b.date ?? '') || 0) - (Date.parse(a.date ?? '') || 0))

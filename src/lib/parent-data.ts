@@ -166,7 +166,7 @@ export interface ParentAlert {
  * (eventsFirstSeen: per device, the sequence when first listed), so a family
  * that never saw the old version gets "New", and the title never flips back.
  */
-export function eventAlert(event: PlayerEvent, firstSeen: Record<string, number>): ParentAlert {
+export function eventAlert(event: PlayerEvent, firstSeen: Record<string, number>, changes: string[] = []): ParentAlert {
   const when = `${eventDay(event)}, ${event.time ?? 'time to be confirmed'}`
   const heading = eventHeading(event)
   const base = { id: `event-${event.id}`, kind: 'event' as const, targetId: event.id, date: event.updatedAt }
@@ -177,7 +177,10 @@ export function eventAlert(event: PlayerEvent, firstSeen: Record<string, number>
   return {
     ...base,
     title: `${changed ? 'Changed' : 'New'}: ${heading}`,
-    description: [changed ? `Now ${when}` : when, venueName(event.venue)].filter(Boolean).join(' · '),
+    // Fix 6 (Kostas, 1 Dec): a changed event says what moved, as its page does ("Time: 18:00 → 19:00"), from this
+    // device's copy (changesSinceSeen). With no copy to compare, or when something else changed, "Now …" as before.
+    description: changed && changes.length ? changes.join(' · ')
+      : [changed ? `Now ${when}` : when, venueName(event.venue)].filter(Boolean).join(' · '),
   }
 }
 
@@ -194,8 +197,10 @@ export function assessmentAlertTitle(coachName: string | null | undefined): stri
 /** Newest first. Awards are left out on Home's bell while awards are parked (TRAK-31); assessments in the new look,
  *  where the bell says the latest report instead (TRAK-530). */
 export function parentAlerts(matches: ParentMatch[], development: ParentDevelopment | undefined,
-  { awards = true, assessments = true, events = [], eventsFirstSeen = {} }:
-  { awards?: boolean, assessments?: boolean, events?: PlayerEvent[], eventsFirstSeen?: Record<string, number> } = {}): ParentAlert[] {
+  { awards = true, assessments = true, events = [], eventsFirstSeen = {}, eventChanges }:
+  { awards?: boolean, assessments?: boolean, events?: PlayerEvent[], eventsFirstSeen?: Record<string, number>,
+    /** Fix 6: what moved since this device's copy (changesSinceSeen), for a changed event's line. */
+    eventChanges?: (event: PlayerEvent) => string[] } = {}): ParentAlert[] {
   const coach = (id: string | null) => (id && development?.coachNames[id]) || 'Coach'
   return [
     // Activity is ordered by when it was recorded, including backfilled games.
@@ -215,6 +220,6 @@ export function parentAlerts(matches: ParentMatch[], development: ParentDevelopm
       id: `award-${award.id}`, kind: 'award', targetId: award.id, title: formatParentAward(award.award_type), date: award.created_at,
       description: [award.awarded_for, `by ${coach(award.coach_user_id)}`].filter(Boolean).join(' · '),
     })),
-    ...events.map(event => eventAlert(event, eventsFirstSeen)),
+    ...events.map(event => eventAlert(event, eventsFirstSeen, eventChanges?.(event))),
   ].sort((a, b) => (Date.parse(b.date ?? '') || 0) - (Date.parse(a.date ?? '') || 0))
 }

@@ -95,10 +95,10 @@ describe("TRAK-441 slice 4: the player's Matches in the coach's look", () => {
     const lakeside = await within(played).findByRole('link', { name: /vs Lakeside FC U16/ })
     expect(lakeside).toHaveAttribute('href', '/player/event/ev-lakeside')
     expect(lakeside).toHaveTextContent('Fri 6 Nov · League')
-    expect(within(lakeside).getByText('Review in')).toBeInTheDocument()
+    expect(within(lakeside).getByText('Evaluation in')).toBeInTheDocument()
     expect(within(lakeside).getByText('Won 2–1')).toBeInTheDocument()
     const marina = within(played).getByRole('link', { name: /vs Marina United U16/ })
-    expect(within(marina).queryByText('Review in')).toBeNull()
+    expect(within(marina).queryByText('Evaluation in')).toBeNull()
     expect(within(marina).getByText('Drew 1–1')).toBeInTheDocument()
     // No review: the old match page.
     expect(within(played).getByRole('link', { name: /vs Hillcrest Juniors U16/ })).toHaveAttribute('href', '/player/match/m-hillcrest')

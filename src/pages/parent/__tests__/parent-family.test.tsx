@@ -293,10 +293,10 @@ describe('parent alerts bell', () => {
     for (const label of ['Work Rate', 'Tactical', 'Attitude', 'Technical', 'Physical', 'Coachability']) {
       expect(within(bands).getByText(label)).toBeInTheDocument()
     }
-    // TRAK-436: a row opens its details; "Read review" goes to the match's page, at the review.
+    // TRAK-436: a row opens its details; "Read evaluation" (fix 8) goes to the match's page, at the evaluation.
     await userEvent.click(await within(sheet).findByRole('button', { name: /How Alex’s match went/ }))
     expect(within(sheet).getByText('Match vs Rivals FC (home) · won 2–1')).toBeInTheDocument()
-    await userEvent.click(await within(sheet).findByRole('button', { name: 'Read review' }))
+    await userEvent.click(await within(sheet).findByRole('button', { name: 'Read evaluation' }))
     expect(await screen.findByText('Event page game-Alex')).toBeInTheDocument()
   })
 
@@ -357,7 +357,8 @@ describe('J8.11 events in the parent alerts bell', () => {
     expect(await screen.findByRole('button', { name: 'Alerts, 1 unread' })).toBeInTheDocument()
     const sheet = await openAlerts()
     expect(within(sheet).getByText('Changed: Training')).toBeInTheDocument()
-    expect(within(sheet).getByText('Now Mon 16 Nov, 18:30 · Main pitch')).toBeInTheDocument()
+    // Fix 6 (TRAK-681): the line says what moved, as the event's page does.
+    expect(within(sheet).getByText('Time: 18:00 → 18:30')).toBeInTheDocument()
     await userEvent.click(within(sheet).getByRole('button', { name: 'Mark all read' }))
     await userEvent.keyboard('{Escape}')
     expect(await screen.findByRole('button', { name: 'Alerts' })).toBeInTheDocument()

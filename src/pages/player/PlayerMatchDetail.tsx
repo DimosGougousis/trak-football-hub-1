@@ -125,7 +125,7 @@ export default function PlayerMatchDetail({ role = 'player', limitedFor, playerU
 
         {reviewEvent && <Link to={`/${role}/event/${reviewEvent}`}
           className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-primary">
-          See the coach’s review</Link>}
+          See the coach’s evaluation</Link>}
 
         {/* Match info */}
         <div className="rounded-2xl p-4 space-y-3"
