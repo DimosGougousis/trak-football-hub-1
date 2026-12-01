@@ -46,7 +46,9 @@ for (const role of ['player', 'coach', 'club'] as const) {
       if (request.method() === 'GET' && ['/rest/v1/organizations', '/rest/v1/coach_details', '/rest/v1/matches', '/rest/v1/player_details',
         '/rest/v1/recognition_awards', '/rest/v1/coach_calendar_events',
         // TRAK-136: Settings reads the reminder switch; no row means on.
-        '/rest/v1/notification_settings'].includes(url.pathname)) return json([])
+        '/rest/v1/notification_settings',
+        // TRAK-654: the players' avatars (TRAK-617), read where their faces show; none set.
+        '/rest/v1/squad_player_profiles'].includes(url.pathname)) return json([])
       unexpected.push(request.method() + ' ' + url.pathname)
       return json({ message: 'Unmocked request blocked' }, 500)
     })

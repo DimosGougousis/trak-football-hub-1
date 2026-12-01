@@ -208,8 +208,9 @@ for (const [width, height, beside] of [[1280, 800, true], [390, 844, false]] as 
     await donut.scrollIntoViewIfNeeded()
     // The slice grows in once the donut is on screen: wait until it's drawn, then read its colour.
     await expect(donut.locator('path').first()).toHaveAttribute('d', /.{40,}/)
-    await expect(donut.locator('path').first()).toHaveCSS('fill', 'rgb(11, 102, 35)')
-    await expect(row.locator('span[aria-hidden="true"]').first()).toHaveCSS('background-color', 'rgb(11, 102, 35)')
+    // TRAK-654: the design standard's success green since 24 Nov (TRAK-768's palette).
+    await expect(donut.locator('path').first()).toHaveCSS('fill', 'rgb(4, 120, 87)')
+    await expect(row.locator('span[aria-hidden="true"]').first()).toHaveCSS('background-color', 'rgb(4, 120, 87)')
     // The word in the middle shows whole and clear of the ring (Kostas, 23 Nov: "Times worked" touched it, so it's
     // "Worked" with the number under it): the text is at most two thirds of the ring's inner width.
     const fit = await donut.evaluate(el => {
