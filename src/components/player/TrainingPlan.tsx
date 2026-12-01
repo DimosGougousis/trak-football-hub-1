@@ -1,12 +1,11 @@
 import { toast } from 'sonner'
 import { Badge } from '@/components/arc/badge/badge'
 import { LoadError } from '@/components/trak/LoadError'
-import { DrillPitch } from '@/components/coach/training/library/DrillPitch'
 import { useTranslation } from '@/lib/i18n'
-import { FALLBACK_PLAYERS, START_LEVEL, libraryDrill } from '@/lib/training/library'
 import { ANSWER, useAnswerTask, useMyTasks } from '@/lib/tasks'
 import { ConfirmButton } from '@/components/trak/ConfirmButton'
-import { planTask, usePlayerPlan, workingOn, type PlanPractice } from '@/lib/player-plans'
+import { planTask, usePlayerPlan, workingOn } from '@/lib/player-plans'
+import { DrillCard } from '@/components/trak/DrillCard'
 import type { PlayerEvent } from '@/lib/player-events'
 
 /* TRAK-601 (coach–player P13, Makis's list of 23 Nov; Imad, 27 Nov: drills and set-up): a training's plan as its squad's
@@ -30,7 +29,8 @@ export function TrainingPlan({ event }: { event: PlayerEvent }) {
       <h3 className="text-sm text-ink-3">{t('common:workingOn')}</h3>
       <p className="text-[15px] font-medium text-ink">{workingOn(plan.data)}</p>
     </div>
-    <ol className="grid gap-4">{plan.data.map(practice => <Practice key={practice.position} practice={practice} />)}</ol>
+    {/* TRAK-672: each drill is DrillCard (src/components/trak/, Makis's contract). */}
+    <ol className="grid gap-4">{plan.data.map(practice => <DrillCard key={practice.position} practice={practice} />)}</ol>
   </section>
 }
 
@@ -56,18 +56,4 @@ function GotIt({ eventId }: { eventId: string }) {
     {/* TRAK-669: the task's one answer is ConfirmButton, as on My tasks. */}
     <ConfirmButton label={ANSWER.got_it} answered={task.answered} outdated={task.outdated} onAnswer={() => send(false)} onUndo={() => send(true)} />
   </span>
-}
-
-function Practice({ practice: p }: { practice: PlanPractice }) {
-  const { t } = useTranslation()
-  const drill = libraryDrill(p.trak_drill)
-  const details = [p.area, p.numbers, p.direction, p.targets, p.conditions].filter(Boolean).join(' · ')
-  return <li className="grid gap-2 border-t border-line pt-4">
-    <p className="text-sm text-ink-3">{[p.part, t('coachHome:minutes', { count: p.minutes })].filter(Boolean).join(' · ')}</p>
-    <h3 className="text-base font-medium text-ink">{p.name}</h3>
-    {/* ponytail: drawn for a squad of 15, as a drill whose squad size isn't known; the coach's own squad size if it differs much. */}
-    {drill && <div className="max-w-sm overflow-hidden rounded-xl"><DrillPitch drill={drill} players={FALLBACK_PLAYERS} level={p.trak_level ?? START_LEVEL} variant="card" /></div>}
-    {p.how && <ul className="grid list-disc gap-1 pl-5 text-[15px] text-ink-2">{p.how.split('\n').filter(line => line.trim()).map((line, i) => <li key={i}>{line}</li>)}</ul>}
-    {details && <p className="text-sm text-ink-3">{details}</p>}
-  </li>
 }

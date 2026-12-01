@@ -2475,6 +2475,26 @@ export type Database = {
         Args: { p_child: string }
         Returns: { attended: number; total: number }[]
       }
+      child_training_plan: {
+        Args: { p_child?: string; p_event?: string }
+        Returns: {
+          area: string
+          conditions: string
+          direction: string
+          event_date: string
+          event_id: string
+          how: string
+          minutes: number
+          name: string
+          numbers: string
+          part: string
+          position: number
+          session_id: string | null
+          targets: string
+          trak_drill: string | null
+          trak_level: number | null
+        }[]
+      }
       coach_match_score_clash: {
         Args: {
           p_assists?: number

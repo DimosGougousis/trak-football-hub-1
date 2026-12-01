@@ -8,7 +8,7 @@ const playerId = '97601000-0000-4000-8000-000000000002'
 const today = new Date().toLocaleDateString('en-CA')
 const TRAINING = { id: '97601000-0000-4000-8000-000000000900', event_type: 'training', title: 'Finishing', event_date: today,
   start_time: '23:30:00', status: 'scheduled', venue: 'Synthetic Park', kit: 'Training kit' }
-// What my_training_plans sends, plus a coaching point it never sends: it must not show.
+// What child_training_plan sends, plus a coaching point it never sends: it must not show.
 const PLAN = [
   { position: 1, part: 'Warm-up', name: 'Tag games', minutes: 10, how: 'Two taggers chase the rest.\nSwap taggers every minute.',
     area: '', numbers: '', trak_drill: 'lib-tag-games', trak_level: 3, tell: 'SECRET coaching point' },
@@ -44,9 +44,11 @@ async function backend(context: BrowserContext, unexpected: string[], answers: s
     if (path === '/rest/v1/rpc/my_consent_status') return json({ required: false, invited_parent: null })
     if (path === '/rest/v1/rpc/family_feature_on') return json(true)
     if (path === '/rest/v1/rpc/child_events') return rows([TRAINING])
-    if (path === '/rest/v1/rpc/my_training_plans') {
+    // TRAK-672: child_training_plan, one training's plan for p_event, every plan without it.
+    if (path === '/rest/v1/rpc/child_training_plan') {
       const eq = (key: string) => url.searchParams.get(key)?.replace(/^eq\./, '')
-      return json(PLAN.filter(p => (!eq('event_id') || p.event_id === eq('event_id')) && (!eq('position') || String(p.position) === eq('position'))))
+      const event = (req.postDataJSON() as { p_event?: string } | null)?.p_event
+      return json(PLAN.filter(p => (!event || p.event_id === event) && (!eq('position') || String(p.position) === eq('position'))))
     }
     if (path === '/rest/v1/rpc/my_tasks') return json([{ task_id: 'plan', title: 'Training plan: Finishing', source_type: 'training_plan',
       source_id: TRAINING.id, answer_kind: 'got_it', due_at: null, time_zone: 'Asia/Dubai', answered, outdated: false }])
