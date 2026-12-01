@@ -20,7 +20,7 @@ export function MySeasonCard() {
         boxShadow: plan.is_new ? '0 0 0 2px rgb(var(--t-brand) / 0.14)' : undefined }}>
       <div className="flex items-center justify-between gap-2.5">
         <h2 className="text-[18px] font-medium text-ink" style={font}>My season</h2>
-        {plan.is_new && <span className="rounded-full px-[9px] py-[3px] text-[12px] font-semibold uppercase tracking-[0.04em]"
+        {plan.is_new && <span className="rounded-full px-[9px] py-[3px] text-[12px] font-semibold"
           style={{ color: 'rgb(var(--t-brand))', background: 'rgb(var(--t-brand) / 0.12)' }}>New</span>}
       </div>
       <div className="grid gap-2.5">

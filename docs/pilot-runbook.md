@@ -280,13 +280,16 @@ before interpreting an empty result.
 | Measure | What it counts |
 |---|---|
 | Assessments | Distinct owned assessments saved through the UI that week, with a valid `assessment_submitted` event. An edit counts as that week's work; repeated saves of the same assessment do not multiply the count. |
-| Player opens | Distinct child/assessment pairs whose home displayed a published message (`feedback_opened`). |
-| Parent opens | Distinct parent/assessment pairs whose home displayed the child's latest bands (`assessment_viewed`). Parents do not see the coach's message. |
+| Player opens | Distinct child/assessment pairs whose home displayed a published message (`feedback_opened`), plus distinct child/report pairs whose sent report's page was opened (TRAK-533). |
+| Parent opens | Distinct parent/assessment pairs whose home displayed the child's latest bands (`assessment_viewed`), plus distinct parent/report pairs whose child's sent report was opened (TRAK-533). Parents do not see the coach's message. |
 
 **Known limit (TRAK-71):** displaying a message on home is not evidence the child
 chose to open or read it. The founders want a better measure; that definition and
 numeric success targets remain open. General app-opening retention is separate.
 Synthetic accounts must be excluded from real-pilot reporting.
+
+In `pilot_j7_opens` a report open has `evaluation_id` (the report day) and no
+`assessment_id`; an assessment open is the other way round.
 
 Use `pilot_j7_assessments` and `pilot_j7_opens` for drill-downs through the same
 restricted workflow. `squad_duplicate_candidates` reports potential duplicate
