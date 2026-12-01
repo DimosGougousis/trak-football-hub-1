@@ -11,7 +11,7 @@ export function TaskCard({ task, offline, onAnswer }: { task: MyTask; offline: b
   return (
     <article className="grid gap-4 rounded-2xl border border-line bg-surface p-5 laptop:p-6">
       <div className="grid gap-2">
-        {task.outdated && <span className="w-fit rounded-full px-[9px] py-[3px] text-[12px] font-semibold uppercase tracking-[0.04em]"
+        {task.outdated && <span className="w-fit rounded-full px-[9px] py-[3px] text-[12px] font-semibold"
           style={{ color: 'rgb(var(--t-brand))', background: 'rgb(var(--t-brand) / 0.12)' }}>Updated</span>}
         {/* TRAK-601: a training plan's Got it opens the plan to read first. */}
         <h3 className="text-base font-medium text-ink">{task.source_type === 'training_plan' && task.source_id
