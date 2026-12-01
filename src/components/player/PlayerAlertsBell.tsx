@@ -98,8 +98,8 @@ export function PlayerAlertsBell({ userId, events, news = [], assessment, assess
       id: `announcement-${item.id}`, title: t('common:taskFromCoach'), description: item.body, date: item.published_at, readOnClose: true,
       details: (task && !asks) || item.link ? <span className="flex flex-wrap items-center gap-3 text-sm">
         {/* TRAK-678 (Kostas, 1 Dec): answered, it says so in words with no tick, so it doesn't read as the Mark read
-            under it; the ask is this alert's own action below. */}
-        {task && !asks && <span className="text-ink-3">{t('common:taskYouSaid', { answer: answerWord('got_it') })}</span>}
+            under it; the ask is this alert's own action below. Kostas, 1 Dec: smaller, the bell's own detail size. */}
+        {task && !asks && <span className="text-xs text-ink-3">{t('common:taskYouSaid', { answer: answerWord('got_it') })}</span>}
         {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">{t('common:openLink')}</a>}
       </span> : undefined,
       // TRAK-676: named after its task, as on My tasks, so a screen reader says what the Got it answers.
