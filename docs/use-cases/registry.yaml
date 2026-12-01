@@ -372,13 +372,16 @@ use_cases:
 
   # RECONCILED 2026-10-08 with TRAK-10's 25–30 Sep decisions and J7.
   # v1 counted player-entered match logs; J7 measures the coach-led loop.
+  # SPEC v3 2026-11-30 (TRAK-533, Reports 10/10): a sent report's page, opened
+  # by its player or a linked parent, counts as an open (the fifth line);
+  # supabase/tests/pilot_j7.sql section F proves it with decoys.
   - id: UC-T01
     actor: system
     title: Answer the weekly coach-assessment and family-open counts in one minute
     requirement: J7
     status: pending
     tier: [2]
-    spec_version: 2
+    spec_version: 3
     given: A configured pilot cohort with real UI events and synthetic rehearsal accounts
     when: An authorized operator runs the weekly pilot measurement query
     then:
@@ -386,6 +389,7 @@ use_cases:
       - Only the configured academy's events count and synthetic accounts are excluded from pilot reporting
       - Player opens count distinct player and assessment pairs per week when the published message is shown
       - Parent opens count distinct parent and assessment pairs per week when the assessment bands are shown
+      - A sent report's page opened by its player or a linked parent counts once per person, report and week, and is not also counted as an assessment open
       - Counts match the qualifying underlying events, not raw repeated page views
       - Showing a message is not represented as proof the child deliberately opened or read it
     source: MVP Requirements
