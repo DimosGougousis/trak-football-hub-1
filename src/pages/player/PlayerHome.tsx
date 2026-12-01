@@ -19,7 +19,7 @@ import { PlayerParentInviteCard } from '@/components/player/PlayerParentInviteCa
 import { OwnConsentCard } from '@/components/player/OwnConsentCard'
 import { MySeasonCard } from '@/components/player/MySeasonCard'
 import { MyTasks } from '@/components/player/MyTasks'
-import { SeenOnOpen, unseenEventChanges, useMyTasks } from '@/lib/tasks'
+import { SeenOnOpen, changedEventZones, useMyTasks } from '@/lib/tasks'
 import { usePlansReady } from '@/lib/player-plans'
 import { PlanInSheet } from '@/components/player/TrainingPlan'
 import { LatestReport } from '@/components/player/LatestEvaluation'
@@ -34,7 +34,7 @@ export default function PlayerHome() {
   const { user, profile } = useAuth()
   const look = useFamilyLook()
   // TRAK-580: events the coach changed since the player opened them, from the same read as My tasks.
-  const changedEvents = unseenEventChanges(useMyTasks().data)
+  const changedEvents = changedEventZones(useMyTasks().data)
   // TRAK-601: the trainings with a plan, "Plan ready" in the week.
   const plansReady = usePlansReady().data?.events
   const navigate = useNavigate()

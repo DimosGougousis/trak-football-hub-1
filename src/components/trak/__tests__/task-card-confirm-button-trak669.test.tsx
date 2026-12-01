@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse, type JsonBodyType } from 'msw'
 import { server } from '../../../../tests/msw/server'
 import { SUPABASE_URL } from '../../../../tests/msw/supabase'
 import { ConfirmButton, TaskCard } from '@/components/trak'
@@ -83,7 +83,7 @@ describe('TRAK-669: TaskCard', () => {
 
 describe('TRAK-669: fetchMyTasks, answerTask, undoTask', () => {
   const calls: { fn: string; body: unknown }[] = []
-  const record = (fn: string, reply: unknown = null) => http.post(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, async ({ request }) => {
+  const record = (fn: string, reply: JsonBodyType = null) => http.post(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, async ({ request }) => {
     calls.push({ fn, body: await request.json().catch(() => null) })
     return HttpResponse.json(reply)
   })

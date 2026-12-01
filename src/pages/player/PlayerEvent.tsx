@@ -13,10 +13,9 @@ import { SharedGameReview } from '@/components/player/SharedGameReview'
 import { useEventBack } from '@/lib/event-back'
 import { useFamilyLook } from '@/components/trak/FamilyFrame'
 import { FamilyMatch } from '@/components/player/FamilyMatch'
-import { useSeenOnOpen } from '@/lib/tasks'
+import { eventTimeZone, useMyTasks, useSeenOnOpen } from '@/lib/tasks'
+import { UpdatedBadge } from '@/components/trak/UpdatedBadge'
 import { TrainingPlan } from '@/components/player/TrainingPlan'
-import { dateLocale, useTranslation } from '@/lib/i18n'
-import { format, parseISO } from 'date-fns'
 
 /** TRAK-645: the bottom menu marks the event's own tab; an "Other" event has none, so Home. */
 const TAB: Record<EventKind, string> = {
@@ -71,13 +70,13 @@ export default function PlayerEvent() {
   // TRAK-649: opened with no screen before it, Back goes to the event's own tab, the one the bottom menu marks.
   const tab = current?.event ? TAB[current.event.kind] : '/player/matches'
   const backTo = useEventBack(tab)
-  // TRAK-580: opening it records that they saw the coach's latest change. This device may not have the old version
-  // to say what moved, so the page says when the coach changed it (a cancellation says so itself).
-  const { t } = useTranslation()
+  // TRAK-580: opening it records that they saw the coach's latest change. TRAK-671: on this visit the page says
+  // "Updated 12 Nov", the day the coach changed it on the academy's clock (a cancellation says so itself).
   const sawChange = useSeenOnOpen(current?.event ? id : undefined)
+  const zone = eventTimeZone(useMyTasks().data, id)
   const updatedAt = current?.event?.status === 'scheduled' ? current.event.updatedAt : null
-  const changes = current?.changes.length || !sawChange || !updatedAt ? current?.changes ?? []
-    : [t('common:coachChangedOn', { day: format(parseISO(updatedAt), 'EEE d MMM', { locale: dateLocale() }) })]
+  const updated = sawChange && updatedAt ? <UpdatedBadge at={updatedAt} timeZone={zone} /> : null
+  const changes = current?.changes ?? []
   const back = (
     <button type="button" onClick={backTo.go}
       className="flex items-center gap-1 text-[13px] text-ink-2">
@@ -98,7 +97,7 @@ export default function PlayerEvent() {
     body = <p className="text-[13px] text-ink-2">This event isn't available. Your coach may have removed it.</p>
   } else {
     body = <>
-      <EventDetails event={current.event} changes={changes} />
+      <EventDetails event={current.event} changes={changes} updated={updated} />
       <TrainingPlan event={current.event} />
       {/* TRAK-289: once the coach publishes, After the game, with the coach's note to them. */}
       {user && <SharedGameReview event={current.event} childId={user.id} childName="" as="player" />}
@@ -112,7 +111,7 @@ export default function PlayerEvent() {
   const inLook = look && user && current?.event ? current.event : null
   return (
     <MobileShell width={inLook ? 'wide' : 'page'}>
-      {inLook ? <div className="pb-28"><FamilyMatch event={inLook} changes={changes} child={{ id: user!.id, name: '' }} as="player" back={backTo} under={tab}
+      {inLook ? <div className="pb-28"><FamilyMatch event={inLook} changes={changes} updated={updated} child={{ id: user!.id, name: '' }} as="player" back={backTo} under={tab}
         cantMakeIt={forThemselves && <CantMakeIt event={inLook} child={{ id: user!.id, name: 'you' }} self />}>
         <TrainingPlan event={inLook} />
       </FamilyMatch></div>
