@@ -3,8 +3,8 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/arc/badge/badge'
 import { LoadError } from '@/components/trak/LoadError'
 import { useTranslation } from '@/lib/i18n'
-import { ANSWER, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
-import { OFFLINE_LINE, useOnline } from '@/lib/online'
+import { answerWord, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
+import { offlineLine, useOnline } from '@/lib/online'
 import { ConfirmButton } from '@/components/trak/ConfirmButton'
 import { planTask, usePlayerPlan, workingOn } from '@/lib/player-plans'
 import { DrillCard } from '@/components/trak/DrillCard'
@@ -25,14 +25,14 @@ export function TrainingPlan({ event }: { event: PlayerEvent }) {
   const online = useOnline()
   const [said, setSaid] = useState('')
   if (event.kind !== 'training') return null
-  if (plan.isError) return <LoadError what="the training plan" onRetry={() => plan.refetch()} retrying={plan.isFetching} />
+  if (plan.isError) return <LoadError what={t('common:theTrainingPlan')} onRetry={() => plan.refetch()} retrying={plan.isFetching} />
   if (!plan.data?.length) return null
   return <section aria-labelledby="training-plan" className="arc grid gap-4 rounded-2xl border border-line bg-surface p-5 laptop:p-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id="training-plan" className="text-lg font-medium text-ink">{t('common:trainingPlan')}</h2>
       {task && <GotIt task={task} offline={!online} onSaid={setSaid} />}
     </div>
-    {task && !online && <p className="text-sm text-ink-2">{OFFLINE_LINE}</p>}
+    {task && !online && <p className="text-sm text-ink-2">{offlineLine()}</p>}
     <div className="grid gap-1">
       <h3 className="text-sm text-ink-3">{t('common:workingOn')}</h3>
       <p className="text-[15px] font-medium text-ink">{workingOn(plan.data)}</p>
@@ -58,14 +58,14 @@ function GotIt({ task, offline, onSaid }: { task: MyTask; offline: boolean; onSa
   const { t } = useTranslation()
   const answer = useAnswerTask()
   const send = (undo: boolean) => {
-    const what = `${ANSWER.got_it}: ${task.title}`
-    onSaid(undo ? `Taken back. ${what}` : what)
-    answer.mutate({ taskId: task.task_id, undo }, { onError: () => { onSaid(''); toast("That didn't save. Try again.") } })
+    const what = `${answerWord('got_it')}: ${task.title}`
+    onSaid(undo ? t('common:taskTakenBack', { what }) : what)
+    answer.mutate({ taskId: task.task_id, undo }, { onError: () => { onSaid(''); toast(t('common:taskDidntSave')) } })
   }
   return <span className="flex items-center gap-3">
     {task.outdated && <Badge tone="info" size="sm">{t('common:updated')}</Badge>}
     {/* TRAK-669: the task's one answer is ConfirmButton, as on My tasks. TRAK-676: named after the plan. */}
-    <ConfirmButton label={ANSWER.got_it} name={task.title} answered={task.answered} outdated={task.outdated} disabled={offline}
+    <ConfirmButton label={answerWord('got_it')} name={task.title} answered={task.answered} outdated={task.outdated} disabled={offline}
       onAnswer={() => send(false)} onUndo={() => send(true)} />
   </span>
 }

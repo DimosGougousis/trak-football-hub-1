@@ -126,5 +126,21 @@
   "openReport": "Open report",
   "loadingReport": "Loading the report",
   "couldntLoadReport": "Couldn’t load the report.",
-  "allReports": "All reports"
+  "allReports": "All reports",
+  "myTasks": "Οι εργασίες μου",
+  "yourTasks": "τις εργασίες σας",
+  "taskFromCoach": "Από τον προπονητή",
+  "taskAnnouncement": "Ανακοίνωση",
+  "taskGotIt": "Εντάξει",
+  "taskDone": "Έγινε",
+  "taskReadyForReview": "Έτοιμο για έλεγχο",
+  "taskUndo": "Αναίρεση",
+  "taskTakenBack": "Αναιρέθηκε. {{what}}",
+  "taskDueToday": "Έως σήμερα",
+  "taskDueOn": "Έως {{day}}",
+  "taskDidntSave": "Δεν αποθηκεύτηκε. Δοκιμάστε ξανά.",
+  "offlineTryAgain": "Είστε εκτός σύνδεσης. Δοκιμάστε ξανά μόλις συνδεθείτε.",
+  "theTrainingPlan": "το πλάνο προπόνησης",
+  "theAnnouncements": "τις ανακοινώσεις",
+  "openLink": "Άνοιγμα συνδέσμου"
 }
