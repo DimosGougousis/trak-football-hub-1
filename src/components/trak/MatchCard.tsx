@@ -45,7 +45,7 @@ export function MatchCard({ opponent, date, scoreUs, scoreThem, band, review = f
             {result} {scoreUs}–{scoreThem}
           </span>
         )}
-        {band ? <BandPill band={band} /> : review && <span className="arc"><Badge size="sm" tone="success">Coach’s review</Badge></span>}
+        {band ? <BandPill band={band} /> : review && <span className="arc"><Badge size="sm" tone="success">Coach’s evaluation</Badge></span>}
       </div>
     </button>
   )

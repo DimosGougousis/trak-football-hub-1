@@ -93,7 +93,7 @@ describe('TRAK-289: After the match on the player\'s pages', { timeout: 30_000 }
     setup()
     renderApp('/player/matches')
     const card = await within(await screen.findByRole('region', { name: 'Upcoming' })).findByRole('link', { name: /Parkview/ })
-    expect(await within(card).findByText('Coach’s review')).toBeInTheDocument()
+    expect(await within(card).findByText('Coach’s evaluation')).toBeInTheDocument()
   })
 
   it('in match history the game shows Coach\'s review, not a band, and opens its event page', async () => {
@@ -101,7 +101,7 @@ describe('TRAK-289: After the match on the player\'s pages', { timeout: 30_000 }
     setup({ matches: [MATCH_ROW] })
     renderApp('/player/matches')
     const row = await screen.findByRole('button', { name: /vs Parkview Athletic/ })
-    expect(await within(row).findByText('Coach’s review')).toBeInTheDocument()
+    expect(await within(row).findByText('Coach’s evaluation')).toBeInTheDocument()
     await user.click(row)
     await waitFor(() => expect(window.location.pathname).toBe('/player/event/g1'))
   })

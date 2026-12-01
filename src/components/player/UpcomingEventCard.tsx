@@ -36,7 +36,7 @@ export function UpcomingEventCard({ event, changed, nextUp = false, linkBase = '
           {cancelled && <span className="text-[10px] font-semibold text-danger">Cancelled</span>}
           {changed && <span className="text-[10px] font-semibold text-brand">Changed</span>}
           {plan && !cancelled && <span className="arc"><Badge size="sm" tone={plan === 'updated' ? 'info' : 'success'}>
-            {plan === 'review' ? 'Coach’s review' : plan === 'updated' ? 'Updated' : 'Plan shared'}</Badge></span>}
+            {plan === 'review' ? 'Coach’s evaluation' : plan === 'updated' ? 'Updated' : 'Plan shared'}</Badge></span>}
         </div>
         <p className={`text-[13px] font-medium truncate ${cancelled ? 'line-through text-ink-2' : 'text-ink'}`}>{heading}</p>
         <p className="text-[11px] mt-1 text-ink-2">{eventDay(event)} · {eventTime(event)}</p>
