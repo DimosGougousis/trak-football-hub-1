@@ -6,7 +6,7 @@ import { answerWord, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
 import { AlertsBell, type BellAlert } from '@/components/trak/AlertsBell'
 import { LoadError } from '@/components/trak/LoadError'
 import { assessmentAlertTitle, eventAlert } from '@/lib/parent-data'
-import { noteEventSnapshots, noteFirstSeen, readFirstSeen, type PlayerEvent } from '@/lib/player-events'
+import { changesSinceSeen, noteEventSnapshots, noteFirstSeen, readFirstSeen, type PlayerEvent } from '@/lib/player-events'
 import { newsAlert, useFamilyNews, type NewsItem } from '@/lib/games/news'
 import { reportAlert, useFamilyReports, type FamilyReport } from '@/lib/player-report'
 import { useTranslation } from '@/lib/i18n'
@@ -70,7 +70,8 @@ export function PlayerAlertsBell({ userId, events, news = [], assessment, assess
   // Read before this render's events are recorded as first seen.
   const firstSeen = readFirstSeen(firstSeenKey)
   const alerts: BellAlert[] = events.map(event => {
-    const alert = eventAlert(event, firstSeen)
+    // Fix 6: a changed event says what moved ("Time: 18:00 → 19:00").
+    const alert = eventAlert(event, firstSeen, changesSinceSeen(userId, event))
     return { ...alert, tone: alert.cancelled ? 'warning' : undefined,
       action: { label: 'Open event', onSelect: () => navigate(`/player/event/${alert.targetId}`, { state: { from: pathname } }) } }
   })
