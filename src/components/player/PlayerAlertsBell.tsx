@@ -100,7 +100,8 @@ export function PlayerAlertsBell({ userId, events, news = [], assessment, assess
         {task && !asks && <ConfirmButton label="Got it" answered onAnswer={() => announcements!.gotIt(task.task_id)} />}
         {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">Open link</a>}
       </span> : undefined,
-      action: task && asks ? { label: 'Got it', onSelect: () => announcements!.gotIt(task.task_id) } : undefined,
+      // TRAK-676: named after its task, as on My tasks, so a screen reader says what the Got it answers.
+      action: task && asks ? { label: 'Got it', name: `Got it: ${task.title}`, onSelect: () => announcements!.gotIt(task.task_id) } : undefined,
     })
   }
   alerts.sort((a, b) => (Date.parse(b.date ?? '') || 0) - (Date.parse(a.date ?? '') || 0))
