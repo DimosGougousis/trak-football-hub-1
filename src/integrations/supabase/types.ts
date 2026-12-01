@@ -2781,6 +2781,7 @@ export type Database = {
         Returns: {
           answer_kind: string
           answered: boolean
+          coach_name: string | null
           due_at: string | null
           outdated: boolean
           source_id: string | null
@@ -2829,6 +2830,7 @@ export type Database = {
         Args: { p_child?: string }
         Returns: {
           body: string
+          coach_name: string | null
           id: string
           link: string | null
           published_at: string

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useMyAnnouncements, type Announcement } from '@/lib/announcements'
-import { answerWord, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
+import { answerWord, fromCoach, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
 import { AlertsBell, type BellAlert } from '@/components/trak/AlertsBell'
 import { LoadError } from '@/components/trak/LoadError'
 import { assessmentAlertTitle, eventAlert } from '@/lib/parent-data'
@@ -95,7 +95,7 @@ export function PlayerAlertsBell({ userId, events, news = [], assessment, assess
     const task = announcements!.tasks.find(t => t.source_type === 'announcement' && t.source_id === item.id)
     const asks = !!task && (!task.answered || task.outdated)
     alerts.push({
-      id: `announcement-${item.id}`, title: t('common:taskFromCoach'), description: item.body, date: item.published_at, readOnClose: true,
+      id: `announcement-${item.id}`, title: fromCoach(item.coach_name), description: item.body, date: item.published_at, readOnClose: true,
       details: (task && !asks) || item.link ? <span className="flex flex-wrap items-center gap-3 text-sm">
         {/* TRAK-678 (Kostas, 1 Dec): answered, it says so in words with no tick, so it doesn't read as the Mark read
             under it; the ask is this alert's own action below. Kostas, 1 Dec: smaller, the bell's own detail size. */}

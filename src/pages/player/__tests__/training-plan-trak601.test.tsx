@@ -31,7 +31,7 @@ const PLAN = [
     area: '20 x 20 m', numbers: '3 per group', direction: '', targets: '', conditions: '', trak_drill: null, trak_level: null, note: 'SECRET note' },
 ]
 const planTask = (over: Partial<MyTask> = {}): MyTask => ({ task_id: 'plan-task', title: 'Training plan: Finishing', source_type: 'training_plan',
-  source_id: 'tuesday', answer_kind: 'got_it', due_at: null, time_zone: 'Asia/Dubai', answered: false, outdated: false, ...over })
+  source_id: 'tuesday', answer_kind: 'got_it', due_at: null, time_zone: 'Asia/Dubai', answered: false, outdated: false, coach_name: null, ...over })
 
 /** child_training_plan (TRAK-672) as the database answers it: one training's plan for p_event, every plan without it,
  *  and PostgREST's position filter applied. */
