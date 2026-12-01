@@ -87,7 +87,9 @@ describe('TRAK-603: announcements in the player bell', { timeout: 20_000 }, () =
     await within(await myTasks()).findByRole('button', { name: `Undo Got it: ${PASSPORT.body}` })
     const panel = await openBell()
     await userEvent.click((await within(panel).findAllByRole('button', { name: /^From Coach/ }))[0])
-    expect(within(panel).getByText('Got it')).toBeInTheDocument()
+    // TRAK-678: in words, with no tick, so it doesn't read as the Mark read under it.
+    expect(within(panel).getByText('You said “Got it”')).toBeInTheDocument()
+    expect(within(panel).queryByText('Got it')).toBeNull()
     expect(within(panel).queryByRole('button', { name: /Got it/ })).toBeNull()
   })
 

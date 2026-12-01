@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useMyAnnouncements, type Announcement } from '@/lib/announcements'
 import { answerWord, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
-import { ConfirmButton } from '@/components/trak/ConfirmButton'
 import { AlertsBell, type BellAlert } from '@/components/trak/AlertsBell'
 import { LoadError } from '@/components/trak/LoadError'
 import { assessmentAlertTitle, eventAlert } from '@/lib/parent-data'
@@ -98,8 +97,9 @@ export function PlayerAlertsBell({ userId, events, news = [], assessment, assess
     alerts.push({
       id: `announcement-${item.id}`, title: t('common:taskFromCoach'), description: item.body, date: item.published_at, readOnClose: true,
       details: (task && !asks) || item.link ? <span className="flex flex-wrap items-center gap-3 text-sm">
-        {/* TRAK-669: answered, the task's ConfirmButton shows its tick; the ask is this alert's own action below. */}
-        {task && !asks && <ConfirmButton label={answerWord('got_it')} answered onAnswer={() => announcements!.gotIt(task.task_id)} />}
+        {/* TRAK-678 (Kostas, 1 Dec): answered, it says so in words with no tick, so it doesn't read as the Mark read
+            under it; the ask is this alert's own action below. */}
+        {task && !asks && <span className="text-ink-3">{t('common:taskYouSaid', { answer: answerWord('got_it') })}</span>}
         {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">{t('common:openLink')}</a>}
       </span> : undefined,
       // TRAK-676: named after its task, as on My tasks, so a screen reader says what the Got it answers.
