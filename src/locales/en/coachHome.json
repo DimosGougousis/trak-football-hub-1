@@ -63,6 +63,8 @@
   "dayEvents_one": "{{count}} event",
   "dayEvents_other": "{{count}} events",
   "dayNothing": "nothing planned",
+  "dayCancelled_one": ", {{count}} cancelled",
+  "dayCancelled_other": ", {{count}} cancelled",
   "dayNeedsYou": ", needs you",
   "legendTraining": "Training",
   "legendMatch": "Match",
