@@ -357,7 +357,8 @@ describe('J8.11 events in the parent alerts bell', () => {
     expect(await screen.findByRole('button', { name: 'Alerts, 1 unread' })).toBeInTheDocument()
     const sheet = await openAlerts()
     expect(within(sheet).getByText('Changed: Training')).toBeInTheDocument()
-    expect(within(sheet).getByText('Now Mon 16 Nov, 18:30 · Main pitch')).toBeInTheDocument()
+    // Fix 6 (TRAK-681): the line says what moved, as the event's page does.
+    expect(within(sheet).getByText('Time: 18:00 → 18:30')).toBeInTheDocument()
     await userEvent.click(within(sheet).getByRole('button', { name: 'Mark all read' }))
     await userEvent.keyboard('{Escape}')
     expect(await screen.findByRole('button', { name: 'Alerts' })).toBeInTheDocument()
