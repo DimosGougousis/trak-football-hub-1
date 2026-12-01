@@ -19,7 +19,7 @@ import { PlayerParentInviteCard } from '@/components/player/PlayerParentInviteCa
 import { OwnConsentCard } from '@/components/player/OwnConsentCard'
 import { MySeasonCard } from '@/components/player/MySeasonCard'
 import { MyTasks } from '@/components/player/MyTasks'
-import { SeenOnOpen, unseenEventChanges, useMyTasks } from '@/lib/tasks'
+import { SeenOnOpen, changedEventZones, useMyTasks } from '@/lib/tasks'
 import { usePlansReady } from '@/lib/player-plans'
 import { PlanInSheet } from '@/components/player/TrainingPlan'
 import { LatestReport } from '@/components/player/LatestEvaluation'
@@ -27,19 +27,22 @@ import { SeasonSoFar } from '@/components/player/SeasonSoFar'
 import { ParentAssessmentCarousel } from '@/components/parent/ParentAssessmentCarousel'
 import { progressSummary, useEvaluationProgress } from '@/lib/evaluation-progress'
 import { useMySeason } from '@/lib/my-season'
+import { rosterSquad, type RosterRow } from '@/lib/roster-squad'
 
 
 export default function PlayerHome() {
   const { user, profile } = useAuth()
   const look = useFamilyLook()
   // TRAK-580: events the coach changed since the player opened them, from the same read as My tasks.
-  const changedEvents = unseenEventChanges(useMyTasks().data)
+  const changedEvents = changedEventZones(useMyTasks().data)
   // TRAK-601: the trainings with a plan, "Plan ready" in the week.
   const plansReady = usePlansReady().data?.events
   const navigate = useNavigate()
   const location = useLocation()
   const [loading, setLoading] = useState(true)
   const [details, setDetails] = useState<any>(null)
+  // TRAK-674: the squads the coach put the player in; the header's age group comes from these, not the sign-up copy.
+  const [rosterRows, setRosterRows] = useState<RosterRow[] | null>(null)
   const [coachAssessment, setCoachAssessment] = useState<any>(null)
   // TRAK-172 (Imad, 19 Oct): the latest five, as the parent's swipe cards. Set and cleared with coachAssessment.
   const [recentAssessments, setRecentAssessments] = useState<any[]>([])
@@ -150,10 +153,11 @@ export default function PlayerHome() {
         setDetails(data)
       })
     // Fetch squad link → coach assessments + published calendar events
-    const squadRequest = supabase.from('squad_players').select('id, coach_user_id').eq('linked_player_id', user.id)
+    const squadRequest = supabase.from('squad_players').select('id, coach_user_id, age_group, status').eq('linked_player_id', user.id)
       .then(async ({ data: squadRows, error: squadError }) => {
         if (cancelled) return
         if (squadError) { fail(); return }
+        setRosterRows(squadRows ?? [])
         if (!squadRows?.length) { clearCoach(); setUpcomingEvents([]); return }
         const ids = squadRows.map((r: any) => r.id)
         const coachIds = squadRows.map((r: any) => r.coach_user_id).filter(Boolean)
@@ -317,7 +321,7 @@ export default function PlayerHome() {
         {header}
         {/* TRAK-194 (Kostas, 16 Oct): one quiet line, as parent Home has it, not a greeting and chips that look like buttons. */}
         {!look && details && <p className="text-xs text-muted-foreground text-center -mt-1 pb-4">
-          {[position, details.current_club, details.age_group].filter(Boolean).join(' · ')}
+          {[position, details.current_club, rosterSquad(rosterRows, details.age_group)].filter(Boolean).join(' · ')}
         </p>}
         <div className={look ? 'grid grid-cols-[minmax(0,1fr)] gap-5 laptop:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] laptop:items-start laptop:gap-6' : ''}>
         <div className={look ? 'grid grid-cols-[minmax(0,1fr)] content-start gap-5' : ''}>

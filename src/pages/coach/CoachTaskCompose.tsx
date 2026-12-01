@@ -15,12 +15,14 @@ import { currentLanguage, useTranslation } from '@/lib/i18n'
 /* Coach–player P18 (Makis's PR list of 23 Nov): from "+", the coach sends a task by hand to the whole squad or one
    player on it, asking for Got it, Done or Ready for review by a day. create_task (TRAK-578) checks the rest and turns
    the day into the academy's midnight; the player sees it in My tasks (TRAK-579). A player waiting for consent isn't
-   offered, since the database would refuse them. Nothing here or anywhere counts who answered. */
+   offered, since the database would refuse them. Nothing here or anywhere counts who answered.
+   TRAK-669 (rename 2/6): the contract's name and place, src/pages/coach/CoachTaskCompose.tsx (was components/coach/
+   SendTask.tsx). It has no route of its own: it is "+" › Send a task's face in QuickAdd. */
 
 const SQUAD = 'squad'
 const field = 'w-full rounded-xl border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-primary'
 
-export function SendTask({ className, onSent }: { className?: string; onSent: () => void }) {
+export function CoachTaskCompose({ className, onSent }: { className?: string; onSent: () => void }) {
   const { t } = useTranslation()
   const { user } = useAuth()
   const roster = useSquadRoster({ everySquad: true })

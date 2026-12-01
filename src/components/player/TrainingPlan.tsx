@@ -1,37 +1,45 @@
-import { Check } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/arc/badge/badge'
-import { Button } from '@/components/arc/button/button'
 import { LoadError } from '@/components/trak/LoadError'
-import { DrillPitch } from '@/components/coach/training/library/DrillPitch'
 import { useTranslation } from '@/lib/i18n'
-import { FALLBACK_PLAYERS, START_LEVEL, libraryDrill } from '@/lib/training/library'
-import { ANSWER, useAnswerTask, useMyTasks } from '@/lib/tasks'
-import { planTask, usePlayerPlan, workingOn, type PlanPractice } from '@/lib/player-plans'
+import { answerWord, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
+import { offlineLine, useOnline } from '@/lib/online'
+import { ConfirmButton } from '@/components/trak/ConfirmButton'
+import { planTask, usePlayerPlan, workingOn } from '@/lib/player-plans'
+import { DrillCard } from '@/components/trak/DrillCard'
 import type { PlayerEvent } from '@/lib/player-events'
 
 /* TRAK-601 (coach–player P13, Makis's list of 23 Nov; Imad, 27 Nov: drills and set-up): a training's plan as its squad's
    players read it. One Got it for the whole plan, at the top: Updated and asked again after the coach saves a change,
    Undo until the training starts. "What we're working on" is the plan's parts. Each practice: its part and minutes, the
    drill, its picture when it's one of Trak's, the set-up and its details. Nothing for a training without a plan, or
-   where the academy has tasks off. */
+   where the academy has tasks off.
+   TRAK-676 (Makis's rules for every player screen): Got it and Undo are named after the plan for a screen reader, wait
+   with the offline line while the phone is offline, and each answer is said to a screen reader, as on My tasks. */
 
 export function TrainingPlan({ event }: { event: PlayerEvent }) {
   const { t } = useTranslation()
   const plan = usePlayerPlan(event.kind === 'training' ? event.id : null)
+  const task = planTask(useMyTasks().data, event.id)
+  const online = useOnline()
+  const [said, setSaid] = useState('')
   if (event.kind !== 'training') return null
-  if (plan.isError) return <LoadError what="the training plan" onRetry={() => plan.refetch()} retrying={plan.isFetching} />
+  if (plan.isError) return <LoadError what={t('common:theTrainingPlan')} onRetry={() => plan.refetch()} retrying={plan.isFetching} />
   if (!plan.data?.length) return null
   return <section aria-labelledby="training-plan" className="arc grid gap-4 rounded-2xl border border-line bg-surface p-5 laptop:p-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id="training-plan" className="text-lg font-medium text-ink">{t('common:trainingPlan')}</h2>
-      <GotIt eventId={event.id} />
+      {task && <GotIt task={task} offline={!online} onSaid={setSaid} />}
     </div>
+    {task && !online && <p className="text-sm text-ink-2">{offlineLine()}</p>}
     <div className="grid gap-1">
       <h3 className="text-sm text-ink-3">{t('common:workingOn')}</h3>
       <p className="text-[15px] font-medium text-ink">{workingOn(plan.data)}</p>
     </div>
-    <ol className="grid gap-4">{plan.data.map(practice => <Practice key={practice.position} practice={practice} />)}</ol>
+    {/* TRAK-672: each drill is DrillCard (src/components/trak/, Makis's contract). */}
+    <ol className="grid gap-4">{plan.data.map(practice => <DrillCard key={practice.position} practice={practice} />)}</ol>
+    <p role="status" aria-live="polite" className="sr-only">{said}</p>
   </section>
 }
 
@@ -46,33 +54,18 @@ export function PlanInSheet({ event }: { event: PlayerEvent }) {
   </div>
 }
 
-function GotIt({ eventId }: { eventId: string }) {
+function GotIt({ task, offline, onSaid }: { task: MyTask; offline: boolean; onSaid: (words: string) => void }) {
   const { t } = useTranslation()
-  const task = planTask(useMyTasks().data, eventId)
   const answer = useAnswerTask()
-  if (!task) return null
-  const send = (undo: boolean) => answer.mutate({ taskId: task.task_id, undo }, { onError: () => toast("That didn't save. Try again.") })
+  const send = (undo: boolean) => {
+    const what = `${answerWord('got_it')}: ${task.title}`
+    onSaid(undo ? t('common:taskTakenBack', { what }) : what)
+    answer.mutate({ taskId: task.task_id, undo }, { onError: () => { onSaid(''); toast(t('common:taskDidntSave')) } })
+  }
   return <span className="flex items-center gap-3">
     {task.outdated && <Badge tone="info" size="sm">{t('common:updated')}</Badge>}
-    {!task.answered || task.outdated
-      ? <Button size="sm" onClick={() => send(false)}>{ANSWER.got_it}</Button>
-      : <>
-        <span className="flex items-center gap-1.5 text-sm font-medium text-ink"><Check size={16} aria-hidden="true" />{ANSWER.got_it}</span>
-        <Button size="sm" variant="ghost" aria-label={`Undo ${ANSWER.got_it}`} onClick={() => send(true)}>Undo</Button>
-      </>}
+    {/* TRAK-669: the task's one answer is ConfirmButton, as on My tasks. TRAK-676: named after the plan. */}
+    <ConfirmButton label={answerWord('got_it')} name={task.title} answered={task.answered} outdated={task.outdated} disabled={offline}
+      onAnswer={() => send(false)} onUndo={() => send(true)} />
   </span>
-}
-
-function Practice({ practice: p }: { practice: PlanPractice }) {
-  const { t } = useTranslation()
-  const drill = libraryDrill(p.trak_drill)
-  const details = [p.area, p.numbers, p.direction, p.targets, p.conditions].filter(Boolean).join(' · ')
-  return <li className="grid gap-2 border-t border-line pt-4">
-    <p className="text-sm text-ink-3">{[p.part, t('coachHome:minutes', { count: p.minutes })].filter(Boolean).join(' · ')}</p>
-    <h3 className="text-base font-medium text-ink">{p.name}</h3>
-    {/* ponytail: drawn for a squad of 15, as a drill whose squad size isn't known; the coach's own squad size if it differs much. */}
-    {drill && <div className="max-w-sm overflow-hidden rounded-xl"><DrillPitch drill={drill} players={FALLBACK_PLAYERS} level={p.trak_level ?? START_LEVEL} variant="card" /></div>}
-    {p.how && <ul className="grid list-disc gap-1 pl-5 text-[15px] text-ink-2">{p.how.split('\n').filter(line => line.trim()).map((line, i) => <li key={i}>{line}</li>)}</ul>}
-    {details && <p className="text-sm text-ink-3">{details}</p>}
-  </li>
 }

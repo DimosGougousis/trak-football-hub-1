@@ -410,7 +410,7 @@ export function TeamSwitcher({
   const rootStyle = manage ? undefined : { "--panel-h": `${48 + rows * ROW + 8 + 1}px` } as CSSProperties;
 
   return (
-    <div ref={rootRef} className={cx(styles.root, className)} style={rootStyle} data-manage={manage ? undefined : "false"} onKeyDown={onRootKeyDown} onBlur={onRootBlur}>
+    <div ref={rootRef} className={cx(styles.root, className)} style={rootStyle} data-manage={manage ? undefined : "false"} data-size={size === "compact" ? "compact" : undefined} onKeyDown={onRootKeyDown} onBlur={onRootBlur}>
       <button
         ref={triggerRef}
         type="button"

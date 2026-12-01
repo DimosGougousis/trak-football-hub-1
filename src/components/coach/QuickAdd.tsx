@@ -15,7 +15,7 @@ import { TimePicker } from '@/components/arc/time-picker/time-picker'
 import { ActionMorph, type MorphRow } from '@/components/arc/action-morph/action-morph'
 import { useCoachSquad } from '@/lib/coach-squad'
 import { useCreateSaved } from './coach-frame-context'
-import { SendTask } from './SendTask'
+import { CoachTaskCompose } from '@/pages/coach/CoachTaskCompose'
 import { currentLanguage, useTranslation } from '@/lib/i18n'
 
 /* TRAK-182 part 8 (Imad, 15 Oct): the coach's "+" opens a menu, then the
@@ -187,7 +187,7 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
     // At the top the root needs a size of its own: in the bar the slot gives it one.
     className={bar ? undefined : 'arc'} style={bar ? undefined : { width: topWidth, height: 44 }} rows={rows} view={view} onViewChange={show} onSelect={choose}
     faces={[{ id: 'event', title: t('coachSchedule:newEvent'), content: eventFace },
-      { id: 'task', title: t('coachTasks:sendTask'), content: <SendTask className={pickers} onSent={close} /> }]}
+      { id: 'task', title: t('coachTasks:sendTask'), content: <CoachTaskCompose className={pickers} onSent={close} /> }]}
     trigger={bar
       ? <Plus size={22} strokeWidth={2.2} aria-hidden="true" className="text-brand" />
       : <><Plus size={16} strokeWidth={2.2} aria-hidden="true" className="text-on-brand" />{t('nav:create')}</>} />

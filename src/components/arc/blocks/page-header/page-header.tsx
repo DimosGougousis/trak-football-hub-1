@@ -108,12 +108,16 @@ export function PageHeader({ title, status, crumbs, details, primary, secondary 
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [condensed, setCondensed] = useState(false);
   const [layout, setLayout] = useState({ measured: false, collapsed: false, animate: false });
+  // Trak (TRAK-633): the top row's height. A page can drop the row (--ph-bar: 0px), even on one tab only, as a training's
+  // Training plan tab does on a laptop; the compact title below then measures against the row as it is now.
+  const [barHeight, setBarHeight] = useState<number | null>(null);
 
   // Only the header width is observed. The first measurement applies at once; later width changes fold the actions with a spring.
   useEffect(() => {
     const row = bar.current, fold = folded.current, fixed = trailing.current;
     if (!row || !fold || !fixed || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
+      setBarHeight(row.offsetHeight);
       const room = row.clientWidth - fold.offsetWidth - fixed.offsetWidth - 16;
       setLayout(current => {
         const collapsed = current.measured && current.collapsed ? room < LEAD_RETURN : room < LEAD_MIN;
@@ -126,17 +130,20 @@ export function PageHeader({ title, status, crumbs, details, primary, secondary 
 
   useEffect(() => onFold?.(layout.collapsed), [layout.collapsed, onFold]);
 
-  // Trak: compact once the title has scrolled under the pinned top row.
+  // Trak: compact once the title has scrolled under the pinned top row. Measured again whenever the row's height changes
+  // (TRAK-633: measured once, a row that went from 56 px to none left the title "under" it at the top of the page, and
+  // both titles showed on top of each other). With no row there is nowhere to put the compact title, so it never shows.
   useEffect(() => {
     const row = bar.current, heading = titleRow.current;
     if (!row || !heading || typeof IntersectionObserver === "undefined") return;
+    if (row.offsetHeight === 0) { setCondensed(false); return; }
     const under = Math.round(parseFloat(getComputedStyle(row).top) + row.offsetHeight);
     const observer = new IntersectionObserver(([entry]) => {
       setCondensed(!entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? under) + 1);
     }, { rootMargin: `-${under}px 0px 0px 0px` });
     observer.observe(heading);
     return () => observer.disconnect();
-  }, [top]);
+  }, [top, barHeight]);
 
   /** Switching tabs while compact keeps the compact row and shows the top of the new tab. */
   function selectTab(next: string) {

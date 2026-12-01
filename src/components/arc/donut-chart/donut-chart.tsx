@@ -418,11 +418,12 @@ export function DonutChart({ data, label, unit = "", formatValue = value => grou
     </ul>}
     <p className={styles.srOnly}>{summary}</p>
     <p className={styles.srOnly} aria-live="polite">{announcement}</p>
-    {total > 0 && <table className={styles.srOnly}>
+    {/* TRAK-656: hidden by a wrapper, since a table ignores width: 1px and overflow, and a wide one scrolled a phone sideways. */}
+    {total > 0 && <div className={styles.srOnly}><table>
       <caption>{label}</caption>
       <thead><tr><th scope="col">Segment</th><th scope="col">Value</th><th scope="col">Share</th></tr></thead>
       <tbody>{visible.flatMap(item => item.members ? item.members.map(member => ({ key: member.key, label: `${member.label} (${otherLabel})`, value: member.value })) : [item]).map(item => <tr key={item.key}><th scope="row">{item.label}</th><td>{format(item.value)}</td><td>{shareText(item.value / total)}</td></tr>)}</tbody>
-    </table>}
+    </table></div>}
   </figure>;
 }
 

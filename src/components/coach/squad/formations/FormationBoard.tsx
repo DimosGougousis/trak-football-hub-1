@@ -67,10 +67,16 @@ function Markings() {
 export function BoardPitch({ label, shape, format, place, className = '' }: {
   label: string; shape: string; format: number; place: (slot: number, at: CSSProperties) => ReactNode; className?: string
 }) {
-  return <div className={`relative mx-auto aspect-[4/5] w-full max-w-[460px] overflow-hidden rounded-xl border border-line bg-pitch/5 ${className}`}
+  // TRAK-657: 12%–88% keeps a place inside only on a pitch at least 333 px tall. A smaller one (the match line-up at
+  // 1,280 px is 316 px) cut the keeper's line word off the bottom. So a place's centre also stays half a place from
+  // every edge: a filled place is 76 × 80 px from a tablet up, 56 × 57 px on a phone.
+  return <div className={`relative mx-auto aspect-[4/5] w-full max-w-[460px] overflow-hidden rounded-xl border border-line bg-pitch/5 [--half-w:28px] [--half-h:29px] tablet:[--half-w:38px] tablet:[--half-h:40px] ${className}`}
     role="group" aria-label={label}>
     <Markings />
-    {slotsOf(shape).slice(0, format).map(({ slot, x, y }) => place(slot, { left: `${x}%`, top: `${topOf(y)}%` }))}
+    {slotsOf(shape).slice(0, format).map(({ slot, x, y }) => place(slot, {
+      left: `clamp(var(--half-w), ${x}%, calc(100% - var(--half-w)))`,
+      top: `clamp(var(--half-h), ${topOf(y)}%, calc(100% - var(--half-h)))`,
+    }))}
   </div>
 }
 

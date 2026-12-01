@@ -1,5 +1,6 @@
 -- @trak-suite mode=--player-training-plans in-all=true
--- TRAK-601 (coach–player P13): a squad's players read their training's plan through my_training_plans(), never "Watch
+-- TRAK-672/673: the read is child_training_plan(p_event, p_child), the contract's name; my_training_plans() is gone.
+-- TRAK-601 (coach–player P13): a squad's players read their training's plan, never "Watch
 -- for" (the coaching points) or the coach's note; another squad, another academy, a draft, a cancelled training and an
 -- academy with tasks off read nothing. Each save asks the squad for one Got it, again after the next save. Publishing a
 -- planned training asks, cancelling closes the ask, a new start time moves its end. The plan names the training's
@@ -31,7 +32,7 @@ END $$;
 -- What the caller reads of a training's plan, as "position:name" in order, or ''.
 CREATE FUNCTION pg_temp.t601read(event integer) RETURNS text LANGUAGE sql STABLE AS $$
  SELECT coalesce(string_agg(p.position || ':' || p.name, ',' ORDER BY p.position), '')
- FROM public.my_training_plans() p WHERE p.event_id = pg_temp.t601id(event)
+ FROM public.child_training_plan() p WHERE p.event_id = pg_temp.t601id(event)
 $$;
 -- A training's plan tasks, as "squad:version:status" (superuser view).
 CREATE FUNCTION pg_temp.t601tasks(event integer) RETURNS text LANGUAGE sql STABLE AS $$
@@ -107,15 +108,15 @@ SELECT pg_temp.t601check(pg_temp.t601read(900) = '1:Triangle passing,2:Tag games
   pg_temp.t601read(900));
 SELECT pg_temp.t601check((SELECT p.part = 'Passing' AND p.minutes = 15 AND p.how = 'Groups of three, 10 m apart.' AND p.area = '20 x 20 m'
     AND p.trak_drill IS NULL AND p.event_date = (SELECT ce.event_date FROM public.child_events(pg_temp.t601id(20)) ce WHERE ce.id = pg_temp.t601id(900))
-    FROM public.my_training_plans() p WHERE p.event_id = pg_temp.t601id(900) AND p.position = 1),
+    FROM public.child_training_plan() p WHERE p.event_id = pg_temp.t601id(900) AND p.position = 1),
   '1 a practice reads its part, minutes, set-up and details, on the training''s day');
 SELECT pg_temp.t601check((SELECT p.trak_drill = 'lib-tag-games' AND p.trak_level = 4
-    FROM public.my_training_plans() p WHERE p.event_id = pg_temp.t601id(900) AND p.position = 2),
+    FROM public.child_training_plan() p WHERE p.event_id = pg_temp.t601id(900) AND p.position = 2),
   '1 a Trak drill reads which drill and its level, for the diagram');
-SELECT pg_temp.t601check(NOT EXISTS (SELECT 1 FROM public.my_training_plans() p WHERE row_to_json(p)::text LIKE '%SECRET%'),
+SELECT pg_temp.t601check(NOT EXISTS (SELECT 1 FROM public.child_training_plan() p WHERE row_to_json(p)::text LIKE '%SECRET%'),
   '1 no row carries Watch for or the coach''s note');
 SELECT pg_temp.t601check((SELECT NOT (proargnames && ARRAY['tell', 'note', 'source', 'drill_id', 'library_session'])
-    FROM pg_proc WHERE oid = 'public.my_training_plans()'::regprocedure),
+    FROM pg_proc WHERE oid = 'public.child_training_plan(uuid,uuid)'::regprocedure),
   '1 the read has no column for Watch for, the note or where a practice came from');
 SELECT pg_temp.t601check(pg_temp.t601read(901) = '', '1 a draft training''s plan isn''t read');
 SELECT pg_temp.t601actor(21);
@@ -128,7 +129,7 @@ SELECT pg_temp.t601actor(10);
 SELECT pg_temp.t601check(pg_temp.t601read(900) = '', '1 the coach reads nothing here: it''s the players'' read');
 RESET ROLE;
 SET LOCAL ROLE anon;
-SELECT pg_temp.t601check(pg_temp.t601refused('SELECT * FROM public.my_training_plans()', '42501'), '1 signed out, it can''t be called');
+SELECT pg_temp.t601check(pg_temp.t601refused('SELECT * FROM public.child_training_plan()', '42501'), '1 signed out, it can''t be called');
 RESET ROLE;
 
 -- ── 2. A save asks the squad for one Got it ─────────────────────────────────
@@ -198,17 +199,66 @@ SELECT pg_temp.t601check(EXISTS (SELECT 1 FROM public.training_plans WHERE event
 -- ── 7. The plan names the training's register ────────────────────────────────
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.t601actor(20);
-SELECT pg_temp.t601check((SELECT bool_and(p.session_id IS NULL) FROM public.my_training_plans() p WHERE p.event_id = pg_temp.t601id(900)),
+SELECT pg_temp.t601check((SELECT bool_and(p.session_id IS NULL) FROM public.child_training_plan() p WHERE p.event_id = pg_temp.t601id(900)),
   '7 before its register, the plan names none');
 RESET ROLE;
 INSERT INTO public.coach_sessions (id, coach_user_id, session_type, title, notes, session_date, event_id) VALUES
  (pg_temp.t601id(950), pg_temp.t601id(10), 'training', 'SECRET register title', 'SECRET register note', current_date - 1, pg_temp.t601id(900));
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.t601actor(20);
-SELECT pg_temp.t601check((SELECT bool_and(p.session_id = pg_temp.t601id(950)) FROM public.my_training_plans() p WHERE p.event_id = pg_temp.t601id(900)),
+SELECT pg_temp.t601check((SELECT bool_and(p.session_id = pg_temp.t601id(950)) FROM public.child_training_plan() p WHERE p.event_id = pg_temp.t601id(900)),
   '7 once the coach takes the register, the plan names it, as Ola''s past trainings do');
-SELECT pg_temp.t601check(NOT EXISTS (SELECT 1 FROM public.my_training_plans() p WHERE row_to_json(p)::text LIKE '%SECRET%'),
+SELECT pg_temp.t601check(NOT EXISTS (SELECT 1 FROM public.child_training_plan() p WHERE row_to_json(p)::text LIKE '%SECRET%'),
   '7 and nothing of the register itself');
+RESET ROLE;
+
+-- ── 8. TRAK-672: child_training_plan, the contract's name ──────────────────
+-- One training or all of them; the caller's own, or nobody's.
+CREATE FUNCTION pg_temp.t672count(event integer, child integer DEFAULT NULL) RETURNS bigint LANGUAGE sql STABLE AS $$
+ SELECT count(*) FROM public.child_training_plan(pg_temp.t601id(event), CASE WHEN child IS NULL THEN NULL ELSE pg_temp.t601id(child) END)
+$$;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t601actor(20);
+SELECT pg_temp.t601check(pg_temp.t672count(900) = 2, '8 Ola reads training 900 through child_training_plan', pg_temp.t672count(900)::text);
+SELECT pg_temp.t601check((SELECT count(*) FROM public.child_training_plan()) = (SELECT count(*) FROM public.child_training_plan(pg_temp.t601id(900))),
+  '8 with no training named, every plan she can read (here, 900''s)');
+SELECT pg_temp.t601check(to_regprocedure('public.my_training_plans()') IS NULL, '8 TRAK-673 the old name, my_training_plans, is gone');
+SELECT pg_temp.t601check(pg_temp.t672count(900, 20) = 2, '8 naming herself as the child reads the same');
+SELECT pg_temp.t601check(pg_temp.t672count(900, 21) = 0, '8 naming another child (Kai) reads nothing');
+SELECT pg_temp.t601check(NOT EXISTS (SELECT 1 FROM public.child_training_plan() c WHERE row_to_json(c)::text LIKE '%SECRET%')
+    AND (SELECT NOT (proargnames && ARRAY['tell', 'note', 'source', 'drill_id', 'library_session'])
+      FROM pg_proc WHERE oid = 'public.child_training_plan(uuid,uuid)'::regprocedure),
+  '8 never Watch for, the note, the source or the register''s own words');
+SELECT pg_temp.t601check(pg_temp.t672count(901) = 0, '8 a cancelled training''s plan isn''t read');
+SELECT pg_temp.t601actor(22);
+SELECT pg_temp.t601check(pg_temp.t672count(900) = 0, '8 Zed, in U14, reads nothing of a U16 training');
+SELECT pg_temp.t601actor(24);
+SELECT pg_temp.t601check(pg_temp.t672count(902) = 0, '8 Max reads nothing where tasks are off');
+SELECT pg_temp.t601actor(10);
+SELECT pg_temp.t601check(pg_temp.t672count(900) = 0, '8 the coach reads nothing here');
+RESET ROLE;
+-- Lia (26), 14, joins U16 with her parent's (30) consent, then the consent is withdrawn.
+INSERT INTO auth.users(id,email,email_confirmed_at) SELECT pg_temp.t601id(n),'synthetic-'||n||'@plans601.invalid',now() FROM unnest(ARRAY[26,30]) n;
+INSERT INTO public.profiles(user_id,role,full_name) VALUES (pg_temp.t601id(26),'player','Synthetic Player Lia'),(pg_temp.t601id(30),'parent','Synthetic Parent Lia');
+INSERT INTO public.player_details(user_id,date_of_birth) VALUES (pg_temp.t601id(26), current_date - interval '14 years');
+INSERT INTO public.player_parent_links(player_user_id,parent_user_id) VALUES (pg_temp.t601id(26),pg_temp.t601id(30));
+SELECT set_config('request.jwt.claims', '', true);
+INSERT INTO public.squad_players(id,coach_user_id,player_name,age_group,linked_player_id) VALUES
+ (pg_temp.t601id(46),pg_temp.t601id(10),'Synthetic Player Lia','U16',pg_temp.t601id(26));
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t601actor(30);
+SELECT public.record_parental_consent(pg_temp.t601id(26), 'parent', '{"coaching_records":true}'::jsonb, 'synthetic-v1', 'Synthetic disposable consent.');
+SELECT pg_temp.t601check(pg_temp.t672count(900, 26) = 0, '8 her parent reads nothing: players only, as tasks');
+SELECT pg_temp.t601actor(26);
+SELECT pg_temp.t601check(pg_temp.t672count(900) = 2, '8 CONTROL with consent, Lia reads the plan');
+SELECT pg_temp.t601actor(30);
+SELECT public.withdraw_parental_consent(pg_temp.t601id(26));
+SELECT pg_temp.t601actor(26);
+SELECT pg_temp.t601check(pg_temp.t672count(900) = 0, '8 with consent withdrawn, Lia reads nothing');
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
+SELECT pg_temp.t601check(pg_temp.t601refused('SELECT * FROM public.child_training_plan()', '42501'), '8 signed out, it can''t be called');
 RESET ROLE;
 
 DO $$
@@ -216,6 +266,6 @@ DECLARE failed text;
 BEGIN
  SELECT string_agg(label || coalesce(' [' || detail || ']', ''), '; ') INTO failed FROM pg_temp.t601_results WHERE NOT ok;
  IF failed IS NOT NULL THEN RAISE EXCEPTION 'Player training plan checks failed: %', failed; END IF;
- IF (SELECT count(*) FROM pg_temp.t601_results) < 32 THEN RAISE EXCEPTION 'Player training plans: only % checks ran', (SELECT count(*) FROM pg_temp.t601_results); END IF;
+ IF (SELECT count(*) FROM pg_temp.t601_results) < 45 THEN RAISE EXCEPTION 'Player training plans: only % checks ran', (SELECT count(*) FROM pg_temp.t601_results); END IF;
 END $$;
 ROLLBACK;

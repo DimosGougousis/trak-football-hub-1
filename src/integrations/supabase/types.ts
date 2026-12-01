@@ -2139,6 +2139,7 @@ export type Database = {
       }
       task_responses: {
         Row: {
+          answer_kind: string
           responded_at: string
           responder_user_id: string
           source_version: number
@@ -2146,6 +2147,7 @@ export type Database = {
           task_id: string
         }
         Insert: {
+          answer_kind: string
           responded_at?: string
           responder_user_id: string
           source_version: number
@@ -2153,6 +2155,7 @@ export type Database = {
           task_id: string
         }
         Update: {
+          answer_kind?: string
           responded_at?: string
           responder_user_id?: string
           source_version?: number
@@ -2472,6 +2475,26 @@ export type Database = {
         Args: { p_child: string }
         Returns: { attended: number; total: number }[]
       }
+      child_training_plan: {
+        Args: { p_child?: string; p_event?: string }
+        Returns: {
+          area: string
+          conditions: string
+          direction: string
+          event_date: string
+          event_id: string
+          how: string
+          minutes: number
+          name: string
+          numbers: string
+          part: string
+          position: number
+          session_id: string | null
+          targets: string
+          trak_drill: string | null
+          trak_level: number | null
+        }[]
+      }
       coach_match_score_clash: {
         Args: {
           p_assists?: number
@@ -2767,26 +2790,6 @@ export type Database = {
           title: string
         }[]
       }
-      my_training_plans: {
-        Args: never
-        Returns: {
-          area: string
-          conditions: string
-          direction: string
-          event_date: string
-          event_id: string
-          how: string
-          minutes: number
-          name: string
-          numbers: string
-          part: string
-          position: number
-          session_id: string | null
-          targets: string
-          trak_drill: string | null
-          trak_level: number | null
-        }[]
-      }
       respond_to_task: {
         Args: { p_child?: string; p_task_id: string }
         Returns: undefined
@@ -2805,7 +2808,7 @@ export type Database = {
         }
         Returns: string
       }
-      post_announcement: {
+      publish_announcement: {
         Args: { p_body: string; p_got_it_by?: string; p_link?: string; p_squad: string }
         Returns: string
       }

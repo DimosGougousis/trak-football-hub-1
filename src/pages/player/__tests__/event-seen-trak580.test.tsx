@@ -1,11 +1,11 @@
 /**
  * TRAK-580 (coach–player P03): when the coach changes a published event, the database asks the player to see it (a
- * "seen" task, TRAK-578). Home's week says "Changed" on that event until the player opens it, on any of their devices;
+ * "seen" task, TRAK-578). Home's week says "Updated 26 Nov" (TRAK-671; was "Changed") on that event until the player opens it, on any of their devices;
  * opening it (Details on Home, or the event's page) records seen once per change, with no button. The event page says
  * when the coach changed it, even on a device that never saw the old version. Test people are named after footballers.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '../../../../tests/support/render-app'
 import { signInAs } from '../../../../tests/support/session'
@@ -51,15 +51,16 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 const weekEntry = () => screen.findByRole('button', { name: /^Finishing, / }, { timeout: 5000 })
 
 describe('TRAK-580: a changed event, until the player opens it', { timeout: 20_000 }, () => {
-  it('Home\'s week says Changed; Details records seen once, and the mark goes', async () => {
+  // TRAK-671: the mark reads "Updated 26 Nov", the day of the coach's change on the academy's clock (Dubai).
+  it('Home\'s week says Updated 26 Nov; Details records seen once, and the mark goes', async () => {
     renderApp('/player/home')
-    expect(await weekEntry()).toHaveAccessibleName(/, Changed$/)
+    expect(await weekEntry()).toHaveAccessibleName(/, Updated 26 Nov$/)
     await userEvent.click(screen.getByRole('button', { name: 'Details' }))
     const sheet = await screen.findByRole('dialog')
     await waitFor(() => expect(seenCalls).toEqual(['seen-1']))
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(sheet).not.toBeInTheDocument())
-    await waitFor(async () => expect(await weekEntry()).not.toHaveAccessibleName(/Changed/))
+    await waitFor(async () => expect(await weekEntry()).not.toHaveAccessibleName(/Updated/))
     await userEvent.click(screen.getByRole('button', { name: 'Details' }))
     await screen.findByRole('dialog')
     expect(seenCalls).toEqual(['seen-1'])
@@ -68,7 +69,7 @@ describe('TRAK-580: a changed event, until the player opens it', { timeout: 20_0
   it('a change already seen: no mark, and opening records nothing', async () => {
     answered = true
     renderApp('/player/home')
-    expect(await weekEntry()).not.toHaveAccessibleName(/Changed/)
+    expect(await weekEntry()).not.toHaveAccessibleName(/Updated|Changed/)
     await userEvent.click(screen.getByRole('button', { name: 'Details' }))
     await screen.findByRole('dialog')
     expect(seenCalls).toEqual([])
@@ -78,13 +79,12 @@ describe('TRAK-580: a changed event, until the player opens it', { timeout: 20_0
     answered = true
     outdated = true
     renderApp('/player/home')
-    expect(await weekEntry()).toHaveAccessibleName(/, Changed$/)
+    expect(await weekEntry()).toHaveAccessibleName(/, Updated 26 Nov$/)
   })
 
-  it('the event page records seen once, and says when the coach changed it on a device that never saw it before', async () => {
+  it('the event page records seen once, and says Updated 26 Nov on a device that never saw it before', async () => {
     renderApp('/player/event/tuesday')
-    const changed = await screen.findByRole('status', { name: 'What changed' }, { timeout: 5000 })
-    expect(within(changed).getByText('Your coach changed it on Thu 26 Nov.')).toBeInTheDocument()
+    expect(await screen.findByText('Updated 26 Nov', {}, { timeout: 5000 })).toBeInTheDocument()
     await waitFor(() => expect(seenCalls).toEqual(['seen-1']))
   })
 
@@ -92,7 +92,8 @@ describe('TRAK-580: a changed event, until the player opens it', { timeout: 20_0
     server.use(rpcRows('child_events', [{ ...TRAINING, status: 'cancelled', cancel_reason: 'Pitch closed' }]))
     renderApp('/player/event/tuesday')
     await waitFor(() => expect(seenCalls).toEqual(['seen-1']), { timeout: 5000 })
-    expect(screen.queryByText(/Your coach changed it on/)).toBeNull()
+    expect(screen.getAllByText('Cancelled').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/^Updated/)).toBeNull()
   })
 
   it('the event page records nothing for a change already seen', async () => {
@@ -102,6 +103,7 @@ describe('TRAK-580: a changed event, until the player opens it', { timeout: 20_0
     await new Promise(resolve => setTimeout(resolve, 300))
     expect(seenCalls).toEqual([])
     expect(screen.queryByRole('status', { name: 'What changed' })).toBeNull()
+    expect(screen.queryByText(/^Updated/)).toBeNull()
   })
 
   it('only an event\'s "seen" asks, unseen or outdated, count as changed events', () => {

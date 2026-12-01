@@ -1,9 +1,8 @@
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { useMyAnnouncements, type Announcement } from '@/lib/announcements'
-import { useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
+import { answerWord, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
 import { AlertsBell, type BellAlert } from '@/components/trak/AlertsBell'
 import { LoadError } from '@/components/trak/LoadError'
 import { assessmentAlertTitle, eventAlert } from '@/lib/parent-data'
@@ -45,6 +44,7 @@ type BellProps = {
  *  TRAK-530: in the new look, his latest report in place of the assessment (no family screen opens one any more).
  *  TRAK-603: and his squads' announcements, with My tasks' read and answer, so the two never disagree. */
 export function PlayerHomeBell({ look = false, ...props }: Omit<BellProps, 'news' | 'report' | 'announcements'> & { look?: boolean }) {
+  const { t } = useTranslation()
   const news = useFamilyNews(props.userId, true).all
   const reports = useFamilyReports(look ? props.userId : undefined, true)
   const read = useMyAnnouncements(props.userId)
@@ -52,7 +52,7 @@ export function PlayerHomeBell({ look = false, ...props }: Omit<BellProps, 'news
   const answer = useAnswerTask()
   const announcements = {
     list: read.data ?? [], tasks: tasks ?? [],
-    gotIt: (taskId: string) => answer.mutate({ taskId, undo: false }, { onError: () => toast("That didn't save. Try again.") }),
+    gotIt: (taskId: string) => answer.mutate({ taskId, undo: false }, { onError: () => toast(t('common:taskDidntSave')) }),
     retry: read.isError ? () => void read.refetch() : undefined,
   }
   return look ? <PlayerAlertsBell {...props} assessment={null} assessmentLoadFailed={false} news={news} report={reports.data?.[0]} announcements={announcements} />
@@ -90,23 +90,27 @@ export function PlayerAlertsBell({ userId, events, news = [], assessment, assess
   }
   // TRAK-603: the squad's announcements. Got it, where the coach asked for it, is the player's My tasks task, so it is
   // one answer in both places. They count as read once the bell has been opened and closed; that never answers.
+  // TRAK-677: in the language showing.
   for (const item of announcements?.list ?? []) {
     const task = announcements!.tasks.find(t => t.source_type === 'announcement' && t.source_id === item.id)
     const asks = !!task && (!task.answered || task.outdated)
     alerts.push({
-      id: `announcement-${item.id}`, title: 'From Coach', description: item.body, date: item.published_at, readOnClose: true,
+      id: `announcement-${item.id}`, title: t('common:taskFromCoach'), description: item.body, date: item.published_at, readOnClose: true,
       details: (task && !asks) || item.link ? <span className="flex flex-wrap items-center gap-3 text-sm">
-        {task && !asks && <span className="flex items-center gap-1.5 font-medium text-ink"><Check size={16} aria-hidden="true" />Got it</span>}
-        {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">Open link</a>}
+        {/* TRAK-678 (Kostas, 1 Dec): answered, it says so in words with no tick, so it doesn't read as the Mark read
+            under it; the ask is this alert's own action below. Kostas, 1 Dec: smaller, the bell's own detail size. */}
+        {task && !asks && <span className="text-xs text-ink-3">{t('common:taskYouSaid', { answer: answerWord('got_it') })}</span>}
+        {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="font-medium text-brand underline underline-offset-4">{t('common:openLink')}</a>}
       </span> : undefined,
-      action: task && asks ? { label: 'Got it', onSelect: () => announcements!.gotIt(task.task_id) } : undefined,
+      // TRAK-676: named after its task, as on My tasks, so a screen reader says what the Got it answers.
+      action: task && asks ? { label: answerWord('got_it'), name: `${answerWord('got_it')}: ${task.title}`, onSelect: () => announcements!.gotIt(task.task_id) } : undefined,
     })
   }
   alerts.sort((a, b) => (Date.parse(b.date ?? '') || 0) - (Date.parse(a.date ?? '') || 0))
 
   const failed = [
     assessmentLoadFailed && onRetry && <LoadError key="assessment" what="assessment alerts" onRetry={onRetry} />,
-    announcements?.retry && <LoadError key="announcements" what="announcements" onRetry={announcements.retry} />,
+    announcements?.retry && <LoadError key="announcements" what={t('common:theAnnouncements')} onRetry={announcements.retry} />,
   ].filter(Boolean)
   return (
     <AlertsBell storageKey={`trak:player-alerts-seen:${userId}`} notice={failed.length ? <>{failed}</> : undefined} alerts={alerts} />

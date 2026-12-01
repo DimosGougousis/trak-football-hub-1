@@ -32,6 +32,8 @@ const hhmm = (ms: number) => format(new Date(ms), 'HH:mm')
 
 /** TRAK-610: a suggestion that isn't an event's step: the top Players job (drafts, assess, positions, watched, stuck). */
 export type Suggestion = { key: string; title: string; line: string; action: ReactNode }
+/** TRAK-653: a to-do's line under its title, two lines at most, and a word with no spaces breaks rather than widening the card. */
+const LINE = 'line-clamp-2 [overflow-wrap:anywhere]'
 
 export function TodoList({ items, failed, onRetry, coachId, showSquad, onChanged, onOpenReports, nextStep = null, playerJob = null, today = null, onMove, onSetUrgent, onRemove }: {
   /** null while loading. */
@@ -86,7 +88,9 @@ export function TodoList({ items, failed, onRetry, coachId, showSquad, onChanged
             </span>
             {todo.kind === 'own' && row
               ? <OwnEventLine row={row} coachId={coachId} onChanged={onChanged} />
-              : <span className="text-sm text-ink-2">{[showSquad && todo.kind !== 'own' ? squadName(todo.squad) : null, line(todo, row, t)].filter(Boolean).join(' · ')}</span>}
+              // TRAK-653: two lines at most. A training's name can be a pasted session plan (Kostas, 29 Oct), and Home
+              // showed all 1,000+ characters of it; the rest is still read out.
+              : <span className={`text-sm text-ink-2 ${LINE}`}>{[showSquad && todo.kind !== 'own' ? squadName(todo.squad) : null, line(todo, row, t)].filter(Boolean).join(' · ')}</span>}
             {row && previewOf(todo) && <PreviewToggle kind={previewOf(todo)!} open={open.has(todo.key)} onToggle={() => toggle(todo.key)} />}
             {row && previewOf(todo) && open.has(todo.key) && <TodoPreview kind={previewOf(todo)!} eventId={row.id} themes={row.training_themes ?? []} />}
           </span>
@@ -148,7 +152,7 @@ function TickButton({ id }: { id: string }) {
 
 const addDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 
-/** TRAK-612 (Kostas, 26 Nov): the dotted "Add a to-do" step. It opens in place: the words, Today / Tomorrow / Pick a date,
+/** TRAK-612 (Kostas, 26 Nov): the dotted "Add a to-do" step. It opens in place: the words, Today / Tomorrow / Select a date (TRAK-648),
  *  and Urgent. Not linked to an event and not in + Create; only the coach sees it. */
 function AddTodo({ today }: { today: string }) {
   const { t } = useTranslation()
@@ -208,9 +212,9 @@ function OwnEventLine({ row, coachId, onChanged }: { row: EventRow; coachId: str
   const cancelled = isCancelled(row)
   const text = [row.title, time?.date ? evalDay(time.date) : null, time?.time, row.venue ? venueParts(row.venue).text || null : null].filter(Boolean).join(' · ')
   const label = <>{cancelled && <span className="font-medium text-danger">{t('coachHome:noteCancelled')} · </span>}{text}</>
-  if (!event) return <span className="text-sm text-ink-2">{label}</span>
+  if (!event) return <span className={`text-sm text-ink-2 ${LINE}`}>{label}</span>
   return <EventSheet event={event} role="coach" trigger={
-    <button type="button" className="justify-self-start rounded text-left text-sm text-ink-2 underline decoration-line underline-offset-[3px] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+    <button type="button" className={`justify-self-start rounded text-left text-sm text-ink-2 underline decoration-line underline-offset-[3px] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${LINE}`}>
       {label}
     </button>}>
     <EventSheetCoach event={event} coachId={coachId} onChanged={onChanged} />
@@ -219,7 +223,7 @@ function OwnEventLine({ row, coachId, onChanged }: { row: EventRow; coachId: str
 
 function SuggestionRow({ title, line, action }: { title: string; line: string; action: ReactNode }) {
   return <li className="flex flex-wrap items-center justify-between gap-3 border-t border-line/60 py-3 first:border-t-0">
-    <span className="grid min-w-0"><span className="text-[15px] font-medium text-ink">{title}</span>{line && <span className="text-sm text-ink-3">{line}</span>}</span>
+    <span className="grid min-w-0"><span className="text-[15px] font-medium text-ink">{title}</span>{line && <span className={`text-sm text-ink-3 ${LINE}`}>{line}</span>}</span>
     <span>{action}</span>
   </li>
 }

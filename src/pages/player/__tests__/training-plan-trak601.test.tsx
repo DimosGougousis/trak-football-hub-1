@@ -23,7 +23,7 @@ let planReads: string[]
 const today = new Date().toLocaleDateString('en-CA')
 const TRAINING = { id: 'tuesday', event_type: 'training', title: 'Finishing', event_date: today, start_time: '23:30:00', status: 'scheduled' }
 const MATCH = { id: 'saturday', event_type: 'match', title: 'vs Parkview', opponent: 'Parkview', event_date: today, start_time: '23:45:00', status: 'scheduled' }
-// As my_training_plans sends them, plus a coaching point and a note the database never sends: they must never show.
+// As child_training_plan sends them, plus a coaching point and a note the database never sends: they must never show.
 const PLAN = [
   { event_id: 'tuesday', event_date: today, session_id: 's1', position: 1, part: 'Warm-up', name: 'Tag games', minutes: 10, how: 'Two taggers.\nSwap every minute.',
     area: '', numbers: '', direction: '', targets: '', conditions: '', trak_drill: 'lib-tag-games', trak_level: 4, tell: 'SECRET coaching point' },
@@ -33,13 +33,14 @@ const PLAN = [
 const planTask = (over: Partial<MyTask> = {}): MyTask => ({ task_id: 'plan-task', title: 'Training plan: Finishing', source_type: 'training_plan',
   source_id: 'tuesday', answer_kind: 'got_it', due_at: null, time_zone: 'Asia/Dubai', answered: false, outdated: false, ...over })
 
-/** my_training_plans with PostgREST's filters applied (event_id, position), as the database would. */
-const plans = (rows: Record<string, unknown>[]) => http.post(`${SUPABASE_URL}/rest/v1/rpc/my_training_plans`, ({ request }) => {
+/** child_training_plan (TRAK-672) as the database answers it: one training's plan for p_event, every plan without it,
+ *  and PostgREST's position filter applied. */
+const plans = (rows: Record<string, unknown>[]) => http.post(`${SUPABASE_URL}/rest/v1/rpc/child_training_plan`, async ({ request }) => {
   const query = new URL(request.url).searchParams
-  const eq = (key: string) => query.get(key)?.replace(/^eq\./, '')
-  planReads.push(eq('event_id') ?? 'all')
-  return HttpResponse.json(rows.filter(row => [['event_id', eq('event_id')], ['position', eq('position')]]
-    .every(([key, value]) => value === undefined || String(row[key!]) === value)))
+  const position = query.get('position')?.replace(/^eq\./, '')
+  const event = ((await request.json().catch(() => ({}))) as { p_event?: string } | null)?.p_event
+  planReads.push(event ?? 'all')
+  return HttpResponse.json(rows.filter(row => (event === undefined || row.event_id === event) && (position === undefined || String(row.position) === position)))
 })
 
 beforeEach(() => {
@@ -104,11 +105,11 @@ describe('TRAK-601: the squad reads its training plan', { timeout: 20_000 }, () 
   it('one Got it for the whole plan, then Undo', async () => {
     renderApp('/player/event/tuesday')
     const card = await planCard()
-    await userEvent.click(await within(card).findByRole('button', { name: 'Got it' }))
+    await userEvent.click(await within(card).findByRole('button', { name: 'Got it: Training plan: Finishing' }))
     await waitFor(() => expect(calls).toEqual(['got_it:plan-task']))
-    await userEvent.click(await within(card).findByRole('button', { name: 'Undo Got it' }))
+    await userEvent.click(await within(card).findByRole('button', { name: 'Undo Got it: Training plan: Finishing' }))
     await waitFor(() => expect(calls).toEqual(['got_it:plan-task', 'undo:plan-task']))
-    expect(await within(card).findByRole('button', { name: 'Got it' })).toBeInTheDocument()
+    expect(await within(card).findByRole('button', { name: 'Got it: Training plan: Finishing' })).toBeInTheDocument()
   })
 
   it('a plan the coach changed after the Got it says Updated and asks again', async () => {
@@ -116,7 +117,7 @@ describe('TRAK-601: the squad reads its training plan', { timeout: 20_000 }, () 
     renderApp('/player/event/tuesday')
     const card = await planCard()
     expect(await within(card).findByText('Updated')).toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: 'Got it' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Got it: Training plan: Finishing' })).toBeInTheDocument()
   })
 
   it('Home\'s week says Plan ready, and the sheet says what the training works on', async () => {
@@ -143,5 +144,40 @@ describe('TRAK-601: the squad reads its training plan', { timeout: 20_000 }, () 
     const link = await screen.findByRole('link', { name: 'Plan' }, { timeout: 5000 })
     expect(link).toHaveAttribute('href', '/player/event/tuesday')
     expect(screen.getAllByRole('link', { name: 'Plan' })).toHaveLength(1)
+  })
+
+  // TRAK-676 (Makis's rules for every player screen): the plan's Got it is said to a screen reader, and waits offline.
+  it('TRAK-676: Got it and Undo are each said to a screen reader', async () => {
+    renderApp('/player/event/tuesday')
+    const card = await planCard()
+    await userEvent.click(await within(card).findByRole('button', { name: 'Got it: Training plan: Finishing' }))
+    expect(within(card).getByRole('status')).toHaveTextContent('Got it: Training plan: Finishing')
+    await userEvent.click(await within(card).findByRole('button', { name: 'Undo Got it: Training plan: Finishing' }))
+    expect(within(card).getByRole('status')).toHaveTextContent('Taken back. Got it: Training plan: Finishing')
+  })
+
+  it('TRAK-676: offline, Got it waits and the plan says why; back online, it answers', async () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      renderApp('/player/event/tuesday')
+      const card = await planCard()
+      expect(await within(card).findByRole('button', { name: 'Got it: Training plan: Finishing' })).toBeDisabled()
+      expect(within(card).getByText("You're offline. Try again when you're back online.")).toBeInTheDocument()
+      onLine.mockReturnValue(true)
+      window.dispatchEvent(new Event('online'))
+      await waitFor(() => expect(within(card).getByRole('button', { name: 'Got it: Training plan: Finishing' })).toBeEnabled())
+      expect(within(card).queryByText("You're offline. Try again when you're back online.")).toBeNull()
+    } finally { onLine.mockRestore() }
+  })
+
+  it('TRAK-676: a training whose plan asks nothing shows no offline line', async () => {
+    task = null
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      renderApp('/player/event/tuesday')
+      const card = await planCard()
+      expect(within(card).queryByRole('button', { name: /Got it/ })).toBeNull()
+      expect(within(card).queryByText("You're offline. Try again when you're back online.")).toBeNull()
+    } finally { onLine.mockRestore() }
   })
 })
