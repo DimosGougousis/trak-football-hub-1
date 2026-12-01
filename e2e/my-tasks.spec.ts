@@ -64,7 +64,8 @@ for (const [width, height] of [[390, 844], [1280, 800]] as const) {
     await page.goto('/player/home')
     const region = page.getByRole('region', { name: 'My tasks' })
     const titles = region.getByRole('article').getByRole('heading')
-    await expect(titles).toHaveText(['Read the plan for Tuesday', 'Watch the pressing clip before training', 'Bring your shin pads on Saturday'])
+    // Kostas, 1 Dec: still to answer before answered, so the answered shin pads go under See more.
+    await expect(titles).toHaveText(['Read the plan for Tuesday', 'Watch the pressing clip before training', 'Your first touch'])
     await expect(region.getByRole('article').first().getByText('Updated')).toBeVisible()
     await expect(region.getByRole('button', { name: 'See more (1)' })).toBeVisible()
     expect(await noSidewaysScroll(page)).toBeLessThanOrEqual(0)
@@ -73,6 +74,7 @@ for (const [width, height] of [[390, 844], [1280, 800]] as const) {
 
     await region.getByRole('button', { name: 'Done: Watch the pressing clip before training' }).click()
     await expect(region.getByRole('button', { name: 'Undo Done: Watch the pressing clip before training' })).toBeVisible()
+    await region.getByRole('button', { name: 'See more (1)' }).click()
     await region.getByRole('button', { name: 'Undo Done: Bring your shin pads on Saturday' }).click()
     await expect(region.getByRole('button', { name: 'Done: Bring your shin pads on Saturday' })).toBeVisible()
     await expect.poll(() => answers).toEqual(['answer video', 'undo shin-pads'])

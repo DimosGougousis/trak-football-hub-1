@@ -177,4 +177,24 @@ describe('TRAK-579: My tasks on the player Home', () => {
     expect(within(region).getByRole('heading', { level: 2 }).textContent).toBe('My tasks')
     expect(region.textContent).not.toMatch(/\d+ of \d+|\d+\/\d+/)
   })
+
+  // Kostas, 1 Dec live look: a new "Bring water" was hidden under See more behind tasks Paolo had already answered.
+  it('a task still to answer comes before answered ones, so a new one never hides under See more', async () => {
+    setup(() => [task('a', { due_at: inDays(1), answered: true }), task('b', { due_at: inDays(2), answered: true }),
+      task('c', { due_at: inDays(3), answered: true }), task('new', { due_at: inDays(5) })])
+    renderApp('/player/home')
+    const region = await section()
+    expect(cards(region).map(c => within(c).getByRole('heading').textContent)).toEqual(['Task new', 'Task a', 'Task b'])
+  })
+
+  it('an answered card stays where it is until the next visit, so the player sees the tick', async () => {
+    setup(() => [task('a', { due_at: inDays(1) }), task('b', { due_at: inDays(2) })])
+    renderApp('/player/home')
+    const region = await section()
+    await userEvent.click(within(region).getByRole('button', { name: 'Got it: Task a' }))
+    await waitFor(() => expect(calls).toHaveLength(1))
+    await within(region).findByRole('button', { name: 'Undo Got it: Task a' })
+    expect(cards(region).map(c => within(c).getByRole('heading').textContent)).toEqual(['Task a', 'Task b'])
+  })
 })
+

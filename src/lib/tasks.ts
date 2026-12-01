@@ -128,12 +128,13 @@ export function SeenOnOpen({ eventId }: { eventId: string }) {
 
 const dueMs = (t: MyTask) => (t.due_at ? Date.parse(t.due_at) : Infinity)
 
-/** What My tasks shows at `now`: no "seen" receipts and nothing past its due time; Updated first, then soonest due,
- *  then no due time. */
+/** What My tasks shows at `now`: no "seen" receipts and nothing past its due time; Updated first, then what's still to
+ *  answer before what's answered (Kostas, 1 Dec: a new task never hides behind answered ones), then soonest due, then no
+ *  due time. */
 export function tasksToShow(tasks: MyTask[], now: number): MyTask[] {
   return tasks
     .filter(t => t.answer_kind !== 'seen' && dueMs(t) > now)
-    .sort((a, b) => Number(b.outdated) - Number(a.outdated) || dueMs(a) - dueMs(b) || 0)
+    .sort((a, b) => Number(b.outdated) - Number(a.outdated) || Number(a.answered) - Number(b.answered) || dueMs(a) - dueMs(b) || 0)
 }
 
 /** "Due today" or "Due Sun 29 Nov", on the academy's clock: the last day it can be answered. A coach's task closes at

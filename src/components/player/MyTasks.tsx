@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { LoadError } from '@/components/trak/LoadError'
 import { SeeMoreList } from '@/components/trak/SeeMoreList'
@@ -21,7 +21,13 @@ export function MyTasks() {
   const online = useOnline()
   const [now, setNow] = useState(Date.now)
   const [said, setSaid] = useState('')
-  const shown = tasksToShow(data ?? [], now)
+  const sorted = tasksToShow(data ?? [], now)
+  // Kostas, 1 Dec: still to answer comes first, but a card stays where it is when it's answered, so the player sees
+  // their tick. The order is set again when a task arrives or leaves, and on the next visit.
+  const ids = sorted.map(t => t.task_id).sort().join(',')
+  const order = useRef<{ ids: string; order: string[] }>()
+  if (order.current?.ids !== ids) order.current = { ids, order: sorted.map(t => t.task_id) }
+  const shown = order.current.order.flatMap(id => sorted.filter(t => t.task_id === id))
 
   // Redraw when the soonest one falls due, so it leaves with its Undo (again if the timer fires a little early).
   const next = Math.min(...shown.map(t => (t.due_at ? Date.parse(t.due_at) : Infinity)))
@@ -50,7 +56,7 @@ export function MyTasks() {
     <section aria-labelledby="my-tasks" className="arc">
       {heading}
       {!online && <p className="mb-2 text-sm text-ink-2">{offlineLine()}</p>}
-      <div className="grid gap-4">
+      <div className="grid gap-2">
         <SeeMoreList items={shown} render={task => <TaskCard key={task.task_id} task={task} offline={!online} onAnswer={undo => send(task, undo)} />} />
       </div>
       <p role="status" aria-live="polite" className="sr-only">{said}</p>
