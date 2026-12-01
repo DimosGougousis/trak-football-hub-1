@@ -263,7 +263,8 @@ test('TRAK-427: New event on a phone keeps the bottom sheet', async ({ page, con
   await openNewEvent(page)
   const sheet = (await page.getByRole('dialog', { name: 'New event' }).boundingBox())!
   expect(Math.round(sheet.width)).toBe(390)
-  expect(Math.round(sheet.y + sheet.height)).toBe(844 - 64)
+  // TRAK-560: the sheet stops 74 px up (ABOVE_TAB_BAR), clear of the floating glass tab bar.
+  expect(Math.round(sheet.y + sheet.height)).toBe(844 - 74)
   expect(unexpected).toEqual([])
 })
 
