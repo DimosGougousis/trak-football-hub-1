@@ -3,14 +3,29 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import type { Database } from '@/integrations/supabase/types'
+import { currentLanguage, i18n } from '@/lib/i18n'
 
 /* TRAK-579 (coach–player P02): the player's own tasks from TRAK-578's my_tasks(), and their answers. The database
    decides what a player may see and answer; this only reads it, answers, and orders it for the screen. */
 
 export type MyTask = Database['public']['Functions']['my_tasks']['Returns'][number]
 
-/** The button: the one answer the coach asked for. "seen" is recorded on its own and never has one. */
-export const ANSWER: Record<string, string> = { got_it: 'Got it', done: 'Done', ready_for_review: 'Ready for review' }
+/** The button: the one answer the coach asked for, in the language showing (TRAK-677). "seen" is recorded on its own
+ *  and never has one. */
+export function answerWord(kind: string): string {
+  if (kind === 'got_it') return i18n.t('common:taskGotIt')
+  if (kind === 'done') return i18n.t('common:taskDone')
+  if (kind === 'ready_for_review') return i18n.t('common:taskReadyForReview')
+  return ''
+}
+
+/** TRAK-677 (Makis's rules: who it's from, plus what it's about): "Training plan" or "Announcement"; nothing for a task
+ *  the coach sent from "+", which is about itself. */
+export function aboutWord(sourceType: string | null): string {
+  if (sourceType === 'training_plan') return i18n.t('common:trainingPlan')
+  if (sourceType === 'announcement') return i18n.t('common:taskAnnouncement')
+  return ''
+}
 
 const key = (userId?: string) => ['my-tasks', userId] as const
 
@@ -116,10 +131,12 @@ export function tasksToShow(tasks: MyTask[], now: number): MyTask[] {
 }
 
 /** "Due today" or "Due Sun 29 Nov", on the academy's clock: the last day it can be answered. A coach's task closes at
- *  the academy's midnight after its day (P18), so the day named is the one just before the closing moment. */
+ *  the academy's midnight after its day (P18), so the day named is the one just before the closing moment.
+ *  TRAK-677: in the language showing ("Έως Κυρ 29 Νοε"). */
 export function dueLabel(dueAt: string, timeZone: string, now = Date.now()): string {
   const last = Date.parse(dueAt) - 1
   const day = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone })
-  if (day(last) === day(now)) return 'Due today'
-  return `Due ${new Date(last).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone })}`
+  if (day(last) === day(now)) return i18n.t('common:taskDueToday')
+  const locale = currentLanguage() === 'el' ? 'el-GR' : 'en-GB'
+  return i18n.t('common:taskDueOn', { day: new Date(last).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone }) })
 }

@@ -126,5 +126,21 @@
   "openReport": "Open report",
   "loadingReport": "Loading the report",
   "couldntLoadReport": "Couldn’t load the report.",
-  "allReports": "All reports"
+  "allReports": "All reports",
+  "myTasks": "My tasks",
+  "yourTasks": "your tasks",
+  "taskFromCoach": "From Coach",
+  "taskAnnouncement": "Announcement",
+  "taskGotIt": "Got it",
+  "taskDone": "Done",
+  "taskReadyForReview": "Ready for review",
+  "taskUndo": "Undo",
+  "taskTakenBack": "Taken back. {{what}}",
+  "taskDueToday": "Due today",
+  "taskDueOn": "Due {{day}}",
+  "taskDidntSave": "That didn't save. Try again.",
+  "offlineTryAgain": "You're offline. Try again when you're back online.",
+  "theTrainingPlan": "the training plan",
+  "theAnnouncements": "announcements",
+  "openLink": "Open link"
 }

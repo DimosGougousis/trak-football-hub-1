@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react'
 import { Button } from '@/components/arc/button/button'
+import { useTranslation } from '@/lib/i18n'
 
 /* TRAK-669 (coach–player rename 2/6, Makis's contract): a task's one answer, wherever a task asks for it. Until it is
    answered (or after the coach changed what it's about) it's the button; once answered it's a tick and the answer's
@@ -19,6 +20,7 @@ export function ConfirmButton({ label, answered, outdated = false, onAnswer, onU
   /** The task's title, so a screen reader hears which task each button answers ("Got it: Bring water"). */
   name?: string
 }) {
+  const { t } = useTranslation()
   const of = name ? `: ${name}` : ''
   if (!answered || outdated) {
     return <span><Button size="sm" disabled={disabled} aria-label={name ? `${label}${of}` : undefined} onClick={onAnswer}>{label}</Button></span>
@@ -27,6 +29,6 @@ export function ConfirmButton({ label, answered, outdated = false, onAnswer, onU
   if (!onUndo) return tick
   return <span className="flex items-center gap-3">
     {tick}
-    <Button size="sm" variant="ghost" disabled={disabled} aria-label={`Undo ${label}${of}`} onClick={onUndo}>Undo</Button>
+    <Button size="sm" variant="ghost" disabled={disabled} aria-label={`${t('common:taskUndo')} ${label}${of}`} onClick={onUndo}>{t('common:taskUndo')}</Button>
   </span>
 }
