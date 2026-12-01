@@ -142,5 +142,6 @@
   "offlineTryAgain": "You're offline. Try again when you're back online.",
   "theTrainingPlan": "the training plan",
   "theAnnouncements": "announcements",
-  "openLink": "Open link"
+  "openLink": "Open link",
+  "taskYouSaid": "You said “{{answer}}”"
 }

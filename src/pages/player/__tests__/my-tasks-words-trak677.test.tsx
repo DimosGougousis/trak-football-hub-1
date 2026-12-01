@@ -88,4 +88,18 @@ describe('TRAK-677: My tasks says what each task is about, in the language showi
     expect(within(panel).getByRole('link', { name: 'Άνοιγμα συνδέσμου' })).toHaveAttribute('href', NOTICE.link)
     expect(within(panel).getByRole('button', { name: `Εντάξει: ${NOTICE.body}` })).toHaveTextContent('Εντάξει')
   })
+
+  it('TRAK-678 in Greek: an answered announcement says so in words in the bell, with no tick', async () => {
+    answered = { notice: true }
+    await showLanguage('el')
+    renderApp('/player/home')
+    await screen.findByRole('region', { name: 'Οι εργασίες μου' }, { timeout: 5000 })
+    await userEvent.click(await screen.findByRole('button', { name: /^Alerts/ }))
+    const panel = await screen.findByRole('dialog', { name: 'Alerts' })
+    await userEvent.click(await within(panel).findByRole('button', { name: /^Από τον προπονητή, / }))
+    const said = within(panel).getByText('Απαντήσατε «Εντάξει»')
+    expect(said.querySelector('svg')).toBeNull()
+    expect(said.parentElement?.querySelector('svg')).toBeNull()
+    expect(within(panel).queryByRole('button', { name: /Εντάξει/ })).toBeNull()
+  })
 })

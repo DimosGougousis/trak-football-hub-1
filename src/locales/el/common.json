@@ -142,5 +142,6 @@
   "offlineTryAgain": "Είστε εκτός σύνδεσης. Δοκιμάστε ξανά μόλις συνδεθείτε.",
   "theTrainingPlan": "το πλάνο προπόνησης",
   "theAnnouncements": "τις ανακοινώσεις",
-  "openLink": "Άνοιγμα συνδέσμου"
+  "openLink": "Άνοιγμα συνδέσμου",
+  "taskYouSaid": "Απαντήσατε «{{answer}}»"
 }
