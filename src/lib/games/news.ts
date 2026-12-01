@@ -99,7 +99,8 @@ export function newsAlert(item: NewsItem, as: 'player' | 'parent', childFirst: s
   const result = item.score ? `${ours > theirs ? 'won' : ours < theirs ? 'lost' : 'drew'} ${ours}–${theirs}` : null
   const when = `${eventDay(item.event)}, ${item.event.time ?? 'time to be confirmed'}`
   const title = as === 'player'
-    ? review ? `${item.coachName ? `Coach ${item.coachName}` : 'Your coach'} reviewed your match`
+    // Fix 8 (Kostas, 1 Dec): one word for the match's evaluation, everywhere.
+    ? review ? `${item.coachName ? `Coach ${item.coachName}` : 'Your coach'} evaluated your match`
       : item.kind === 'plan_changed' ? 'Your game plan changed' : 'Your game plan is in'
     : review ? `How ${childFirst}’s match went`
       : `${item.kind === 'plan_changed' ? 'Changed: ' : ''}${childFirst} ${ROLE_WORDS[item.role ?? ''] ?? 'starts'}`
@@ -107,7 +108,7 @@ export function newsAlert(item: NewsItem, as: 'player' | 'parent', childFirst: s
     id: `news-${review ? 'review' : 'plan'}-${item.eventId}`, title, date: item.at,
     description: [eventHeading(item.event), review ? result : when].filter(Boolean).join(' · '),
     path: `/${as}/event/${item.eventId}#${review ? 'review' : 'game-plan'}`,
-    action: review ? 'Read review' : as === 'player' ? 'Open game plan' : 'Open match',
+    action: review ? 'Read evaluation' : as === 'player' ? 'Open game plan' : 'Open match',
   }
 }
 
