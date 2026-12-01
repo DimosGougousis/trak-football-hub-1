@@ -358,7 +358,8 @@ for (const [label, width, height, rail] of [
     const views = page.getByRole('radiogroup', { name: 'Squad view' }).getByRole('radio')
     await expect(views).toHaveText(['Players', 'Attributes', 'Availability']) // TRAK-283: Games left Squad
     const playersView = page.getByRole('region', { name: 'Players', exact: true })
-    await expect(playersView.getByRole('list', { name: 'Players' }).getByRole('listitem').first()).toBeVisible()
+    // TRAK-654: the players sit in a list per position under "Filter by position" (24 Nov), one tile each.
+    await expect(playersView.getByRole('listitem').first()).toBeVisible()
 
     // The wide page, right of the side menu on a laptop: no 430 px column.
     const panel = (await playersView.boundingBox())!
@@ -366,9 +367,9 @@ for (const [label, width, height, rail] of [
     expect(Math.round(panel.x)).toBeGreaterThanOrEqual(rail)
 
     // Picking a player opens their own page: their address, the page's whole width, and no list beside it.
-    const list = playersView.getByRole('list', { name: 'Players' })
+    const list = playersView.getByRole('group', { name: 'Filter by position' })
     const name = players[0].player_name
-    await list.getByRole('button').first().click()
+    await playersView.getByRole('button', { name: new RegExp(`^${name},`) }).click()
     await expect(page).toHaveURL(/\/coach\/squad\/player\/sq-1$/)
     // The profile is the article named after the player (their assessment cards are articles too).
     const profile = playersView.getByRole('article', { name: new RegExp(`^${name},`) })
@@ -614,15 +615,19 @@ for (const [width, height, label] of [[1440, 900, 'a laptop'], [390, 844, 'a pho
   })
 }
 
-// TRAK-463: on a wide monitor the page fills the screen, so Squad's rows flow into columns instead of 2,000 px rows.
-test('TRAK-463: Squad lists its players in columns on a 2,560 px monitor, one column on a laptop', async ({ page, context }) => {
+// TRAK-463: on a wide monitor the page fills the screen, so Squad's players flow into columns instead of 2,000 px rows.
+// TRAK-654: since Squad groups its players by position (24 Nov), the position groups sit two across from a laptop up,
+// each a grid of tiles that fills its half; a phone stacks the groups in one column.
+test('TRAK-463: Squad lists its players in columns on a 2,560 px monitor, one column of groups on a phone', async ({ page, context }) => {
   const { unexpected, errors } = await open(page, context, 'coach', '/coach/squad', 2560, 1440)
-  const list = page.getByRole('list', { name: 'Players' })
-  await expect(list.getByRole('listitem').first()).toBeVisible()
-  const columns = () => list.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)
-  await expect.poll(columns).toBeGreaterThan(1)
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await expect.poll(columns).toBe(1)
+  const tiles = page.getByRole('region', { name: 'Players', exact: true }).getByRole('list').first()
+  await expect(tiles.getByRole('listitem').first()).toBeVisible()
+  const groups = () => tiles.evaluate(el => getComputedStyle(el.closest('section')!.parentElement!).gridTemplateColumns.split(' ').length)
+  const tileColumns = () => tiles.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+  await expect.poll(groups).toBe(2)
+  await expect.poll(tileColumns).toBeGreaterThan(8)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(groups).toBe(1)
   expect(unexpected).toEqual([])
   expect(errors).toEqual([])
 })
