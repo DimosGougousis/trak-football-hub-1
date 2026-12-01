@@ -302,7 +302,7 @@ test.describe('TRAK-182 coach screens', () => {
     expect(errors).toEqual([])
   })
 
-  // TRAK-182 part 7: the assessment one step per screen, ending in Review.
+  // TRAK-182 part 7: the assessment one step per screen, ending in Review. TRAK-559: 3 steps (Player & bands, Message & note, Review).
   test('coach assess, through the steps', async ({ page, context }, testInfo) => {
     const unexpected: string[] = [], errors: string[] = []
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
@@ -310,7 +310,7 @@ test.describe('TRAK-182 coach screens', () => {
     await page.goto('/coach/assess')
     await page.getByRole('combobox', { name: 'Player' }).click()
     await page.getByRole('option', { name: 'Bukayo Saka' }).click()
-    await page.getByRole('button', { name: 'Next' }).click()
+    // TRAK-559: the bands share step 1 with the player, so no Next before them.
     const slider = page.getByRole('slider', { name: 'Work Rate' })
     await slider.focus()
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
@@ -360,7 +360,8 @@ test.describe('TRAK-425 Assess player on a laptop', () => {
     await expect(page.getByText('Bukayo Saka')).toHaveCount(1)
     await steps.getByRole('button', { name: /Review/ }).click()
     await expect(page.getByRole('button', { name: 'Publish' }).or(page.getByRole('button', { name: 'Save' })).first()).toBeVisible()
-    await steps.getByRole('button', { name: /Ratings/ }).click()
+    // TRAK-559: the bands are on step 1, Player & bands.
+    await steps.getByRole('button', { name: /Player & bands/ }).click()
     await expect(page.getByRole('slider', { name: 'Work Rate' })).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('coach-assess-laptop.png') })
     expect(unexpected).toEqual([])
@@ -552,7 +553,8 @@ test.describe('TRAK-221 assessment sliders under a finger', () => {
     await page.goto('/coach/assess')
     await page.getByRole('combobox', { name: 'Player' }).click()
     await page.getByRole('option', { name: 'Bukayo Saka' }).click()
-    await page.getByRole('button', { name: 'Next' }).click()
+    // TRAK-559: the bands show on step 1 once the player is picked.
+    await expect(page.getByRole('slider', { name: 'Work Rate' })).toBeVisible()
     const cdp = await context.newCDPSession(page)
     const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
