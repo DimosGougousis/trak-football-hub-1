@@ -2790,26 +2790,6 @@ export type Database = {
           title: string
         }[]
       }
-      my_training_plans: {
-        Args: never
-        Returns: {
-          area: string
-          conditions: string
-          direction: string
-          event_date: string
-          event_id: string
-          how: string
-          minutes: number
-          name: string
-          numbers: string
-          part: string
-          position: number
-          session_id: string | null
-          targets: string
-          trak_drill: string | null
-          trak_level: number | null
-        }[]
-      }
       respond_to_task: {
         Args: { p_child?: string; p_task_id: string }
         Returns: undefined
@@ -2826,10 +2806,6 @@ export type Database = {
           p_squad_player_id: string | null
           p_title: string
         }
-        Returns: string
-      }
-      post_announcement: {
-        Args: { p_body: string; p_got_it_by?: string; p_link?: string; p_squad: string }
         Returns: string
       }
       publish_announcement: {
