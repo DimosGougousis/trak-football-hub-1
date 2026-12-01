@@ -20,7 +20,8 @@ export interface NotificationItem {
   /** Trak (TRAK-163): shown under the description when the row is expanded (TRAK-226: the description itself is never repeated). */
   details?: ReactNode;
   /** Trak (TRAK-163): a primary action in the expanded row, e.g. open the event. */
-  action?: { label: string; onSelect: () => void };
+  /** TRAK-676: `name`, when the label alone doesn't say what it answers, is the button's name for a screen reader. */
+  action?: { label: string; onSelect: () => void; name?: string };
 }
 
 export interface NotificationCenterProps {
@@ -226,7 +227,7 @@ export function NotificationCenter({ notifications: initial, label = "Notificati
                   {expandedId === item.id && <motion.div className={styles.details} initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={reduce ? fadeOut : { height: 0, opacity: 0, transition: { height: motionTokens.spring.smooth, opacity: exitFast } }} transition={height}>
                     {item.details}
                     <div className={styles.itemActions}>
-                      {item.action && <button type="button" onClick={() => { if (!item.read) toggleRead(item); setOpen(false); item.action!.onSelect(); }}>{item.action.label}</button>}
+                      {item.action && <button type="button" aria-label={item.action.name} onClick={() => { if (!item.read) toggleRead(item); setOpen(false); item.action!.onSelect(); }}>{item.action.label}</button>}
                       <button type="button" onClick={() => toggleRead(item)}><MorphWidth reduce={reduce} morphKey={item.read ? "read" : "unread"}>
                         <span className={styles.actionIcon}><AnimatePresence mode="popLayout" initial={false}><Swap key={item.read ? "unread" : "read"} className={styles.actionGlyph} initial={reduce ? { opacity: 0 } : iconIn} animate={shown} exit={reduce ? fadeOut : { ...iconIn, transition: exitFast }} transition={reduce ? instant : motionTokens.spring.snappy}>{item.read ? <CircleDot size={14} strokeWidth={1.75} aria-hidden="true" /> : <Check size={14} strokeWidth={1.75} aria-hidden="true" />}</Swap></AnimatePresence></span>
                         <SwapText reduce={reduce}>{item.read ? "Mark unread" : "Mark read"}</SwapText>

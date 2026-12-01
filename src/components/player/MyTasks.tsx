@@ -1,9 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { LoadError } from '@/components/trak/LoadError'
 import { SeeMoreList } from '@/components/trak/SeeMoreList'
 import { TaskCard } from '@/components/trak/TaskCard'
 import { ANSWER, tasksToShow, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
+import { OFFLINE_LINE, useOnline } from '@/lib/online'
 
 /* TRAK-579 (coach–player P02, Makis's PR list of 23 Nov): what the coach asked the player to confirm, on Home under
    the week. One card per task with the one answer it asks for; Undo until it's due, then the card goes. A Got it the
@@ -11,19 +12,10 @@ import { ANSWER, tasksToShow, useAnswerTask, useMyTasks, type MyTask } from '@/l
    every academy with the tasks switch off (my_tasks returns no rows), so no empty line and no skeleton that vanishes.
    TRAK-669: each card is TaskCard, its button ConfirmButton (src/components/trak/, Makis's contract). */
 
-const onlineStore = {
-  subscribe: (changed: () => void) => {
-    window.addEventListener('online', changed)
-    window.addEventListener('offline', changed)
-    return () => { window.removeEventListener('online', changed); window.removeEventListener('offline', changed) }
-  },
-  read: () => navigator.onLine,
-}
-
 export function MyTasks() {
   const { data, isError, isFetching, refetch } = useMyTasks()
   const answer = useAnswerTask()
-  const online = useSyncExternalStore(onlineStore.subscribe, onlineStore.read)
+  const online = useOnline()
   const [now, setNow] = useState(Date.now)
   const [said, setSaid] = useState('')
   const shown = tasksToShow(data ?? [], now)
@@ -54,7 +46,7 @@ export function MyTasks() {
   return (
     <section aria-labelledby="my-tasks" className="arc">
       {heading}
-      {!online && <p className="mb-2 text-sm text-ink-2">You're offline. Try again when you're back online.</p>}
+      {!online && <p className="mb-2 text-sm text-ink-2">{OFFLINE_LINE}</p>}
       <div className="grid gap-4">
         <SeeMoreList items={shown} render={task => <TaskCard key={task.task_id} task={task} offline={!online} onAnswer={undo => send(task, undo)} />} />
       </div>
