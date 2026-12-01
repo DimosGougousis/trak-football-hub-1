@@ -105,6 +105,6 @@ describe('TRAK-289: After the match on a guardian\'s event page', () => {
 
   it('the event card says Coach\'s review', async () => {
     renderParent(<ParentUpcomingEvents />, '/parent/home')
-    expect(await screen.findByText('Coach’s review')).toBeInTheDocument()
+    expect(await screen.findByText('Coach’s evaluation')).toBeInTheDocument()
   })
 })

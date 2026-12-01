@@ -57,7 +57,7 @@ function Events() {
                         </p>
                       </div>
                       <div className="text-right shrink-0 self-center">
-                        {reviewOf(match) ? <span className="arc"><Badge size="sm" tone="success">Coach’s review</Badge></span>
+                        {reviewOf(match) ? <span className="arc"><Badge size="sm" tone="success">Coach’s evaluation</Badge></span>
                           : <ParentRating rating={match.computed_rating} />}
                         <p className="text-[11px] text-ink-2 mt-1">{matchResult(match)
                           ? `${matchResult(match)} ${match.team_score}–${match.opponent_score}` : 'Score not recorded'}</p>
