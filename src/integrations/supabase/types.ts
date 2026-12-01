@@ -2139,6 +2139,7 @@ export type Database = {
       }
       task_responses: {
         Row: {
+          answer_kind: string
           responded_at: string
           responder_user_id: string
           source_version: number
@@ -2146,6 +2147,7 @@ export type Database = {
           task_id: string
         }
         Insert: {
+          answer_kind: string
           responded_at?: string
           responder_user_id: string
           source_version: number
@@ -2153,6 +2155,7 @@ export type Database = {
           task_id: string
         }
         Update: {
+          answer_kind?: string
           responded_at?: string
           responder_user_id?: string
           source_version?: number
