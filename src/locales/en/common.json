@@ -143,5 +143,6 @@
   "theTrainingPlan": "the training plan",
   "theAnnouncements": "announcements",
   "openLink": "Open link",
-  "taskYouSaid": "You said “{{answer}}”"
+  "taskYouSaid": "You said “{{answer}}”",
+  "openPlan": "Open plan"
 }

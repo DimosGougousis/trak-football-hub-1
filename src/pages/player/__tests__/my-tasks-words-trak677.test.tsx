@@ -28,7 +28,7 @@ const TASKS = [
   { task_id: 'by-hand', title: 'Bring water', source_type: 'manual', source_id: null, answer_kind: 'done' },
   { task_id: 'plan', title: 'Training plan: Finishing', source_type: 'training_plan', source_id: 'tuesday', answer_kind: 'got_it' },
   { task_id: 'notice', title: NOTICE.body, source_type: 'announcement', source_id: NOTICE.id, answer_kind: 'got_it' },
-].map(t => ({ ...t, due_at: DUE, time_zone: 'Asia/Dubai', answered: false, outdated: false }))
+].map((t, i) => ({ ...t, due_at: DUE, time_zone: 'Asia/Dubai', answered: false, outdated: false, sent_at: ago(3 - i) }))
 
 beforeEach(() => {
   answered = {}
@@ -52,6 +52,11 @@ beforeEach(() => {
 })
 afterEach(async () => { cleanup(); await showLanguage('en') })
 
+/** A bell row's toggle, by a line it shows (TRAK-685: several rows are "From Coach" now). */
+const row = async (panel: HTMLElement, text: string) => {
+  await within(panel).findAllByRole('button', { name: /Show details$/ })
+  return within(panel).getAllByRole('button', { name: /Show details$/ }).find(b => b.textContent?.includes(text))!
+}
 const card = (region: HTMLElement, title: string) =>
   within(region).getAllByRole('article').find(article => within(article).getByRole('heading').textContent === title)!
 
@@ -87,7 +92,8 @@ describe('TRAK-677: My tasks says what each task is about, in the language showi
     await screen.findByRole('region', { name: 'Οι εργασίες μου' }, { timeout: 5000 })
     await userEvent.click(await screen.findByRole('button', { name: /^Alerts/ }))
     const panel = await screen.findByRole('dialog', { name: 'Alerts' })
-    const item = await within(panel).findByRole('button', { name: /^Από τον προπονητή, / })
+    const item = await row(panel, NOTICE.body)
+    expect(item).toHaveAccessibleName(/^Από τον προπονητή, /)
     await userEvent.click(item)
     expect(within(panel).getByRole('link', { name: 'Άνοιγμα συνδέσμου' })).toHaveAttribute('href', NOTICE.link)
     expect(within(panel).getByRole('button', { name: `Εντάξει: ${NOTICE.body}` })).toHaveTextContent('Εντάξει')
@@ -100,7 +106,7 @@ describe('TRAK-677: My tasks says what each task is about, in the language showi
     await screen.findByRole('region', { name: 'Οι εργασίες μου' }, { timeout: 5000 })
     await userEvent.click(await screen.findByRole('button', { name: /^Alerts/ }))
     const panel = await screen.findByRole('dialog', { name: 'Alerts' })
-    await userEvent.click(await within(panel).findByRole('button', { name: /^Από τον προπονητή, / }))
+    await userEvent.click(await row(panel, NOTICE.body))
     const said = within(panel).getByText('Απαντήσατε «Εντάξει»')
     expect(said.querySelector('svg')).toBeNull()
     // Kostas, 1 Dec: the bell's own detail size, smaller than the link beside it.
@@ -120,6 +126,35 @@ describe('TRAK-677: My tasks says what each task is about, in the language showi
     expect(within(card(region, 'Training plan: Finishing')).getByText(`From Coach · Training plan · ${due}`)).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: /^Alerts/ }))
     const panel = await screen.findByRole('dialog', { name: 'Alerts' })
-    expect(await within(panel).findByRole('button', { name: /^From Coach Alex Ferguson, / })).toBeInTheDocument()
+    expect(await row(panel, NOTICE.body)).toHaveAccessibleName(/^From Coach Alex Ferguson, /)
+  })
+
+  it('TRAK-685: the bell lists a task from "+" and a training plan, answers the task, and opens the plan', async () => {
+    named = true
+    renderApp('/player/home')
+    const region = await screen.findByRole('region', { name: 'My tasks' }, { timeout: 5000 })
+    await userEvent.click(await screen.findByRole('button', { name: /^Alerts/ }))
+    const panel = await screen.findByRole('dialog', { name: 'Alerts' })
+    const due = dueLabel(DUE, 'Asia/Dubai')
+    expect(within(panel).getByText(`Bring water · ${due}`)).toBeInTheDocument()
+    expect(within(panel).getByText(`Training plan: Finishing · ${due}`)).toBeInTheDocument()
+    // Newest first: the announcement (sent an hour ago), the plan, then the task from "+".
+    const titles = within(panel).getAllByRole('button', { name: /^From Coach.*Show details$/ }).map(b => b.getAttribute('aria-label'))
+    expect(titles).toEqual([expect.stringMatching(/^From Coach Alex Ferguson, /), expect.stringMatching(/^From Coach, /), expect.stringMatching(/^From Coach Alex Ferguson, /)])
+    await userEvent.click(within(panel).getAllByRole('button', { name: /^From Coach Alex Ferguson, .*Show details$/ })[1])
+    await userEvent.click(within(panel).getByRole('button', { name: 'Done: Bring water' }))
+    // One answer in both places: My tasks shows it answered.
+    expect(await within(region).findByRole('button', { name: 'Undo Done: Bring water' })).toBeInTheDocument()
+  })
+
+  it('TRAK-685: the plan in the bell opens the training', async () => {
+    renderApp('/player/home')
+    await screen.findByRole('region', { name: 'My tasks' }, { timeout: 5000 })
+    await userEvent.click(await screen.findByRole('button', { name: /^Alerts/ }))
+    const panel = await screen.findByRole('dialog', { name: 'Alerts' })
+    await userEvent.click(await row(panel, 'Training plan: Finishing'))
+    expect(within(panel).getByRole('button', { name: 'Open plan' })).toBeInTheDocument()
+    // A plan is read before its Got it, on the training's page: no Got it in the bell.
+    expect(within(panel).queryByRole('button', { name: /^Got it: Training plan/ })).toBeNull()
   })
 })
