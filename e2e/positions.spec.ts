@@ -7,10 +7,13 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 const coachId = '97352000-0000-4000-8000-000000000001'
 type Row = Record<string, unknown>
 
+// TRAK-653: they joined the squad 5 days ago, so none is due an assessment yet. Home's "If you have time" offers one
+// Players job, and assessing comes before placing players (TRAK-610).
+const JOINED = new Date(Date.now() - 5 * 86_400_000).toISOString()
 async function backend(context: BrowserContext, unexpected: string[]) {
   const players: Row[] = Array.from({ length: 24 }, (_, i) => ({
     id: `sq-${i + 1}`, coach_user_id: coachId, player_name: `Synthetic Player ${String(i + 1).padStart(2, '0')}`, position: null,
-    age_group: 'U16', shirt_number: i + 1, status: 'active', linked_player_id: `child-${i + 1}`, created_at: '2026-10-01T08:00:00Z',
+    age_group: 'U16', shirt_number: i + 1, status: 'active', linked_player_id: `child-${i + 1}`, created_at: JOINED,
   }))
   const waiting = new Set(['sq-23', 'sq-24'])
   const plans: Row[] = []
@@ -59,7 +62,7 @@ const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentEl
 const PICKS = ['Goalkeeper', 'Goalkeeper', ...Array(7).fill('Defender'), ...Array(7).fill('Midfielder'), ...Array(6).fill('Attacker')]
 
 for (const [width, height] of [[1280, 800], [390, 844]] as const) {
-  test(`positions at ${width} px: Needs you asks, all 22 placed with taps, the card goes`, async ({ context, page }, testInfo) => {
+  test(`positions at ${width} px: Home asks, all 22 placed with taps, the ask goes`, async ({ context, page }, testInfo) => {
     const unexpected: string[] = []
     await backend(context, unexpected)
     await page.setViewportSize({ width, height })
@@ -99,7 +102,7 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await page.getByRole('button', { name: 'Next: Share' }).click()
     await expect(page.getByRole('heading', { name: 'What goes out' })).toBeVisible()
     await page.goto('/coach/home')
-    await expect(page.getByRole('heading', { name: /^Needs you/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'To-do', level: 2 })).toBeVisible()
     await expect(page.getByText(/players? needs? a position$/)).toHaveCount(0)
     expect(unexpected).toEqual([])
   })

@@ -123,9 +123,9 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await expect(page.getByText(/^The next reports open /)).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath(`published-${width}.png`) })
 
-    // Home again: the card has gone.
+    // Home again: the card has gone. TRAK-653: the new Home's To-do (TRAK-606) is where it was.
     await page.goto('/coach/home')
-    await expect(page.getByRole('heading', { name: /^Needs you/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'To-do', level: 2 })).toBeVisible()
     await expect(page.getByText('Reports ready')).toHaveCount(0)
     expect(unexpected).toEqual([])
   })
