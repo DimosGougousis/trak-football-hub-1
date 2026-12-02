@@ -4,7 +4,7 @@
  * on a phone, in place on a laptop. A draft has Publish as its main button and Delete draft in the menu. The 4-step
  * form is gone, and no theme is asked. Test people and clubs are invented or named after footballers.
  */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -90,7 +90,7 @@ beforeEach(() => {
     rpc('coach_squad_player_consent_required', () => false), rpc('feature_on', () => true), rpc('game_plan_changes', () => []),
   )
 })
-afterEach(() => { cleanup(); localStorage.clear(); window.matchMedia = realMatchMedia })
+afterEach(() => { cleanup(); localStorage.clear(); window.matchMedia = realMatchMedia; vi.restoreAllMocks() })
 
 const group = (name: string) => screen.getByText(name, { selector: 'dt' }).nextElementSibling as HTMLElement
 
@@ -128,9 +128,8 @@ describe("TRAK-689: an event's Logistics, a pencil per group", { timeout: 20_000
     await user.click(within(sheet).getByRole('button', { name: 'League' }))
     await user.click(within(sheet).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(asked.patches).toHaveLength(1))
-    expect(asked.patches[0]).toMatchObject({ id: 'g1', body: { opponent: 'Harbour Town', competition: 'league', title: 'vs Harbour Town', venue: 'Rehearsal Park', family_note: 'Bring water' } })
-    // J8.4: an edit never touches whether the event is published.
-    expect(asked.patches[0].body).not.toHaveProperty('published')
+    // Only the Match group's columns are written: nothing another group holds, and never whether it is published (J8.4).
+    expect(asked.patches[0]).toEqual({ id: 'g1', body: { opponent: 'Harbour Town', competition: 'league', title: 'vs Harbour Town', home_away: 'home' } })
     await waitFor(() => expect(asked.emails).toBe(1))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Match' })).toBeNull())
     expect(window.location.pathname).toBe('/coach/matches/g1')
@@ -182,7 +181,8 @@ describe("TRAK-689: an event's Logistics, a pencil per group", { timeout: 20_000
     expect(await within(sheet).findByText("That isn't a Google Maps or Apple Maps link, so it won't be saved.")).toBeInTheDocument()
     await user.click(within(sheet).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(asked.patches).toHaveLength(1))
-    expect(asked.patches[0].body.venue).toBe('United Ground')
+    // Where writes the venue alone, so a message or a time saved a moment ago is never put back.
+    expect(asked.patches[0].body).toEqual({ venue: 'United Ground' })
   })
 
   // TRAK-161: said as the coach types, when families won't see the message.
@@ -209,9 +209,12 @@ describe("TRAK-689: an event's Logistics, a pencil per group", { timeout: 20_000
     await user.click(await screen.findByRole('button', { name: 'Edit Where' }))
     expect(within(group('Where')).getByLabelText('Venue')).toHaveValue('Rehearsal Park')
     expect(screen.queryByRole('dialog', { name: 'Where' })).toBeNull()
+    // One group at a time: another pencil would throw away what's typed.
+    expect(screen.queryByRole('button', { name: /^Edit / })).toBeNull()
     await user.click(within(group('Where')).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByLabelText('Venue')).toBeNull()
     expect(group('Where')).toHaveTextContent('Rehearsal Park')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Where' })).toHaveFocus())
   })
 
   it('a draft: Publish is the main button on Logistics, and the menu deletes the draft and leaves for Matches', async () => {
@@ -220,6 +223,12 @@ describe("TRAK-689: an event's Logistics, a pencil per group", { timeout: 20_000
     renderApp('/coach/matches/g1')
     await user.click(await screen.findByRole('button', { name: 'Publish' }))
     await waitFor(() => expect(asked.patches).toEqual([{ id: 'g1', body: { published: true } }]))
+    // Delete asks first: it takes any plan written for the match with it.
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'More actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete draft' }))
+    expect(ask).toHaveBeenCalledWith('Delete the draft “vs Parkview Athletic”? Anything planned for it is deleted too.')
+    expect(asked.deletes).toEqual([])
     await user.click(screen.getByRole('button', { name: 'More actions' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Delete draft' }))
     await waitFor(() => expect(asked.deletes).toEqual(['g1']))
@@ -287,6 +296,21 @@ describe("TRAK-689: an event's own page", { timeout: 20_000 }, () => {
     for (const row of asked.inserts) expect(row).toMatchObject({ series_id: series, published: false, coach_user_id: COACH.id, squad: 'U16', title: 'Team photo' })
   })
 
+  it('a repeat that ends on its first day makes no series', async () => {
+    const user = userEvent.setup()
+    const start = soon()
+    const asked = events([other('o1', start)])
+    renderApp('/coach/events/o1')
+    await user.click(await screen.findByRole('button', { name: 'Edit When' }))
+    const sheet = await screen.findByRole('dialog', { name: 'When' })
+    await user.click(within(sheet).getByRole('switch', { name: 'Repeats weekly' }))
+    await pickDate(user, 'Ends on', new Date(start + 4 * 60 * MINUTE).toISOString().slice(0, 10))
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(asked.patches).toHaveLength(1))
+    expect(asked.patches[0].body).not.toHaveProperty('series_id')
+    expect(asked.inserts).toEqual([])
+  })
+
   it('an event in a weekly series asks which weeks; This and following writes each week on its own date', async () => {
     const user = userEvent.setup()
     const start = soon()
@@ -301,8 +325,28 @@ describe("TRAK-689: an event's own page", { timeout: 20_000 }, () => {
     await user.type(venue, 'Clubhouse')
     await user.click(within(sheet).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(asked.patches).toHaveLength(2))
-    expect(asked.patches.map(patch => [patch.id, patch.body.venue, patch.body.event_date]).sort()).toEqual(
-      weeks.map(week => [week.id, 'Clubhouse', week.event_date]).sort())
+    // Each week takes the venue and nothing else: its own date, title, time and message stay as they are.
+    expect(asked.patches.sort((a, b) => a.id!.localeCompare(b.id!))).toEqual(weeks.map(week => ({ id: week.id, body: { venue: 'Clubhouse' } })))
+  })
+
+  it('This and following from When gives each week the new time on its own date', async () => {
+    const user = userEvent.setup()
+    const start = soon()
+    const weeks = [other('w1', start, { series_id: 's1' }), other('w2', start + 7 * DAY, { series_id: 's1' })]
+    const asked = events(weeks)
+    renderApp('/coach/events/w1')
+    await user.click(await screen.findByRole('button', { name: 'Edit When' }))
+    const sheet = await screen.findByRole('dialog', { name: 'When' })
+    await user.click(within(sheet).getByRole('button', { name: 'This and following weeks' }))
+    await user.click(within(sheet).getByRole('button', { name: '60 min' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(asked.patches).toHaveLength(2))
+    for (const week of weeks) {
+      const body = asked.patches.find(patch => patch.id === week.id)!.body
+      expect(Object.keys(body).sort()).toEqual(['end_time', 'ends_at', 'event_date', 'meet_time', 'start_time', 'starts_at'])
+      expect(body).toMatchObject({ event_date: week.event_date, start_time: week.start_time, starts_at: week.starts_at })
+      expect(Date.parse(body.ends_at as string) - Date.parse(week.starts_at)).toBe(60 * MINUTE)
+    }
   })
 
   // J8.5, TRAK-158: never "Saved" for all when a week was refused; the clash is named and the editor stays.

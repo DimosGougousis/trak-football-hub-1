@@ -156,6 +156,8 @@ describe('TRAK-182: the quick-add button', { timeout: 20_000 }, () => {
     await userEvent.click(within(form).getByRole('button', { name: 'More details' }))
     await waitFor(() => expect(inserted).toHaveLength(1))
     expect(inserted[0]).toMatchObject({ event_type: 'match', opponent: 'Synthetic Rovers', published: false })
+    // The coach is told the draft exists before its page opens.
+    expect(await screen.findByText('Draft saved')).toBeInTheDocument()
     // Games is off here, so the match opens on the plain event page.
     await waitFor(() => expect(window.location.pathname).toBe('/coach/events/new-1'))
     expect(document.querySelector('[aria-label="Event steps"]')).toBeNull()

@@ -4,7 +4,7 @@ import { useFeature } from '@/components/trak/parked'
 import {
   COMPETITIONS, DURATIONS, FAMILY_NOTE_MAX, WEEKDAYS, blankRepeat, dateAsDay, dayAsDate, type EventForm, type EventRow, type Repeat,
 } from '@/lib/coach-events'
-import { COMPETITION_WORD, WEEKDAY_WORD, canRepeat, type EventGroup, type GroupDraft, type Scope } from '@/lib/event-edit'
+import { COMPETITION_WORD, WEEKDAY_WORD, canRepeat, repeatDays, type EventGroup, type GroupDraft, type Scope } from '@/lib/event-edit'
 import { familyNoteProblem } from '@/lib/event-share'
 import { isMapsUrl, joinVenue, splitVenue } from '@/lib/venue-link'
 import { describeEventKit } from '@/lib/kit-templates'
@@ -104,7 +104,7 @@ export function EventGroupFields({ group, row, draft, onChange, venues, childNam
       <Switch label={t('coachSchedule:repeatsWeekly')} checked={repeat.on} onCheckedChange={on => setRepeat({ on })} />
       {repeat.on && <>
         <ChipGroup label={t('coachSchedule:repeatOn')} options={WEEKDAYS.map((_, day) => ({ value: String(day), label: t(WEEKDAY_WORD[day]) }))}
-          value={repeat.days.map(String)} onValueChange={next => setRepeat({ days: next.map(Number).sort() })} />
+          value={repeatDays(draft).map(String)} onValueChange={next => setRepeat({ days: next.map(Number) })} />
         <DatePicker label={t('coachSchedule:endsOn')} value={dayAsDate(repeat.until)}
           onChange={date => { if (date) setRepeat({ until: dateAsDay(date) }) }} clearable={false} placeholder={t('coachSchedule:pickLastDate')}
           format={dayFormat} locale={locale} />

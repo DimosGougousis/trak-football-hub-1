@@ -150,6 +150,8 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
     setSaving(false)
     setTime(''); setTitle(''); setOpponent(''); setHomeAway('')
     onSaved?.()
+    // More details: the draft is saved before its page opens, and says so.
+    if (to && !held) toast.success(t('coachSchedule:draftSaved'))
     if (to) return go(to)
     close()
     toast.success(t('coachSchedule:draftSavedPublish'))

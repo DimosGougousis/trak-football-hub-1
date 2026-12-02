@@ -36,6 +36,6 @@ export function useDraftActions(row: EventRow, back: string): { publish?: PageHe
   if (!canDelete(row)) return {}
   return {
     publish: { key: 'publish', label: t('coachHome:publish'), icon: <Send {...icon} />, onSelect: () => (parked ? comingSoon() : publish.mutate()), loading: publish.isPending },
-    remove: { key: 'delete', label: t('coachSchedule:deleteDraft'), icon: <Trash2 {...icon} />, onSelect: () => (parked ? comingSoon() : remove.mutate()), loading: remove.isPending },
+    remove: { key: 'delete', label: t('coachSchedule:deleteDraft'), icon: <Trash2 {...icon} />, onSelect: () => { if (parked) return comingSoon(); if (window.confirm(t('coachSchedule:deleteDraftAsk', { title: row.title }))) remove.mutate() }, loading: remove.isPending },
   }
 }

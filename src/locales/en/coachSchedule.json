@@ -90,6 +90,7 @@
   "registerTitle": "Register: {{title}}, {{day}}",
   "publishEvent": "Publish event",
   "deleteDraft": "Delete draft",
+  "deleteDraftAsk": "Delete the draft “{{title}}”? Anything planned for it is deleted too.",
   "publishTitle": "Publish {{title}}, {{day}}",
   "deleteTitle": "Delete {{title}}, {{day}}",
   "seriesDeleteHelp": "Only drafts are deleted.",

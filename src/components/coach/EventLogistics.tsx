@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -9,10 +9,12 @@ import { displayEventTime } from '@/lib/event-time'
 import { useFeature, useParked } from '@/components/trak/parked'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import {
-  clashMessage, formProblem, formToRow, formatEventDay, isCancelled, lockedMessage, newDraftFields, repeatProblem, rowToForm,
+  clashMessage, formToRow, formatEventDay, isCancelled, lockedMessage, newDraftFields, rowToForm,
   savedVenues, seriesDates, startedLocked, type EventRow,
 } from '@/lib/coach-events'
-import { COMPETITION_WORD, EVENT_GROUPS, KIND_WORD, draftOf, failed, inSeries, pastProblem, type EventGroup, type GroupDraft } from '@/lib/event-edit'
+import {
+  COMPETITION_WORD, EVENT_GROUPS, KIND_WORD, canRepeat, draftOf, failed, groupColumns, groupProblem, inSeries, repeatDays, type EventGroup, type GroupDraft,
+} from '@/lib/event-edit'
 import { describeEventKit } from '@/lib/kit-templates'
 import { venueParts } from '@/lib/venue-link'
 import { KitAnnouncement } from '@/components/trak/kits/KitAnnouncement'
@@ -29,9 +31,11 @@ import { i18n, useTranslation } from '@/lib/i18n'
 /** What a save did: the reason it didn't, or how many drafts a new repeat made and how many weeks of a series changed. */
 type Saved = { problem?: string; made: number; weeks: number }
 
-/** Writes an editor's draft, as Events' form did: one event; this and the following weeks of its series, each keeping
- *  its own date; or a draft turned into a weekly series. A published event's change goes to families (TRAK-135). */
-async function saveGroup(row: EventRow, { form, repeat, scope }: GroupDraft, coachId: string): Promise<Saved> {
+/** Writes one group of an event, and only that group's columns: the event itself; this and the following weeks of its
+ *  series, each keeping its own date; or, from When, a draft turned into a weekly series. A published event's change
+ *  goes to families (TRAK-135). */
+async function saveGroup(row: EventRow, group: EventGroup, draft: GroupDraft, coachId: string): Promise<Saved> {
+  const { form, repeat, scope } = draft
   const t = i18n.t
   const events = () => supabase.from('coach_calendar_events')
   const refused = (error: unknown) => clashMessage(error) ?? lockedMessage(error)
@@ -40,27 +44,27 @@ async function saveGroup(row: EventRow, { form, repeat, scope }: GroupDraft, coa
     const weeks = await events().select('*').eq('series_id', row.series_id).gte('event_date', row.event_date).neq('status', 'cancelled')
     if (weeks.error || !weeks.data?.length) return { problem: t('coachSchedule:saveFailed'), made: 1, weeks: 0 }
     const results = await Promise.all(weeks.data.map(week =>
-      events().update(formToRow({ ...form, date: displayEventTime(week).date })).eq('id', week.id).select('id')))
+      events().update(groupColumns(group, { ...form, date: displayEventTime(week).date })).eq('id', week.id).select('id')))
     // Even a partial save may have changed a published week.
     if (weeks.data.some(week => week.published)) askToEmailFamilies()
     const saved = results.filter(result => !failed(result.error, result.data)).length
-    // Saving again rewrites every week the same way, so it is safe to retry; a clash needs the time changed first.
+    // Saving again writes every week the same way, so it is safe to retry; a clash needs the time changed first.
     return saved < weeks.data.length
       ? { problem: t('coachSchedule:savedSomeWeeks', { saved, total: weeks.data.length, why: results.map(result => refused(result.error)).find(Boolean) ?? t('coachSchedule:checkAndSave') }), made: 1, weeks: saved }
       : { made: 1, weeks: saved }
   }
-  const series = repeat.on ? crypto.randomUUID() : null
-  const { data, error } = await events().update({ ...formToRow(form), ...(series && { series_id: series }) }).eq('id', row.id).select('id')
+  // A new weekly repeat: the other weeks it makes. With none (it ends on its first day) the event stays as it is.
+  const others = group === 'when' && repeat.on && canRepeat(row) ? seriesDates(form.date, repeat.until, repeatDays(draft)).filter(date => date !== form.date) : []
+  const series = others.length ? crypto.randomUUID() : null
+  const { data, error } = await events().update({ ...groupColumns(group, form), ...(series && { series_id: series }) }).eq('id', row.id).select('id')
   if (failed(error, data)) return { problem: refused(error) ?? t('coachSchedule:saveFailed'), made: 1, weeks: 1 }
   if (row.published) askToEmailFamilies()
   if (!series) return { made: 1, weeks: 1 }
-  // The other weeks of the new series, as drafts on the same squad. One insert, so they save whole or not at all; a
-  // refusal (a clash) takes this week back out of the series, so nothing is half made.
-  const others = seriesDates(form.date, repeat.until, repeat.days).filter(date => date !== form.date)
-    .map(date => ({ ...formToRow({ ...form, date }), series_id: series, ...newDraftFields(coachId, row.squad ?? null) }))
-  if (!others.length) return { made: 1, weeks: 1 }
-  const made = await events().insert(others).select('id')
+  // The other weeks, as drafts on the same squad with this event's details. One insert, so they save whole or not at all.
+  const made = await events().insert(others.map(date => ({ ...formToRow({ ...form, date }), series_id: series, ...newDraftFields(coachId, row.squad ?? null) }))).select('id')
   if (!failed(made.error, made.data)) return { made: others.length + 1, weeks: 1 }
+  // ponytail: two writes, not one transaction. A refused insert takes this week back out of the series; if that undo
+  // fails too, the event is left a series of one. A database function would make the pair atomic.
   await events().update({ series_id: null }).eq('id', row.id)
   return { problem: refused(made.error) ?? t('coachSchedule:saveFailed'), made: 1, weeks: 1 }
 }
@@ -92,14 +96,17 @@ function GroupForm({ row, group, inline = false, onClose }: { row: EventRow; gro
   })
   const { form, repeat } = draft
   // A new weekly repeat: this event and the others it makes.
-  const count = repeat.on && !repeatProblem(form, repeat) ? seriesDates(form.date, repeat.until, repeat.days).filter(date => date !== form.date).length + 1 : 1
+  const count = group === 'when' && repeat.on && canRepeat(row) && !groupProblem(group, draft, row) ? seriesDates(form.date, repeat.until, repeatDays(draft)).length : 1
+  // On a laptop the editor opens in place: the keyboard goes to its first field.
+  const fields = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (inline) fields.current?.querySelector<HTMLElement>('input, textarea, button')?.focus() }, [inline])
   const save = async () => {
     if (parked) return comingSoon()
     if (!user || saving) return
-    const wrong = formProblem(form) ?? pastProblem(form, row) ?? repeatProblem(form, repeat)
+    const wrong = groupProblem(group, draft, row)
     if (wrong) return setProblem(wrong)
     setSaving(true)
-    const saved = await saveGroup(row, draft, user.id)
+    const saved = await saveGroup(row, group, draft, user.id)
     setSaving(false)
     void client.invalidateQueries({ queryKey: ['coach'] })
     if (saved.problem) return setProblem(saved.problem)
@@ -110,7 +117,7 @@ function GroupForm({ row, group, inline = false, onClose }: { row: EventRow; gro
   }
   return (
     // Not a <form>: the pickers, chips and the kit editor hold buttons of their own, and none of them may save.
-    <div className="arc grid gap-5 pb-4">
+    <div ref={fields} className="arc grid gap-5 pb-4">
       {/* A weekly series asks first which weeks change: "This and following" keeps each week's own date. */}
       {inSeries(row) && <ScopeChoice scope={draft.scope} onChange={scope => { setDraft(current => ({ ...current, scope })); setProblem(null) }} />}
       <EventGroupFields group={group} row={row} draft={draft} venues={venues.data ?? []} childNames={children.data ?? null}
@@ -131,14 +138,26 @@ export function EventLogistics({ row }: { row: EventRow }) {
   const { t } = useTranslation()
   const wide = useSideMenuScreen()
   const games = useFeature('games')
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const editable = !isCancelled(row) && !startedLocked(row)
   // A link can open a group (?edit=message: Training's message line, TRAK-367). `on` closes the sheet with its title kept.
   const asked = EVENT_GROUPS.find(group => group === params.get('edit'))
   const [edit, setEdit] = useState<{ group: EventGroup; on: boolean }>({ group: asked ?? 'what', on: editable && !!asked })
   const pencils = useRef<Partial<Record<EventGroup, HTMLButtonElement | null>>>({})
   const pencil = useRef<HTMLElement | null>(null)
-  const close = () => setEdit(current => ({ ...current, on: false }))
+  const close = () => {
+    // TRAK-650: focus goes back to the group's pencil (the sheet reads this as it closes).
+    pencil.current = pencils.current[edit.group] ?? null
+    setEdit(current => ({ ...current, on: false }))
+    // A link's ?edit= has done its job: a reload or Back must not open the editor again.
+    if (params.has('edit')) { const next = new URLSearchParams(params); next.delete('edit'); setParams(next, { replace: true }) }
+  }
+  // On a laptop the pencil is back only once the editor has gone, so it takes focus then.
+  const wasOn = useRef(edit.on)
+  useEffect(() => {
+    if (wasOn.current && !edit.on && wide) pencils.current[edit.group]?.focus()
+    wasOn.current = edit.on
+  }, [edit, wide])
   const form = rowToForm(row)
   const venue = form.venue ? venueParts(form.venue) : null
   const label: Record<EventGroup, string> = {
@@ -171,7 +190,8 @@ export function EventLogistics({ row }: { row: EventRow }) {
               {name === 'where' && venue?.text && <a href={venue.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[13px] text-brand underline">{t('coachSchedule:openInMaps')}</a>}
               {name === 'kit' && form.kitSnapshot && <div className="mt-2"><KitAnnouncement kit={form.kitSnapshot.design} slot={form.kitSnapshot.slot} animated={false} /></div>}
             </div>
-            {editable && <EditIcon ref={node => { pencils.current[name] = node }} className="-my-2.5 -mr-2" label={t('coachSchedule:editNamed', { title: label[name] })}
+            {/* On a laptop one group is open at a time: another pencil would throw away what's typed. */}
+            {editable && !(wide && edit.on) && <EditIcon ref={node => { pencils.current[name] = node }} className="-my-2.5 -mr-2" label={t('coachSchedule:editNamed', { title: label[name] })}
               onClick={() => { pencil.current = pencils.current[name] ?? null; setEdit({ group: name, on: true }) }} />}
           </>}
         </dd>

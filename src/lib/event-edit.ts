@@ -1,5 +1,5 @@
 import {
-  blankRepeat, pastDateProblem, rowToForm, startedLocked,
+  blankRepeat, formProblem, formToRow, pastDateProblem, repeatProblem, rowToForm, startedLocked, weekdayOf, whatProblem,
   type EventForm, type EventKind, type EventRow, type Repeat,
 } from '@/lib/coach-events'
 import { localTodayISO } from '@/lib/event-time'
@@ -48,6 +48,31 @@ export const draftOf = (row: EventRow): GroupDraft => {
 /** A weekly repeat is offered on a draft that isn't a match, isn't in a series yet and hasn't started. */
 export const canRepeat = (row: EventRow) =>
   !row.published && row.event_type !== 'match' && !row.series_id && !startedLocked(row)
+
+/** A new repeat's weekdays: the ones chosen, and always the event's own day, as the event is already on it. */
+export const repeatDays = ({ form, repeat }: Pick<GroupDraft, 'form' | 'repeat'>) =>
+  [...new Set([...repeat.days, weekdayOf(form.date)])].sort((a, b) => a - b)
+
+const GROUP_COLUMNS = {
+  what: ['title', 'opponent', 'home_away', 'competition'],
+  when: ['starts_at', 'ends_at', 'event_date', 'start_time', 'end_time', 'meet_time'],
+  where: ['venue'], kit: ['kit', 'kit_snapshot'], message: ['family_note'],
+} as const satisfies Record<EventGroup, readonly string[]>
+
+/** The columns one group's save writes, and no others: what its editor didn't show stays as the database has it
+ *  (another group saved a moment ago, a later week's own title or message, a training's themes). */
+export function groupColumns(group: EventGroup, form: EventForm): Partial<ReturnType<typeof formToRow>> {
+  const columns: readonly string[] = GROUP_COLUMNS[group]
+  return Object.fromEntries(Object.entries(formToRow(form)).filter(([column]) => columns.includes(column)))
+}
+
+/** What stops a group's save, in words the coach can act on: only what that group can fix. */
+export function groupProblem(group: EventGroup, draft: GroupDraft, row: EventRow): string | null {
+  if (group === 'what') return whatProblem(draft.form)
+  if (group !== 'when') return null
+  return formProblem(draft.form) ?? pastProblem(draft.form, row)
+    ?? (canRepeat(row) ? repeatProblem(draft.form, { ...draft.repeat, days: repeatDays(draft) }) : null)
+}
 
 /** Where an event's details are filled in and changed: its own page. A match or a training goes on from there to its
  *  page in Matches or Training (CoachEvent), so a link never needs to know the event's type. `edit` opens that group. */

@@ -90,6 +90,7 @@
   "registerTitle": "Παρουσίες: {{title}}, {{day}}",
   "publishEvent": "Δημοσίευση δραστηριότητας",
   "deleteDraft": "Διαγραφή πρόχειρου",
+  "deleteDraftAsk": "Διαγραφή του πρόχειρου «{{title}}»; Ό,τι έχει σχεδιαστεί γι’ αυτό διαγράφεται επίσης.",
   "publishTitle": "Δημοσίευση: {{title}}, {{day}}",
   "deleteTitle": "Διαγραφή: {{title}}, {{day}}",
   "seriesDeleteHelp": "Διαγράφονται μόνο τα πρόχειρα.",
