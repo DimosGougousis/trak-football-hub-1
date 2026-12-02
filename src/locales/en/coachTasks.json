@@ -55,6 +55,5 @@
   "noAnswersYet": "No answers yet",
   "whoSaidGotIt": "Who said Got it",
   "sharedWith": "Shared with {{squad}} · saved {{day}}",
-  "sharedWithSquad": "Shared with your squad · saved {{day}}",
-  "planAsksAgain": "Saving the plan again asks the squad again, and this list starts over."
+  "sharedWithSquad": "Shared with your squad · saved {{day}}"
 }

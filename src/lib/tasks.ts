@@ -77,7 +77,7 @@ export function useAnswerTask() {
     onMutate: async ({ taskId, undo }) => {
       await client.cancelQueries({ queryKey: tasks })
       const before = client.getQueryData<MyTask[]>(tasks)
-      client.setQueryData<MyTask[]>(tasks, rows => rows?.map(t => t.task_id === taskId ? { ...t, answered: !undo, outdated: false } : t))
+      client.setQueryData<MyTask[]>(tasks, rows => rows?.map(t => t.task_id === taskId ? { ...t, answered: !undo, outdated: false, updated: false } : t))
       return { before }
     },
     onError: (_error, _vars, context) => client.setQueryData(tasks, context?.before),

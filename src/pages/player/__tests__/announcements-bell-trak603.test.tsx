@@ -23,7 +23,7 @@ const KIT = { id: 'an-1', body: 'Kit day is Friday.', link: 'https://example.org
 const PASSPORT = { id: 'an-2', body: 'Bring your passport for the tournament.', link: null, published_at: ago(1), time_zone: 'Asia/Dubai' }
 const passportTask = () => ({
   task_id: 'task-2', title: PASSPORT.body, source_type: 'announcement', source_id: PASSPORT.id, answer_kind: 'got_it',
-  due_at: new Date(Date.now() + 2 * 86_400_000).toISOString(), time_zone: 'Asia/Dubai', answered, outdated: false,
+  due_at: new Date(Date.now() + 2 * 86_400_000).toISOString(), time_zone: 'Asia/Dubai', answered, outdated: false, updated: false,
 })
 
 function setup(announcements: () => unknown = () => [KIT, PASSPORT]) {

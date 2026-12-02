@@ -17,7 +17,7 @@ afterEach(() => cleanup())
 
 const task = (over: Partial<MyTask> = {}): MyTask => ({
   task_id: 't-1', title: 'Bring water', source_type: 'manual', source_id: null, answer_kind: 'got_it',
-  due_at: '2026-12-03T20:00:00Z', time_zone: 'Asia/Dubai', answered: false, outdated: false, coach_name: null, sent_at: '2026-11-30T09:00:00Z', ...over,
+  due_at: '2026-12-03T20:00:00Z', time_zone: 'Asia/Dubai', answered: false, outdated: false, updated: false, coach_name: null, sent_at: '2026-11-30T09:00:00Z', ...over,
 })
 
 describe('TRAK-669: ConfirmButton', () => {
@@ -73,6 +73,14 @@ describe('TRAK-669: TaskCard', () => {
     rerender(<MemoryRouter><TaskCard task={task({ answered: true })} offline={false} onAnswer={onAnswer} /></MemoryRouter>)
     await userEvent.click(screen.getByRole('button', { name: 'Undo Got it: Bring water' }))
     expect(onAnswer).toHaveBeenCalledWith(true)
+  })
+
+  it('TRAK-688: a training plan changed after the Got it says Updated, and the Got it stands', () => {
+    render(<MemoryRouter><TaskCard task={task({ source_type: 'training_plan', source_id: 'ev-1', title: 'Training plan: Rondos', answered: true, updated: true })}
+      offline={false} onAnswer={vi.fn()} /></MemoryRouter>)
+    expect(screen.getByText('Updated')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Undo Got it: Training plan: Rondos' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Got it: Training plan: Rondos' })).toBeNull()
   })
 
   it("a training plan's task opens the plan", () => {

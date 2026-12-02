@@ -63,7 +63,8 @@ function GotIt({ task, offline, onSaid }: { task: MyTask; offline: boolean; onSa
     answer.mutate({ taskId: task.task_id, undo }, { onError: () => { onSaid(''); toast(t('common:taskDidntSave')) } })
   }
   return <span className="flex items-center gap-3">
-    {task.outdated && <Badge tone="info" size="sm">{t('common:updated')}</Badge>}
+    {/* TRAK-688 (fix 10, Kostas 2 Dec): changed drills say Updated; the player's Got it stays and isn't asked again. */}
+    {(task.outdated || task.updated) && <Badge tone="info" size="sm">{t('common:updated')}</Badge>}
     {/* TRAK-669: the task's one answer is ConfirmButton, as on My tasks. TRAK-676: named after the plan. */}
     <ConfirmButton label={answerWord('got_it')} name={task.title} answered={task.answered} outdated={task.outdated} disabled={offline}
       onAnswer={() => send(false)} onUndo={() => send(true)} />

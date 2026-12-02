@@ -24,7 +24,7 @@ let reads = 0
 const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString()
 const task = (id: string, over: Record<string, unknown> = {}) => ({
   task_id: id, title: `Task ${id}`, source_type: 'manual', source_id: null, answer_kind: 'got_it',
-  due_at: inDays(2), time_zone: 'Asia/Dubai', answered: false, outdated: false, ...over,
+  due_at: inDays(2), time_zone: 'Asia/Dubai', answered: false, outdated: false, updated: false, ...over,
 })
 
 function setup(tasks: () => Record<string, unknown>[], answerReply?: () => unknown) {
