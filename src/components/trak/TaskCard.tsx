@@ -10,12 +10,16 @@ import { ConfirmButton } from './ConfirmButton'
    Kostas, 1 Dec: a row in My tasks' one box, under a thin line: what, who and when, then the answer under them, so
    every line stays whole on a phone. */
 
-export function TaskCard({ task, offline, onAnswer }: { task: MyTask; offline: boolean; onAnswer: (undo: boolean) => void }) {
+export function TaskCard({ task, offline, onAnswer, line = true }: {
+  task: MyTask; offline: boolean; onAnswer: (undo: boolean) => void
+  /** The thin line on top, between rows in My tasks; off for a card on its own (Send a task's preview). */
+  line?: boolean
+}) {
   const { t } = useTranslation()
   const label = answerWord(task.answer_kind)
   const dueToday = !!task.due_at && taskGroup(task) === 'today'
   return (
-    <article className="grid gap-3 px-5 py-4" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+    <article className="grid gap-3 px-5 py-4" style={line ? { borderTop: '1px solid var(--border-subtle)' } : undefined}>
       <div className="grid min-w-0 gap-1.5">
         {task.outdated && <span className="w-fit rounded-full px-[9px] py-[3px] text-[12px] font-semibold"
           style={{ color: 'rgb(var(--t-brand))', background: 'rgb(var(--t-brand) / 0.12)' }}>{t('common:updated')}</span>}

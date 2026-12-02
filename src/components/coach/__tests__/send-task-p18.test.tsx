@@ -116,4 +116,29 @@ describe('Coach–player P18: Send a task from "+"', { timeout: 20_000 }, () => 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Couldn\'t send it. Try again.'))
     expect(what).toHaveValue('Read the plan')
   })
+
+  // Makis's P18 (Kostas, 1 Dec): the task is previewed as the player will see it in My tasks.
+  it('previews the task as the player will see it once there are words, and nothing in it can be pressed', async () => {
+    const what = await openSendTask()
+    expect(screen.queryByTestId('task-preview')).toBeNull()
+    await userEvent.type(what, 'Bring your shin pads')
+    await userEvent.click(within(screen.getByRole('group', { name: 'They answer' })).getByRole('button', { name: 'Done' }))
+    const day = addDays(localTodayISO(), 3)
+    await pickDate(userEvent.setup(), 'Due', day)
+    const preview = await screen.findByTestId('task-preview')
+    expect(screen.getByText('How players will see it')).toBeInTheDocument()
+    expect(within(preview).getByRole('heading', { name: 'Bring your shin pads' })).toBeInTheDocument()
+    const dueWords = new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+    expect(within(preview).getByText(`From Coach Otto Rehhagel · Due ${dueWords}`)).toBeInTheDocument()
+    expect(within(preview).getByRole('button', { name: 'Done: Bring your shin pads' })).toBeInTheDocument()
+    expect(preview).toHaveAttribute('inert')
+    // Changing the words changes the preview; sending still sends the task once.
+    await userEvent.clear(what)
+    expect(screen.queryByTestId('task-preview')).toBeNull()
+    await userEvent.type(what, 'Bring water')
+    expect(within(await screen.findByTestId('task-preview')).getByRole('heading', { name: 'Bring water' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+  })
 })
+
