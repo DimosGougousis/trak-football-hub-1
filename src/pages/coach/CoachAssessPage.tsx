@@ -328,6 +328,8 @@ function CoachAssessmentForm() {
   const steps = STEPS.map((entry, index) => ({ id: entry.id, label: t(entry.id === 'notes' && !asksObjectives ? 'coachAssess:stepMessage' : entry.label),
     error: entry.id === 'notes' && objectivesMissing && index < step ? t('coachAssess:objectiveNoAnswer') : undefined }))
   const stepId = steps[step]?.id
+  // TRAK-680: the second step's Next says why it waits, as Review's Save does; not while a draft's answers still load.
+  const nextWaits = stepId === 'notes' && objectivesMissing && (!openedRowId || savedCheckIn.isSuccess)
   useEffect(() => {
     setConsentWait(false)
     setStarted(false)
@@ -844,6 +846,7 @@ function CoachAssessmentForm() {
 
       {/* TRAK-425: on a phone this page has its own Back and Next bar and the glass tab bar steps aside (BARLESS), as on Add
           session: one bar at the bottom, not two stacked. It clears the home indicator's inset. */}
+      {nextWaits && <p id="assess-next-waits" className="shrink-0 px-5 pt-2 text-sm text-warning">{t('coachAssess:answerEachObjective')}</p>}
       <div className="arc flex gap-2 px-5 pb-3 pt-2 mb-[env(safe-area-inset-bottom)] shrink-0 border-t border-line">
         {step === steps.length - 1 ? <>
           {/* Review: the decision sits where the thumb is; Back shrinks to an icon. */}
@@ -867,6 +870,7 @@ function CoachAssessmentForm() {
             onClick={() => setStep(step - 1)}>{t('common:back')}</Button>}
           {/* The first step opens only once the player can be assessed: the form below it stays locked otherwise. */}
           <Button size="lg" className="flex-1" disabled={(stepId === 'player' && !playerReady) || (stepId === 'notes' && !objectivesReady)}
+            aria-describedby={nextWaits ? 'assess-next-waits' : undefined}
             onClick={() => setStep(step + 1)}>{t('coachSchedule:next')}</Button>
         </>}
       </div>
