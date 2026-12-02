@@ -128,11 +128,10 @@ export function SeenOnOpen({ eventId }: { eventId: string }) {
 
 const dueMs = (t: MyTask) => (t.due_at ? Date.parse(t.due_at) : Infinity)
 
-/** Kostas, 1 Dec: My tasks in order of priority by date. What's still to answer by its last day on the academy's clock
- *  (today, tomorrow, later, no due day), then what's answered. A Got it the coach changed (Updated) asks again, so it
- *  counts as still to answer. */
+/** Kostas, 1 Dec: where a task stands by date: its last day on the academy's clock (today, tomorrow, later, no due day),
+ *  or answered. A Got it the coach changed (Updated) asks again, so it counts as still to answer. My tasks lists what's
+ *  still to answer soonest first, marks a task due today, and folds answered ones away. */
 export type TaskGroup = 'today' | 'tomorrow' | 'later' | 'anytime' | 'answered'
-export const TASK_GROUPS: readonly TaskGroup[] = ['today', 'tomorrow', 'later', 'anytime', 'answered']
 
 export function taskGroup(task: MyTask, now = Date.now()): TaskGroup {
   if (task.answered && !task.outdated) return 'answered'
@@ -144,13 +143,13 @@ export function taskGroup(task: MyTask, now = Date.now()): TaskGroup {
   return 'later'
 }
 
-/** What My tasks shows at `now`: no "seen" receipts and nothing past its due time; by group (taskGroup), then Updated
- *  first within a group, then soonest due. */
+/** What My tasks shows at `now`: no "seen" receipts and nothing past its due time; what's still to answer, soonest due
+ *  first and no due day last, then what's answered (Kostas, 1 Dec: the order is the priority). */
 export function tasksToShow(tasks: MyTask[], now: number): MyTask[] {
-  const rank = (t: MyTask) => TASK_GROUPS.indexOf(taskGroup(t, now))
+  const done = (t: MyTask) => Number(taskGroup(t, now) === 'answered')
   return tasks
     .filter(t => t.answer_kind !== 'seen' && dueMs(t) > now)
-    .sort((a, b) => rank(a) - rank(b) || Number(b.outdated) - Number(a.outdated) || dueMs(a) - dueMs(b) || 0)
+    .sort((a, b) => done(a) - done(b) || dueMs(a) - dueMs(b) || 0)
 }
 
 /** "Due today" or "Due Sun 29 Nov", on the academy's clock: the last day it can be answered. A coach's task closes at

@@ -145,9 +145,5 @@
   "openLink": "Άνοιγμα συνδέσμου",
   "taskYouSaid": "Απαντήσατε «{{answer}}»",
   "openPlan": "Άνοιγμα πλάνου",
-  "taskGroupToday": "Σήμερα",
-  "taskGroupTomorrow": "Αύριο",
-  "taskGroupLater": "Αργότερα",
-  "taskGroupAnytime": "Χωρίς προθεσμία",
   "taskGroupAnswered": "Απαντημένα ({{count}})"
 }

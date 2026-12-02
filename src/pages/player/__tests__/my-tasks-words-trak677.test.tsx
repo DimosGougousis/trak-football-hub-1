@@ -84,8 +84,6 @@ describe('TRAK-677: My tasks says what each task is about, in the language showi
     expect(await within(region).findByRole('button', { name: 'Αναίρεση Έγινε: Bring water' })).toHaveTextContent('Αναίρεση')
     expect(within(region).getByRole('status')).toHaveTextContent('Έγινε: Bring water')
     expect(region.textContent).not.toMatch(/From Coach|Due |Got it|Undo/)
-    // Kostas, 1 Dec: the date headings too (all three are due in two days: "Later").
-    expect(within(region).getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(['Αργότερα'])
   })
 
   it('in Greek: the bell\'s announcement says who it\'s from, its link and its Got it', async () => {

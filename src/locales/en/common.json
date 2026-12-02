@@ -145,9 +145,5 @@
   "openLink": "Open link",
   "taskYouSaid": "You said “{{answer}}”",
   "openPlan": "Open plan",
-  "taskGroupToday": "Today",
-  "taskGroupTomorrow": "Tomorrow",
-  "taskGroupLater": "Later",
-  "taskGroupAnytime": "No due day",
   "taskGroupAnswered": "Answered ({{count}})"
 }

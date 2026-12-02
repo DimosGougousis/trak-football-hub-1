@@ -56,7 +56,7 @@ async function backend(context: BrowserContext, unexpected: string[], answers: s
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
 
 for (const [width, height] of [[390, 844], [1280, 800]] as const) {
-  test(`My tasks at ${width} px: by date, answered folded away, Got it and Undo answer at once, nothing scrolls sideways`, async ({ context, page }, testInfo) => {
+  test(`My tasks at ${width} px: soonest due first, answered folded away, Got it and Undo answer at once, nothing scrolls sideways`, async ({ context, page }, testInfo) => {
     const unexpected: string[] = [], errors: string[] = [], answers: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await backend(context, unexpected, answers)
@@ -64,8 +64,7 @@ for (const [width, height] of [[390, 844], [1280, 800]] as const) {
     await page.goto('/player/home')
     const region = page.getByRole('region', { name: 'My tasks' })
     const titles = region.getByRole('article').getByRole('heading')
-    // Kostas, 1 Dec: by date (Tomorrow, Later, No due day), answered ones folded away under Answered.
-    await expect(region.getByRole('heading', { level: 3 })).toHaveText(['Tomorrow', 'Later', 'No due day'])
+    // Kostas, 1 Dec: soonest due first, no due day last, answered ones folded away under Answered.
     await expect(titles).toHaveText(['Watch the pressing clip before training', 'Read the plan for Tuesday', 'Your first touch'])
     await expect(region.getByRole('article').filter({ hasText: 'Read the plan for Tuesday' }).getByText('Updated')).toBeVisible()
     await expect(region.getByRole('button', { name: 'Answered (1)' })).toHaveAttribute('aria-expanded', 'false')

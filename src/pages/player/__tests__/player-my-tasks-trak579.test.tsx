@@ -67,21 +67,21 @@ describe('TRAK-579: My tasks on the player Home', () => {
     expect(screen.queryByRole('region', { name: 'My tasks' })).toBeNull()
   })
 
-  // Kostas, 1 Dec: in order of priority by date, under small headings; Updated first within its group.
-  it('groups the tasks by date (Today, Tomorrow, Later, No due day), Updated first in its group, soonest first', async () => {
+  // Kostas, 1 Dec: the order is the priority: soonest due first, no due day last, with no headings; a task due today
+  // says so in the warning colour, the one hint.
+  it('lists what is still to answer soonest due first, with no headings, and marks a task due today', async () => {
     const today = new Date(Date.now() + 60_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Dubai' })
     const endOfToday = new Date(`${today}T23:59:00+04:00`).toISOString()
     setup(() => [
       task('later', { due_at: inDays(5) }), task('none', { due_at: null }), task('soon', { due_at: inDays(1) }),
-      task('changed', { due_at: inDays(6), answered: true, outdated: true }), task('today', { due_at: endOfToday }),
-      task('later2', { due_at: inDays(4) }),
+      task('changed', { due_at: inDays(4), answered: true, outdated: true }), task('today', { due_at: endOfToday }),
     ])
     renderApp('/player/home')
     const region = await section()
-    expect(within(region).getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(['Today', 'Tomorrow', 'Later', 'No due day'])
-    expect(titlesOf(region)).toEqual(['Task today', 'Task soon', 'Task changed', 'Task later2', 'Task later', 'Task none'])
-    const later = within(region).getByRole('group', { name: 'Later' })
-    expect(within(later).getAllByRole('article').map(c => within(c).getByRole('heading').textContent)).toEqual(['Task changed', 'Task later2', 'Task later'])
+    expect(within(region).queryAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(titlesOf(region))
+    expect(titlesOf(region)).toEqual(['Task today', 'Task soon', 'Task changed', 'Task later', 'Task none'])
+    expect(within(cards(region)[0]).getByText('Due today')).toHaveClass('text-warning')
+    expect(within(cards(region)[1]).getByText(/Due /).className).not.toContain('text-warning')
   })
 
   it('marks a changed Got it as Updated and asks again', async () => {
