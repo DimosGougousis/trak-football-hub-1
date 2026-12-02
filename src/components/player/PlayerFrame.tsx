@@ -11,6 +11,7 @@ import { PageTitle } from '@/components/coach/PageTop'
 import { PlayerHomeBell } from '@/components/player/PlayerAlertsBell'
 import { FamilyLook, useFamilyAcademy, type FramePage } from '@/components/trak/FamilyFrame'
 import { FamilyFramed } from '@/components/trak/NavBar'
+import { OfflineBanner, PageSaysOffline } from '@/components/player/OfflineBanner'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import { useTranslation } from '@/lib/i18n'
 
@@ -118,7 +119,11 @@ export function PlayerFrame() {
   const bell = user ? <PlayerHomeBell key={user.id} userId={user.id} look events={[]} /> : null
   const go = (id: string) => { const section = PLAYER_SECTIONS.find(s => s.id === id); if (section) navigate(section.path) }
   const brand = academy?.name || t('nav:trak')
-  const body = <Suspense fallback={<div className="min-h-screen bg-ground" />}><Outlet /></Suspense>
+  // TRAK-697 (R7): one offline banner at the top of every page; the page's parts don't say it again.
+  const body = <PageSaysOffline.Provider value={true}>
+    <div className={wide ? 'mx-auto w-full trak-wide px-5 tablet:px-8 pt-4 empty:hidden' : 'mx-auto trak-page px-5 pb-3 empty:hidden'}><OfflineBanner /></div>
+    <Suspense fallback={<div className="min-h-screen bg-ground" />}><Outlet /></Suspense>
+  </PageSaysOffline.Provider>
   const context = { framed: true, actions: null, trail: setPage }
 
   if (wide) {

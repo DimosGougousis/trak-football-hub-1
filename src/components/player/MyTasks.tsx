@@ -5,6 +5,7 @@ import { LoadError } from '@/components/trak/LoadError'
 import { TaskCard } from '@/components/trak/TaskCard'
 import { answerWord, taskGroup, tasksToShow, useAnswerTask, useMyTasks, type MyTask, type TaskGroup } from '@/lib/tasks'
 import { offlineLine, useOnline } from '@/lib/online'
+import { useSaysOffline } from '@/components/player/OfflineBanner'
 import { useTranslation } from '@/lib/i18n'
 
 /* TRAK-579 (coach–player P02, Makis's PR list of 23 Nov): what the coach asked the player to confirm, on Home under
@@ -21,6 +22,8 @@ export function MyTasks() {
   const { data, isError, isFetching, refetch } = useMyTasks()
   const answer = useAnswerTask()
   const online = useOnline()
+  // TRAK-697: in the player frame the page's one banner says it.
+  const saysOffline = useSaysOffline()
   const [now, setNow] = useState(Date.now)
   const [said, setSaid] = useState('')
   const [answeredOpen, setAnsweredOpen] = useState(false)
@@ -66,7 +69,7 @@ export function MyTasks() {
       <div className="overflow-hidden" style={box}>
         <div className="grid gap-1 px-5 pb-4 pt-5">
           {heading}
-          {!online && <p className="text-sm text-ink-2">{offlineLine()}</p>}
+          {!online && saysOffline && <p className="text-sm text-ink-2">{offlineLine()}</p>}
         </div>
         {placed.filter(row => row.group !== 'answered').map(row =>
           <TaskCard key={row.task.task_id} task={row.task} offline={!online} onAnswer={undo => send(row.task, undo)} />)}

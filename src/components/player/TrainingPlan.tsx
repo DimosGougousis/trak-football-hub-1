@@ -5,7 +5,8 @@ import { LoadError } from '@/components/trak/LoadError'
 import { useTranslation } from '@/lib/i18n'
 import { answerWord, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
 import { offlineLine, useOnline } from '@/lib/online'
-import { ConfirmButton } from '@/components/trak/ConfirmButton'
+import { useSaysOffline } from '@/components/player/OfflineBanner'
+import { AnswerButton } from '@/components/trak/AnswerButton'
 import { planTask, usePlayerPlan, workingOn } from '@/lib/player-plans'
 import { DrillCard } from '@/components/trak/DrillCard'
 import type { PlayerEvent } from '@/lib/player-events'
@@ -23,6 +24,8 @@ export function TrainingPlan({ event }: { event: PlayerEvent }) {
   const plan = usePlayerPlan(event.kind === 'training' ? event.id : null)
   const task = planTask(useMyTasks().data, event.id)
   const online = useOnline()
+  // TRAK-697: in the player frame the page's one banner says it.
+  const saysOffline = useSaysOffline()
   const [said, setSaid] = useState('')
   if (event.kind !== 'training') return null
   if (plan.isError) return <LoadError what={t('common:theTrainingPlan')} onRetry={() => plan.refetch()} retrying={plan.isFetching} />
@@ -32,7 +35,7 @@ export function TrainingPlan({ event }: { event: PlayerEvent }) {
       <h2 id="training-plan" className="text-lg font-medium text-ink">{t('common:trainingPlan')}</h2>
       {task && <GotIt task={task} offline={!online} onSaid={setSaid} />}
     </div>
-    {task && !online && <p className="text-sm text-ink-2">{offlineLine()}</p>}
+    {task && !online && saysOffline && <p className="text-sm text-ink-2">{offlineLine()}</p>}
     <div className="grid gap-1">
       <h3 className="text-sm text-ink-3">{t('common:workingOn')}</h3>
       <p className="text-[15px] font-medium text-ink">{workingOn(plan.data)}</p>
@@ -65,8 +68,8 @@ function GotIt({ task, offline, onSaid }: { task: MyTask; offline: boolean; onSa
   return <span className="flex items-center gap-3">
     {/* TRAK-688 (fix 10, Kostas 2 Dec): changed drills say Updated; the player's Got it stays and isn't asked again. */}
     {(task.outdated || task.updated) && <Badge tone="info" size="sm">{t('common:updated')}</Badge>}
-    {/* TRAK-669: the task's one answer is ConfirmButton, as on My tasks. TRAK-676: named after the plan. */}
-    <ConfirmButton label={answerWord('got_it')} name={task.title} answered={task.answered} outdated={task.outdated} disabled={offline}
-      onAnswer={() => send(false)} onUndo={() => send(true)} />
+    {/* TRAK-669: the task's one answer is AnswerButton (TRAK-697), as on My tasks. TRAK-676: named after the plan. */}
+    <AnswerButton primary label={answerWord('got_it')} name={task.title} answered={task.answered} outdated={task.outdated} disabled={offline}
+      undoUntil={task.due_at} onAnswer={() => send(false)} onUndo={() => send(true)} />
   </span>
 }

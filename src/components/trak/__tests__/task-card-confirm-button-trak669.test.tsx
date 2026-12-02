@@ -2,6 +2,8 @@
  * TRAK-669 (coach–player rename 2/6, Makis's contract): a task's card and its one answer are TaskCard and
  * ConfirmButton in src/components/trak/, and the app reads and answers tasks through fetchMyTasks, answerTask and
  * undoTask. Nothing on screen changes: the same words, buttons and names as My tasks had (TRAK-579).
+ * TRAK-697: ConfirmButton is now AnswerButton under its contract name; answered says "You said …". The due day is
+ * always five days ahead, so the card never turns into a "due today" one as the calendar moves.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
@@ -15,9 +17,10 @@ import { answerTask, fetchMyTasks, undoTask, type MyTask } from '@/lib/tasks'
 
 afterEach(() => cleanup())
 
+const DUE = new Date(Date.now() + 5 * 86_400_000).toISOString()
 const task = (over: Partial<MyTask> = {}): MyTask => ({
   task_id: 't-1', title: 'Bring water', source_type: 'manual', source_id: null, answer_kind: 'got_it',
-  due_at: '2026-12-03T20:00:00Z', time_zone: 'Asia/Dubai', answered: false, outdated: false, updated: false, coach_name: null, sent_at: '2026-11-30T09:00:00Z', ...over,
+  due_at: DUE, time_zone: 'Asia/Dubai', answered: false, outdated: false, updated: false, coach_name: null, sent_at: '2026-11-30T09:00:00Z', ...over,
 })
 
 describe('TRAK-669: ConfirmButton', () => {
@@ -29,10 +32,11 @@ describe('TRAK-669: ConfirmButton', () => {
     expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull()
   })
 
-  it('answered: a tick and the word, and Undo beside it', async () => {
+  // TRAK-697 (R8): answered says "You said …", as the bell does (TRAK-678).
+  it('answered: "You said" and the word, and Undo beside it', async () => {
     const onUndo = vi.fn()
     render(<ConfirmButton label="Got it" name="Bring water" answered onAnswer={vi.fn()} onUndo={onUndo} />)
-    expect(screen.getByText('Got it')).toBeInTheDocument()
+    expect(screen.getByText('You said “Got it”')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Undo Got it: Bring water' }))
     expect(onUndo).toHaveBeenCalledOnce()
   })
@@ -43,9 +47,9 @@ describe('TRAK-669: ConfirmButton', () => {
     expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull()
   })
 
-  it('with no Undo (the bell), answered is only the tick', () => {
+  it('with no Undo, answered is only what was said', () => {
     render(<ConfirmButton label="Got it" answered onAnswer={vi.fn()} />)
-    expect(screen.getByText('Got it')).toBeInTheDocument()
+    expect(screen.getByText('You said “Got it”')).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
