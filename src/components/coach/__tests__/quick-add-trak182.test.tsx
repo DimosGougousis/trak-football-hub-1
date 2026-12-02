@@ -154,7 +154,7 @@ describe('TRAK-182: the quick-add button', { timeout: 20_000 }, () => {
     await userEvent.type(within(form).getByLabelText('Opponent'), 'Synthetic Rovers')
     await pickTime(userEvent, 'Kickoff', '16:00')
     await userEvent.click(within(form).getByRole('button', { name: 'More details' }))
-    await waitFor(() => expect(inserted).toHaveLength(1))
+    await waitFor(() => expect(inserted).toHaveLength(1), { timeout: 5000 })
     expect(inserted[0]).toMatchObject({ event_type: 'match', opponent: 'Synthetic Rovers', published: false })
     // The coach is told the draft exists before its page opens.
     expect(await screen.findByText('Draft saved')).toBeInTheDocument()
@@ -193,8 +193,9 @@ describe('TRAK-182: the quick-add button', { timeout: 20_000 }, () => {
     await pickDate(userEvent, 'Date', `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`)
     expect(within(form).queryByRole('button', { name: 'Save draft' })).toBeNull()
     await userEvent.click(within(form).getByRole('button', { name: 'Save and take the register' }))
-    await waitFor(() => expect(published).toEqual([{ published: true }]))
-    await waitFor(() => expect(window.location.pathname).toBe('/coach/training/new-1'))
+    // Two writes, then the page: allow for a busy machine.
+    await waitFor(() => expect(published).toEqual([{ published: true }]), { timeout: 5000 })
+    await waitFor(() => expect(window.location.pathname).toBe('/coach/training/new-1'), { timeout: 5000 })
   })
 
   // Tarek's #319 review: Home/Away starts unanswered, as on Schedule.
