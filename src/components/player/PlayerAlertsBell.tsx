@@ -86,8 +86,8 @@ export function PlayerAlertsBell({ userId, events, news = [], assessment, assess
     alerts.push({ ...alert, description: t('coachSquad:sentReportName', { month }), action: { label: t('common:openReport'), onSelect: () => navigate(path) } })
   }
   for (const item of news) {
-    const { path, action, ...alert } = newsAlert(item, 'player', '')
-    alerts.push({ ...alert, tone: 'success', action: { label: action, onSelect: () => navigate(path, { state: { from: pathname } }) } })
+    const { path, action, bellLabel, ...alert } = newsAlert(item, 'player', '')
+    alerts.push({ ...alert, tone: 'success', action: { label: bellLabel ?? action, name: bellLabel && action, onSelect: () => navigate(path, { state: { from: pathname } }) } })
   }
   // TRAK-603: the squad's announcements. Got it, where the coach asked for it, is the player's My tasks task, so it is
   // one answer in both places. They count as read once the bell has been opened and closed; that never answers.
