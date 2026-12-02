@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef } from 'react'
+import { useEffect, useState, useMemo, useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Pencil, Send, Trash2, Ban, X, FileUp, ExternalLink, MapPin, ClipboardCheck, ClipboardList, CalendarDays } from 'lucide-react'
 import { EmptyState } from '@/components/arc/empty-state/empty-state'
@@ -157,6 +157,35 @@ const overlapLine = ({ date, clash }: ClashingWeek) => i18n.t('coachSchedule:ove
 function fixLine(weeks: ClashingWeek[]) {
   const titles = [...new Set(weeks.map(w => w.clash.title))]
   return i18n.t(weeks.length > 1 ? 'coachSchedule:fixMany' : 'coachSchedule:fixOne', { what: titles.length === 1 ? titles[0] : i18n.t('coachSchedule:whatTheyOverlap') })
+}
+
+/** TRAK-658: the page's smaller pop-ups. A phone keeps the sheet above the tab bar; a laptop gets the centred pop-up
+    New event is (TRAK-427). Focus starts on the pop-up itself (so Enter can't confirm a delete by accident), Escape
+    closes it, and focus goes back to what opened it. No focus trap: Import's "Review and publish" toast sits outside. */
+function Popup({ label, onClose, scroll = false, keepOnTapOutside = false, children }: {
+  label: string; onClose: () => void; scroll?: boolean; keepOnTapOutside?: boolean; children: ReactNode
+}) {
+  const laptop = useSideMenuScreen()
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    box.current?.focus()
+    // Only if nothing has taken focus since (a toast's button, the next pop-up).
+    return () => { if (document.activeElement === document.body) opener?.focus({ preventScroll: true }) }
+  }, [])
+  return (
+    <div className={`fixed inset-0 z-[70] flex justify-center ${laptop ? 'items-center p-8' : 'items-end'}`}
+      style={{ background: 'rgb(var(--t-scrim) / 0.75)' }}
+      onClick={keepOnTapOutside ? undefined : e => { if (e.target === e.currentTarget) onClose() }}>
+      {/* A picker inside that Escape already closed marks the key handled. */}
+      <div ref={box} role="dialog" aria-label={label} tabIndex={-1}
+        onKeyDown={e => { if (e.key === 'Escape' && !e.defaultPrevented) onClose() }}
+        className={`w-full p-5 space-y-3 outline-none ${scroll ? 'max-h-[85vh] overflow-y-auto' : ''} ${laptop ? 'max-w-[42rem] rounded-2xl' : 'max-w-sheet rounded-t-2xl'}`}
+        style={{ background: 'rgb(var(--t-raised))', border: '1px solid rgb(var(--t-line))', marginBottom: laptop ? undefined : ABOVE_TAB_BAR }}>
+        {children}
+      </div>
+    </div>
+  )
 }
 
 export default function CoachSchedule() {
@@ -887,12 +916,7 @@ export default function CoachSchedule() {
 
       {/* ── Cancel sheet ──────────────────────────────────────────────────── */}
       {sheet.kind === 'cancel' && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center"
-          style={{ background: 'rgb(var(--t-scrim) / 0.75)' }}
-          onClick={e => { if (e.target === e.currentTarget) setSheet({ kind: 'closed' }) }}>
-          <div role="dialog" aria-label={t('coachSchedule:cancelEvent')}
-            className="w-full max-w-sheet rounded-t-2xl p-5 space-y-3"
-            style={{ background: 'rgb(var(--t-raised))', border: '1px solid rgb(var(--t-line))', marginBottom: ABOVE_TAB_BAR }}>
+        <Popup label={t('coachSchedule:cancelEvent')} onClose={() => setSheet({ kind: 'closed' })}>
             <span className="text-[16px] font-medium text-ink block" style={font}>{t('coachSchedule:cancelTitle', { title: sheet.row.title })}</span>
             {inSeries(sheet.row) && (
               <ScopeChoice scope={sheet.scope}
@@ -913,18 +937,12 @@ export default function CoachSchedule() {
               className="w-full py-2 text-[13px] text-ink-2" style={font}>
               {t('coachSchedule:keepEvent')}
             </button>
-          </div>
-        </div>
+        </Popup>
       )}
 
       {/* ── Cancelled: tell the team group (TRAK-168) ─────────────────────── */}
       {sheet.kind === 'cancelled' && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center"
-          style={{ background: 'rgb(var(--t-scrim) / 0.75)' }}
-          onClick={e => { if (e.target === e.currentTarget) setSheet({ kind: 'closed' }) }}>
-          <div role="dialog" aria-label={t('coachSchedule:eventCancelled')}
-            className="w-full max-w-sheet rounded-t-2xl p-5 space-y-3"
-            style={{ background: 'rgb(var(--t-raised))', border: '1px solid rgb(var(--t-line))', marginBottom: ABOVE_TAB_BAR }}>
+        <Popup label={t('coachSchedule:eventCancelled')} onClose={() => setSheet({ kind: 'closed' })}>
             <span className="text-[16px] font-medium text-ink block" style={font}>{t('coachSchedule:eventCancelled')}</span>
             <p className="text-[12px] text-ink-2" style={font}>
               {t('coachSchedule:letGroupKnow', { note: sheet.note })}
@@ -938,18 +956,12 @@ export default function CoachSchedule() {
               className="w-full py-2 text-[13px] text-ink-2" style={font}>
               {t('coachSchedule:done')}
             </button>
-          </div>
-        </div>
+        </Popup>
       )}
 
       {/* ── Import sheet (TRAK-129, J8.6) ─────────────────────────────────── */}
       {sheet.kind === 'import' && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center"
-          style={{ background: 'rgb(var(--t-scrim) / 0.75)' }}
-          onClick={e => { if (e.target === e.currentTarget) setSheet({ kind: 'closed' }) }}>
-          <div role="dialog" aria-label={t('coachSchedule:importFixtures')}
-            className="w-full max-w-sheet max-h-[85vh] overflow-y-auto rounded-t-2xl p-5 space-y-3"
-            style={{ background: 'rgb(var(--t-raised))', border: '1px solid rgb(var(--t-line))', marginBottom: ABOVE_TAB_BAR }}>
+        <Popup label={t('coachSchedule:importFixtures')} onClose={() => setSheet({ kind: 'closed' })} scroll>
             <div className="flex items-center justify-between">
               <span className="text-[16px] font-medium text-ink" style={font}>{t('coachSchedule:importFixtures')}</span>
               <button onClick={() => setSheet({ kind: 'closed' })} aria-label={t('coachSchedule:close')}>
@@ -957,8 +969,7 @@ export default function CoachSchedule() {
               </button>
             </div>
             <FixtureImport existingKeys={fixtureKeys} onConfirm={importFixtures} />
-          </div>
-        </div>
+        </Popup>
       )}
 
       {/* ── Drafts to publish (TRAK-154, J8.6) ────────────────────────────── */}
@@ -969,12 +980,7 @@ export default function CoachSchedule() {
 
       {/* ── Register sheet (TRAK-138, J8.15) ──────────────────────────────── */}
       {sheet.kind === 'register' && user && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center"
-          style={{ background: 'rgb(var(--t-scrim) / 0.75)' }}
-          onClick={e => { if (e.target === e.currentTarget) setSheet({ kind: 'closed' }) }}>
-          <div role="dialog" aria-label={t('coachHome:takeRegister')}
-            className="w-full max-w-sheet max-h-[85vh] overflow-y-auto rounded-t-2xl p-5 space-y-3"
-            style={{ background: 'rgb(var(--t-raised))', border: '1px solid rgb(var(--t-line))', marginBottom: ABOVE_TAB_BAR }}>
+        <Popup label={t('coachHome:takeRegister')} onClose={() => setSheet({ kind: 'closed' })} scroll>
             <div className="flex items-center justify-between gap-3">
               <span className="text-[16px] font-medium text-ink" style={font}>
                 {t('coachSchedule:registerTitle', { title: sheet.row.title, day: formatEventDay(displayEventTime(sheet.row).date) })}
@@ -985,18 +991,12 @@ export default function CoachSchedule() {
             </div>
             <TakeRegister eventId={sheet.row.id} coachId={user.id} sessionId={registerSession.get(sheet.row.id) ?? null} squad={sheet.row.squad ?? null}
               onSaved={() => { setSheet({ kind: 'closed' }); loadData() }} />
-          </div>
-        </div>
+        </Popup>
       )}
 
       {/* ── Series sheet: publish or delete which weeks ───────────────────── */}
       {sheet.kind === 'series' && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center"
-          style={{ background: 'rgb(var(--t-scrim) / 0.75)' }}
-          onClick={e => { if (e.target === e.currentTarget) setSheet({ kind: 'closed' }) }}>
-          <div role="dialog" aria-label={sheet.action === 'publish' ? t('coachSchedule:publishEvent') : t('coachSchedule:deleteDraft')}
-            className="w-full max-w-sheet rounded-t-2xl p-5 space-y-3"
-            style={{ background: 'rgb(var(--t-raised))', border: '1px solid rgb(var(--t-line))', marginBottom: ABOVE_TAB_BAR }}>
+        <Popup label={sheet.action === 'publish' ? t('coachSchedule:publishEvent') : t('coachSchedule:deleteDraft')} onClose={() => setSheet({ kind: 'closed' })}>
             <span className="text-[16px] font-medium text-ink block" style={font}>
               {t(sheet.action === 'publish' ? 'coachSchedule:publishTitle' : 'coachSchedule:deleteTitle', { title: sheet.row.title, day: formatEventDay(sheet.row.event_date!) })}
             </span>
@@ -1017,17 +1017,12 @@ export default function CoachSchedule() {
               className="w-full py-2 text-[13px] text-ink-2" style={font}>
               {t('coachSchedule:notNow')}
             </button>
-          </div>
-        </div>
+        </Popup>
       )}
 
       {/* ── Not published: a refused series, until the coach closes it (TRAK-218) ── */}
       {sheet.kind === 'notPublished' && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center"
-          style={{ background: 'rgb(var(--t-scrim) / 0.75)' }}>
-          <div role="dialog" aria-label={t('coachSchedule:notPublished')}
-            className="w-full max-w-sheet rounded-t-2xl p-5 space-y-3"
-            style={{ background: 'rgb(var(--t-raised))', border: '1px solid rgb(var(--t-line))', marginBottom: ABOVE_TAB_BAR }}>
+        <Popup label={t('coachSchedule:notPublished')} onClose={() => setSheet({ kind: 'closed' })} keepOnTapOutside>
             <span className="text-[16px] font-medium text-ink block" style={font}>{t('coachSchedule:notPublished')}</span>
             <p className="text-[12px] text-ink-2" style={font}>
               {t('coachSchedule:noneEventsWentOut', { count: sheet.count })}
@@ -1056,8 +1051,7 @@ export default function CoachSchedule() {
               className="w-full py-2 text-[13px] text-ink-2" style={font}>
               {t('coachSchedule:close')}
             </button>
-          </div>
-        </div>
+        </Popup>
       )}
 
       <QuickAdd onSaved={loadData} />
