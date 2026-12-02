@@ -43,7 +43,7 @@ async function backend(context: BrowserContext, unexpected: string[], answers: s
     if (path === '/rest/v1/player_details') return rows([{ user_id: playerId, position: 'Midfielder', age_group: 'U16', current_club: 'Synthetic FC' }])
     if (path === '/rest/v1/rpc/my_session_is_live') return json(true)
     if (path === '/rest/v1/rpc/my_consent_status') return json({ required: false, invited_parent: null })
-    if (path === '/rest/v1/rpc/family_feature_on') return json(true)
+    if (path === '/rest/v1/rpc/family_feature_on') return json(req.postDataJSON()?.p_feature !== 'player_frame') // TRAK-695: the player frame (player_frame) stays off here.
     if (path === '/rest/v1/rpc/child_events') return rows([TRAINING])
     // TRAK-672: child_training_plan, one training's plan for p_event, every plan without it.
     if (path === '/rest/v1/rpc/child_training_plan') {
