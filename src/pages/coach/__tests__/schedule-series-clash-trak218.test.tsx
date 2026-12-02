@@ -8,8 +8,6 @@ import { server } from '../../../../tests/msw/server'
 import { table, rpc, SUPABASE_URL } from '../../../../tests/msw/supabase'
 import { localTodayISO, toInstant } from '@/lib/event-time'
 import { pickDate, pickTime } from '../../../../tests/support/arc-pickers'
-import { eventStep, saveEventWith } from '../../../../tests/support/event-steps'
-import { openNewEvent } from '../../../../tests/support/schedule-actions'
 
 /**
  * TRAK-218 (20 Oct live run, S1): an 8-week series was refused on Publish
@@ -87,31 +85,6 @@ describe('TRAK-218: a series refused for an overlap', { timeout: 30_000 }, () =>
     expect(within(card('Training')).getByText('Clashes with Game Day, 17:00–18:30. Change the time to publish it.')).toBeInTheDocument()
     expect(within(card('Recovery')).queryByText(/Clashes with/)).toBeNull()
     expect(within(card('Game Day')).queryByText(/Clashes with/)).toBeNull()
-  })
-
-  it('Publish from Review, refused: it stays on screen, names the week, and says nothing went out', async () => {
-    fixtures([game(shift(MONDAY, 7))])
-    await open('Nothing planned', 'span')
-    await openNewEvent()
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
-    await eventStep(sheet, 'When')
-    await pickDate(userEvent, 'Date', MONDAY)
-    await pickTime(userEvent, 'Start', '18:00')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Repeats weekly' }))
-    await pickDate(userEvent, 'Ends on', shift(MONDAY, 14))
-    await saveEventWith(sheet, 'Publish 3')
-
-    const box = await screen.findByRole('dialog', { name: 'Not published' })
-    expect(box).toHaveTextContent('None of the 3 events went out. They’re saved as drafts only you can see.')
-    expect(box).toHaveTextContent(`${day(shift(MONDAY, 7))} overlaps Game Day, 17:00–18:30.`)
-    expect(box).toHaveTextContent('Change that week’s time, or cancel Game Day. Then tap Publish on the first week and choose This and following weeks.')
-    // One insert and one refused publish of all three: nothing half-published.
-    expect(writes.map(w => w.method)).toEqual(['post', 'patch'])
-    expect(writes[1].query).toBe('?id=in.(new-0,new-1,new-2)&select=id')
-
-    await userEvent.click(within(box).getByRole('button', { name: `Show ${day(shift(MONDAY, 7))}` }))
-    expect(screen.queryByRole('dialog', { name: 'Not published' })).toBeNull()
-    expect(await screen.findByText('Clashes with Game Day, 17:00–18:30. Change the time to publish it.')).toBeInTheDocument()
   })
 
   it('Publish again from the list is one update of the same drafts: refused, it names the week; cleared, all go', async () => {

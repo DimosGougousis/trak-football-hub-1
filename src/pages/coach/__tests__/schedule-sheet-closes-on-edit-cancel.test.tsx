@@ -44,17 +44,25 @@ beforeEach(() => {
 })
 
 describe('Events: the event sheet\'s Edit and Cancel open forms that can be tapped', () => {
-  for (const [button, form] of [['Cancel event', 'Cancel event'], ['Edit event', 'Edit event']] as const) {
-    it(`${button} closes the sheet, so the form takes taps`, async () => {
-      const user = userEvent.setup()
-      renderApp('/coach/schedule')
-      await user.click(await screen.findByRole('button', { name: 'Finishing' }))
-      const sheet = await screen.findByRole('dialog', { name: /Finishing/ })
-      await user.click(await within(sheet).findByRole('button', { name: button }))
-      expect(await screen.findByRole('dialog', { name: form })).toBeInTheDocument()
-      // The sheet's modal layer sets pointer-events: none on <body>; with it gone, the page takes taps again.
-      await waitFor(() => expect(document.body.style.pointerEvents).not.toBe('none'))
-      expect(screen.queryByRole('dialog', { name: /Finishing/ })).toBeNull()
-    })
-  }
+  it('Cancel event closes the sheet, so the form takes taps', async () => {
+    const user = userEvent.setup()
+    renderApp('/coach/schedule')
+    await user.click(await screen.findByRole('button', { name: 'Finishing' }))
+    const sheet = await screen.findByRole('dialog', { name: /Finishing/ })
+    await user.click(await within(sheet).findByRole('button', { name: 'Cancel event' }))
+    expect(await screen.findByRole('dialog', { name: 'Cancel event' })).toBeInTheDocument()
+    // The sheet's modal layer sets pointer-events: none on <body>; with it gone, the page takes taps again.
+    await waitFor(() => expect(document.body.style.pointerEvents).not.toBe('none'))
+    expect(screen.queryByRole('dialog', { name: /Finishing/ })).toBeNull()
+  })
+
+  // TRAK-689: Edit event leaves for the event's own page, where its details are changed.
+  it("Edit event opens the event's own page", async () => {
+    const user = userEvent.setup()
+    renderApp('/coach/schedule')
+    await user.click(await screen.findByRole('button', { name: 'Finishing' }))
+    const sheet = await screen.findByRole('dialog', { name: /Finishing/ })
+    await user.click(await within(sheet).findByRole('button', { name: 'Edit event' }))
+    await waitFor(() => expect(window.location.pathname).toMatch(/^\/coach\/(events|training)\/ev-1$/))
+  })
 })

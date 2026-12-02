@@ -8,8 +8,6 @@ import { server } from '../../../../tests/msw/server'
 import { table, rpc, SUPABASE_URL } from '../../../../tests/msw/supabase'
 import { localTodayISO, toInstant } from '@/lib/event-time'
 import { pickDate, pickTime } from '../../../../tests/support/arc-pickers'
-import { eventStep } from '../../../../tests/support/event-steps'
-import { openNewEvent } from '../../../../tests/support/schedule-actions'
 
 /**
  * TRAK-127 (J8.4), live run 3 (16 Oct): Imad created a match dated two days
@@ -60,37 +58,7 @@ beforeEach(() => {
 })
 afterEach(() => { server.events.removeAllListeners() })
 
-async function newEventOn(day: string) {
-  renderApp('/coach/schedule')
-  await openNewEvent()
-  const sheet = screen.getByRole('dialog', { name: 'New event' })
-  await eventStep(sheet, 'When')
-  if (day !== today) await pickDate(userEvent, 'Date', day)
-  await pickTime(userEvent, 'Start', '17:00')
-  return sheet
-}
-
 describe('TRAK-127: New event is for what is coming', { timeout: 30_000 }, () => {
-  it('a past date says so, offers no log, and stops Next, Save draft and Publish', async () => {
-    const sheet = await newEventOn(yesterday)
-    expect(await within(sheet).findByText(PASSED)).toBeInTheDocument()
-    expect(within(sheet).queryByRole('button', { name: /^Log / })).toBeNull()
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Next' }))
-    // Still on When: nothing past this step, so no Save draft or Publish to press.
-    expect(sheet.querySelector('[aria-current="step"]')?.textContent).toContain('When')
-    expect(within(sheet).queryByRole('button', { name: 'Save draft' })).toBeNull()
-    expect(within(sheet).queryByRole('button', { name: 'Publish' })).toBeNull()
-    expect(posts).toHaveLength(0)
-  })
-
-  it('today still works', async () => {
-    const sheet = await newEventOn(today)
-    expect(within(sheet).queryByText(PASSED)).toBeNull()
-    await eventStep(sheet, 'Review')
-    expect(within(sheet).getByRole('button', { name: 'Save draft' })).toBeEnabled()
-    expect(within(sheet).getByRole('button', { name: 'Publish' })).toBeEnabled()
-  })
-
   // TRAK-230 (Kostas, 21 Oct, option A) replaces "an edit that keeps a past event's own date
   // still saves": once an event has started it isn't edited at all, only logged.
   it("a past event isn't edited: Edit's link says it has started, and no form opens", async () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { atMorningToday } from '../../../../tests/support/clock'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { renderApp } from '../../../../tests/support/render-app'
 import { signInAs } from '../../../../tests/support/session'
@@ -40,11 +40,11 @@ beforeEach(() => {
 })
 
 describe('TRAK-182: Schedule opens what the event sheet asked for', () => {
-  it('opens the edit sheet for ?edit=<id>', async () => {
+  // TRAK-689: an event's details are changed on its own page, so an old Edit link lands there.
+  it("?edit=<id> lands on the event's own page", async () => {
     renderApp('/coach/schedule?edit=one-1')
-    const sheet = await screen.findByRole('dialog', { name: 'Edit event' })
-    // An edit opens on its first step, filled in (TRAK-182, live run 3).
-    expect(within(sheet).getByLabelText('Title', { exact: true })).toHaveValue('Finishing')
+    await waitFor(() => expect(window.location.pathname).toMatch(/^\/coach\/(events|training)\/one-1$/))
+    expect(screen.queryByRole('dialog', { name: 'Edit event' })).toBeNull()
   })
 
   it('asks this week or the following for a series\' ?publish=<id>', async () => {

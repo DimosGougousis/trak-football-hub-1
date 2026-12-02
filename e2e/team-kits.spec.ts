@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test'
-import { openNewEvent } from './new-event'
 
 // Actual app routes against a synthetic intercepted backend. Database permissions
 // are separately exercised by supabase/tests/team_kits.sql, never a shared project.
@@ -58,7 +57,7 @@ test('coach saves squad kits, publishes a kit event and reopens its announcement
     // TRAK-262: notification_settings is coach Home's Needs you switch (no row: on).
     if (['coach_sessions', 'coach_assessments', 'event_absences', 'session_attendance', 'coach_shared_feedback', 'matches', 'recognition_awards', 'notification_settings',
       // TRAK-286: no game plan, shared or not.
-      'game_plans', 'game_shares', 'game_evaluations', 'game_evaluation_players', 'game_evaluation_notes', 'game_review_for_family', 'game_review_for_player', 'training_plans', 'training_plan_practices', 'training_notes',
+      'game_plans', 'game_plan_players', 'game_shares', 'game_evaluations', 'game_evaluation_players', 'game_evaluation_notes', 'game_review_for_family', 'game_review_for_player', 'training_plans', 'training_plan_practices', 'training_notes',
       // TRAK-617: the players' avatars, read where their faces show (the event sheet's Attending); none set.
       'squad_player_profiles'].some(t => path === `/rest/v1/${t}`)) return json([])
     if (path === '/rest/v1/telemetry_events') return json(null)
@@ -73,29 +72,29 @@ test('coach saves squad kits, publishes a kit event and reopens its announcement
   })
   await page.clock.setFixedTime(clockAt)
   await page.goto('/coach/schedule')
-  await openNewEvent(page)
+  // TRAK-689: New event is the "+"'s short form; More details opens the match's own page, where Kit is a group of its own.
+  await page.getByRole('button', { name: /^(Quick add|Create)$/ }).click()
+  await page.getByRole('menuitem', { name: 'New event' }).click()
   const form = page.getByRole('dialog', { name: 'New event' })
   await form.getByRole('button', { name: 'Match', exact: true }).click()
   await form.getByLabel('Opponent').fill('Synthetic United')
-  // TRAK-288: with Games on, New event asks a match's competition.
-  await form.getByRole('group', { name: 'Competition' }).getByRole('button', { name: 'League' }).click()
-  await form.getByRole('button', { name: 'Next', exact: true }).click()
   await form.getByRole('button', { name: /^Kickoff\b/ }).click()
   await page.getByRole('option', { name: '16:00', exact: true }).click()
-  await form.getByRole('button', { name: 'Next', exact: true }).click()
-  await form.getByRole('button', { name: 'Set up team kits' }).click()
-  await form.getByLabel('Start with a color set').selectOption('burgundy-gold')
-  await form.getByLabel('Home shirt style').selectOption('stripes')
-  await form.getByRole('button', { name: 'Save team kits', exact: true }).click()
-  await form.getByRole('button', { name: 'Edit team kits' }).waitFor()
+  await form.getByRole('button', { name: 'More details' }).click()
+  await expect(page).toHaveURL(/\/coach\/matches\/event-203/)
+  await page.getByRole('button', { name: 'Edit Kit', exact: true }).click()
+  const kit = page.getByRole('dialog', { name: 'Kit' })
+  await kit.getByRole('button', { name: 'Set up team kits' }).click()
+  await kit.getByLabel('Start with a color set').selectOption('burgundy-gold')
+  await kit.getByLabel('Home shirt style').selectOption('stripes')
+  await kit.getByRole('button', { name: 'Save team kits', exact: true }).click()
+  await kit.getByRole('button', { name: 'Edit team kits' }).waitFor()
   await page.screenshot({ path: testInfo.outputPath('kit-selection.png'), fullPage: true })
-  await form.getByRole('radio', { name: /^Away/ }).click()
-  await expect(form.getByRole('heading', { name: 'Away kit' })).toBeVisible()
-  await form.getByRole('button', { name: 'Next', exact: true }).click()
-  await expect(form.getByRole('heading', { name: 'Away kit' })).toBeVisible()
-  await form.getByRole('button', { name: 'Publish', exact: true }).click()
-  await expect(form).not.toBeVisible()
-  // Publish saves the draft, closes the sheet, then publishes it: wait for that last step.
+  await kit.getByRole('radio', { name: /^Away/ }).click()
+  await expect(kit.getByRole('heading', { name: 'Away kit' })).toBeVisible()
+  await kit.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(kit).not.toBeVisible()
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
   await expect.poll(() => event).toMatchObject({ published: true, kit_snapshot: { version: 1, slot: 'away', design: { shirt: '#F5F3EC' } } })
   // TRAK-653: reopened from the match's card on Events. Home's week, where it used to be reopened, is gone (TRAK-611).
   await page.goto('/coach/schedule')

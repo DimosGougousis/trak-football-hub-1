@@ -14,17 +14,16 @@ import { drillPath, libraryDrill, squadPlayers } from '@/lib/training/library'
 import { DrillPitch } from '@/components/coach/training/library/DrillPitch'
 import { ClubPicture } from '@/components/coach/training/club/ClubDrillCard'
 import { CHIP } from '@/components/coach/training/library/DrillInfo'
-import { useAuth } from '@/contexts/AuthContext'
-import { useCoachSquad } from '@/lib/coach-squad'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
-import type { EventRow } from '@/lib/coach-events'
+import { startedLocked, type EventRow } from '@/lib/coach-events'
 import { gameWhen } from '@/components/coach/games/useGames'
 import { useClubDrills, useClubPictures, useNearMatches, useNotes, usePlan, useRegisters, useSquadSize, useTraining, type Plan, type Training } from '@/components/coach/training/useTraining'
 import { CoachTrail } from '@/components/coach/CoachTrail'
 import { RegisterSheet } from '@/components/coach/training/RegisterSheet'
 import { NotesForm } from '@/components/coach/training/NotesForm'
 import { LoadError, WIDE_COLUMN } from '@/components/trak'
-import { Logistics, useLogisticsEdit } from '@/pages/coach/CoachGame'
+import { EventLogistics } from '@/components/coach/EventLogistics'
+import { useDraftActions } from '@/components/coach/useDraftActions'
 import { Planner, type PlannerOpen } from './Planner'
 import { WhosHere } from './WhosHere'
 import { Badge } from '@/components/arc/badge/badge'
@@ -96,17 +95,16 @@ export function TrainingRoute() {
 }
 
 function TrainingPage({ training, plan }: { training: Row; plan: Plan | null }) {
-  const { user } = useAuth()
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const coachSquad = useCoachSquad(user?.id)
   const wide = useSideMenuScreen()
   const tasksOn = useFeature('tasks')
   const [params, setParams] = useSearchParams()
   const tab: Tab = TABS.find(entry => entry.id === params.get('tab'))?.id ?? 'logistics'
   const registers = useRegisters()
   const notes = useNotes()
-  const logistics = useLogisticsEdit(training)
+  // TRAK-689: a draft's Publish and Delete draft, from its Logistics.
+  const draft = useDraftActions(training, TRAINING_PATH)
   const [log, setLog] = useState(false)
   // What the page asks the planner to open (Review & share, or a part), kept as the planner stays mounted under its tab.
   const [open, setOpen] = useState<PlannerOpen | null>(null)
@@ -120,7 +118,6 @@ function TrainingPage({ training, plan }: { training: Row; plan: Plan | null }) 
   const loop = loopState({ planned: !!plan, registered: !!sessionId, noted: !!notes.data?.has(training.id), started, over })
   const { day, time, academy } = gameWhen(training)
   const minutes = trainingMinutes(training)
-  const squad = coachSquad.squads.length >= 2 && training.squad ? training.squad : undefined
 
   const show = (next: Tab) => setParams({ tab: next }, { replace: true })
   /** The Training plan tab, at a part or at Review & share. */
@@ -132,6 +129,7 @@ function TrainingPage({ training, plan }: { training: Row; plan: Plan | null }) 
   // Before it starts, Review & share, as a match's header; from the start, Who's here. Plan session one column (25 Nov):
   // on the Training plan tab, Your session's Review & share is the only one, so the header has none there.
   const primary: PageHeaderAction | undefined = cancelled || loop.closed ? undefined
+    : tab === 'logistics' && draft.publish ? draft.publish
     : !started ? tab === 'plan' ? undefined : { key: 'review', label: t('coachMatches:reviewShare'), icon: <Share {...icon} />, onSelect: () => {
       openPlan()
       requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('plan-share')?.scrollIntoView?.({ block: 'center' })))
@@ -161,21 +159,24 @@ function TrainingPage({ training, plan }: { training: Row; plan: Plan | null }) 
         {venueName(training.venue) && <span><MapPin {...metaIcon} /><strong>{venueName(training.venue)}</strong></span>}
         {training.squad && <span><Users {...metaIcon} />{training.squad}</span>}
       </>}
-      primary={primary} secondary={secondary}
+      primary={primary} secondary={secondary} menu={draft.remove ? [draft.remove] : undefined}
       tabsLabel={t('coachTraining:thisTraining')} value={tab} onValueChange={next => show(next as Tab)}
       tabs={cancelled ? [] : TABS.map(entry => ({ value: entry.id, label: t(entry.label),
         extra: entry.id === 'logistics' && training.published ? <><Check size={14} strokeWidth={2} aria-hidden="true" /><span className="sr-only">{t('coachMatches:srShared')}</span></> : undefined }))}>
       {cancelled ? <Cancelled plan={plan} /> : <>
         <PageHeaderPanel value="logistics">
           <div className="grid gap-4">
-            <Logistics row={training} squad={squad} onEdit={logistics.open} publish={logistics.publish} />
+            <div className="pt-4">
+              <Badge tone={training.published ? 'success' : 'neutral'}>{training.published ? t('coachMatches:sharedBadge') : t('coachHome:stateDraft')}</Badge>
+              <EventLogistics row={training} />
+            </div>
             <div><Link to={`/coach/schedule?event=${training.id}`} className={linkClass}>{t('coachTraining:openInSchedule')}</Link></div>
           </div>
         </PageHeaderPanel>
         {/* Mounted under every tab, so what's typed in the plan lives on while Logistics is open. */}
         <PageHeaderPanel value="plan" shown={tab === 'plan'}>
           {plan && training.published && tasksOn && <PlanGotIt training={training} plan={plan} />}
-          <Planner key={fresh} training={training} saved={plan} open={open} logistics={logistics} />
+          <Planner key={fresh} training={training} saved={plan} open={open} logistics={{ open: startedLocked(training) ? null : () => show('logistics'), publish: draft.publish }} />
         </PageHeaderPanel>
         <PageHeaderPanel value="after">
           <div className="grid gap-6 laptop:gap-8 pt-4">
@@ -187,7 +188,6 @@ function TrainingPage({ training, plan }: { training: Row; plan: Plan | null }) 
         </PageHeaderPanel>
       </>}
     </PageHeader>
-    {logistics.sheet}
     <RegisterSheet training={training} sheet={log ? 'log' : null} sessionId={sessionId} onClose={() => setLog(false)} />
   </>
 }

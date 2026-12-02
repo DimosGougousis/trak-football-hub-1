@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useRef, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Pencil, Send, Trash2, Ban, X, FileUp, ExternalLink, MapPin, ClipboardCheck, ClipboardList, CalendarDays } from 'lucide-react'
 import { EmptyState } from '@/components/arc/empty-state/empty-state'
 import { ButtonGroup, type ButtonGroupItem } from '@/components/arc/button-group/button-group'
@@ -26,9 +26,9 @@ import { QuickAdd } from '@/components/coach/QuickAdd'
 import { useGameEvaluations } from '@/components/coach/games/useGames'
 import { useFeature, useParked } from '@/components/trak/parked'
 import {
-  CANCELLED_COLOR, COMPETITIONS, DURATIONS, clashMessage, draftClashes, EVENT_COLOR, lockedMessage, startedLocked, EVENT_KINDS, FAMILY_NOTE_MAX, NO_TIME_COLOR, WEEKDAYS, blankForm, blankRepeat, canDelete, cancelPatch, dateAsDay, dayAsDate, formatEventDay, formProblem, formToRow, newDraftFields,
-  isCancelled, pastDateProblem, repeatProblem, rowToForm, savedVenues, seriesDates, seriesRows, thisAndFollowing, whatProblem,
-  type Clash, type EventForm, type EventKind, type EventRow, type Repeat,
+  CANCELLED_COLOR, COMPETITIONS, DURATIONS, clashMessage, draftClashes, EVENT_COLOR, lockedMessage, startedLocked, EVENT_KINDS, FAMILY_NOTE_MAX, NO_TIME_COLOR, WEEKDAYS, blankForm, canDelete, cancelPatch, dateAsDay, dayAsDate, formatEventDay,
+  isCancelled, pastDateProblem, seriesDates, thisAndFollowing, whatProblem,
+  type Clash, type EventKind, type EventRow, type Repeat,
 } from '@/lib/coach-events'
 import { TRAINING_THEMES, catalogueLink, type TrainingTheme } from '@/lib/training-theme'
 import { FixtureImport } from '@/components/coach/FixtureImport'
@@ -52,12 +52,11 @@ import { hasStarted, registerProblem } from '@/lib/event-register'
 import { TakeRegister } from '@/components/coach/TakeRegister'
 import { EventAbsences } from '@/components/coach/EventAbsences'
 import { EventKitField } from '@/components/trak/kits/EventKitField'
-import { EventSummary } from '@/components/coach/EventSummary'
 import { describeEventKit } from '@/lib/kit-templates'
 import { withAlpha } from '@/lib/with-alpha'
-import { Chip, EventEditSheet, Field, ScopeChoice } from '@/components/coach/EventEditSheet'
+import { ScopeChoice } from '@/components/coach/EventGroupFields'
 import {
-  KIND_LABEL, competitionProblem, failed, font, inSeries, inputClass, mono, pastProblem, type EditSheet, type Scope, NOTE_STEP,
+  KIND_LABEL, eventPagePath, failed, font, inSeries, inputClass, mono, type Scope,
 } from '@/lib/event-edit'
 import { useNotedTrainings } from '@/components/coach/training/useTraining'
 import { MorphBlock, SkeletonMorph } from '@/components/arc/skeleton-morph/skeleton-morph'
@@ -132,7 +131,6 @@ function toDateStr(d: Date) {
 
 type Sheet =
   | { kind: 'closed' }
-  | ({ kind: 'edit' } & EditSheet)
   | { kind: 'cancel'; row: EventRow; reason: string; scope: Scope; error: string | null }
   // TRAK-168: the event just cancelled, offered to the team group, and what was cancelled.
   | { kind: 'cancelled'; row: EventRow; note: string }
@@ -315,7 +313,6 @@ export default function CoachSchedule() {
   const registerSession = useMemo(() => new Map<string, string>(
     sessions.filter(s => s.event_id).map(s => [s.event_id as string, s.id as string])), [sessions])
 
-  const venues = useMemo(() => savedVenues(calEvents), [calEvents])
   // TRAK-218: each draft that would be refused says so, before Publish is tapped.
   const clashes = useMemo(() => draftClashes(coachEvents), [coachEvents])
   // TRAK-129 (J8.6): fixtures already on the schedule are skipped on import.
@@ -353,103 +350,10 @@ export default function CoachSchedule() {
     return days
   }, [allEvents, registerSession, noted])
 
-  // TRAK-182 (live run 3): an edit opens on the first step, filled in, not on Review.
-  const openEdit = (row: EventRow, step = 0) =>
-    setSheet({ kind: 'edit', row, form: rowToForm(row), repeat: blankRepeat(''), scope: 'one', step, error: null })
-  /** `evaluate`: a match already played (TRAK-288), published and opened on its evaluation. */
-  const saveEvent = async (publishNow = false, evaluate = false) => {
-    if (parked) return comingSoon()
-    if (!user || sheet.kind !== 'edit') return
-    const { row: editing, form, repeat, scope } = sheet
-    const problem = formProblem(form) ?? competitionProblem(form, editing, games) ?? pastProblem(form, editing, games, trainingOn)
-      ?? (editing || evaluate ? null : repeatProblem(form, repeat))
-    if (problem) { setSheet({ ...sheet, error: problem }); return }
-
-    // This and following weeks: each week keeps its own date and takes the rest.
-    if (editing && scope === 'following' && inSeries(editing)) {
-      if (form.date !== rowToForm(editing).date) {
-        setSheet({ ...sheet, error: t('coachSchedule:moveDayOnlyThisWeek') })
-        return
-      }
-      const targets = thisAndFollowing(calEvents, editing)
-      setSaving(true)
-      const results = await Promise.all(targets.map(t =>
-        supabase.from('coach_calendar_events')
-          .update(formToRow({ ...form, date: displayEventTime(t).date })).eq('id', t.id).select('id')))
-      setSaving(false)
-      loadData()
-      // Even a partial save may have changed a published week (TRAK-135).
-      if (targets.some(t => t.published)) askToEmailFamilies()
-      const saved = results.filter(r => !failed(r.error, r.data)).length
-      if (saved < targets.length) {
-        // Saving again rewrites every week the same way, so it is safe to retry;
-        // a week refused for a clash needs the time changed first.
-        const clash = results.map(r => clashMessage(r.error) ?? locked(r.error)).find(Boolean)
-        setSheet({ ...sheet, error: t('coachSchedule:savedSomeWeeks', { saved, total: targets.length, why: clash || t('coachSchedule:checkAndSave') }) })
-        return
-      }
-      setSheet({ kind: 'closed' })
-      if (publishNow) return publishSaved(targets.filter(t => !t.published && t.status === 'scheduled').map(t => t.id))
-      toast.success(t('coachSchedule:savedWeeks', { count: saved }) + (targets.some(week => week.published) ? t('coachSchedule:familiesSeeSuffix') : ''))
-      return
-    }
-
-    if (!editing && !coachSquad.ready) { setSheet({ ...sheet, error: coachSquad.retry() }); return }
-    setSaving(true)
-    const fresh = newDraftFields(user.id, form.squad === undefined ? coachSquad.squad : form.squad)
-    // `evaluate`: a match or training already held is one event, never a series (TRAK-426).
-    const series = !editing && repeat.on && form.kind !== 'match' && !evaluate
-    const rows = series
-      ? seriesRows(form, repeat, crypto.randomUUID()).map(r => ({ ...r, ...fresh }))
-      : [{ ...formToRow(form), ...fresh }]
-    // New events start as drafts; an edit leaves published alone, so a
-    // published event's change goes live on save.
-    const { data, error } = editing
-      ? await supabase.from('coach_calendar_events').update(formToRow(form)).eq('id', editing.id).select('id')
-      : await supabase.from('coach_calendar_events').insert(rows).select('id')
-    setSaving(false)
-    // Errors keep what was typed and say what failed (the J4 standard). A
-    // series is one insert, so it saves whole or not at all.
-    if (failed(error, data) || (!editing && data!.length !== rows.length)) { setSheet({ ...sheet, error: clashMessage(error) ?? (locked(error) || t('coachSchedule:saveFailed')) }); return }
-    setSheet({ kind: 'closed' })
-    setSelected(form.date)
-    if (publishNow && !editing?.published) return publishSaved(editing ? [editing.id] : data!.map(r => r.id), form.kind, evaluate)
-    loadData()
-    if (editing?.published) askToEmailFamilies()
-    toast.success(editing
-      ? editing.published ? t('coachSchedule:savedFamiliesSee') : t('coachSchedule:draftSaved')
-      : series ? t('coachSchedule:savedSeriesDrafts', { count: rows.length })
-        : t('coachSchedule:savedDraft'))
-  }
-
   /** TRAK-283: with Games on, a match just published offers its next step, which opens its game page. */
   const publishedToast = (text: string, matchId?: string) => toast.success(text, games && matchId
     ? { duration: 10_000, action: { label: t('coachHome:writeGamePlan'), onClick: () => navigate(`/coach/matches/${matchId}?tab=plan`) } }
     : undefined)
-
-  /** Review's Publish: what was just saved goes out, as the list's Publish does.
-      The save stands either way; a refused publish (a clash, TRAK-158) leaves
-      drafts, published later from the list. */
-  const publishSaved = async (ids: string[], kind?: EventKind, evaluate = false) => {
-    const { data, error } = await supabase.from('coach_calendar_events').update({ published: true }).in('id', ids).select('id')
-    const rows = await loadData()
-    // TRAK-218: one update, so a refusal publishes none of the series. Say
-    // which week clashes in a box that stays, not a toast that goes.
-    const refusal = clashMessage(error)
-    if (ids.length > 1 && refusal) {
-      setSheet({ kind: 'notPublished', count: ids.length, weeks: clashingWeeks(ids, rows ?? []), refusal })
-      return
-    }
-    if (failed(error, data)) {
-      toast.error(t('coachSchedule:savedNotPublished', { count: ids.length, why: clashMessage(error) ?? t('coachSchedule:tapPublishAgain') }))
-      return
-    }
-    askToEmailFamilies() // TRAK-135: publishing emails families too; never for one that has started
-    // TRAK-288: a game with an empty plan, straight to its evaluation. TRAK-426: a training already held, straight to
-    // its register (Who's here) on its own page.
-    if (evaluate) return navigate(kind === 'training' ? `/coach/training/${ids[0]}/here` : `/coach/matches/${ids[0]}?tab=evaluation`)
-    publishedToast(ids.length > 1 ? t('coachSchedule:publishedMany', { count: ids.length }) : t('coachHome:publishedToSquad'), ids.length === 1 && kind === 'match' ? ids[0] : undefined)
-  }
 
   /** TRAK-154: Review's Publish. "Published 12" only when the database confirms 12; otherwise the rest stay ticked. */
   const publishTicked = async (ids: string[]) => {
@@ -482,18 +386,6 @@ export default function CoachSchedule() {
     publishedToast(t('coachHome:publishedToSquad'), row.event_type === 'match' ? row.id : undefined)
   }
 
-  // TRAK-182 part 8: the quick-add's "More details" opens a new event here
-  // with what the coach typed, on its first step.
-  const location = useLocation()
-  useEffect(() => {
-    const quick = (location.state as { quickEvent?: Partial<EventForm> } | null)?.quickEvent
-    if (!quick) return
-    const date = quick.date || toDateStr(new Date())
-    setSelected(date)
-    setSheet({ kind: 'edit', row: null, form: { ...blankForm(date), squad: coachSquad.squad, ...quick }, repeat: blankRepeat(date), scope: 'one', step: 0, error: null })
-    navigate(location.pathname + location.search, { replace: true, state: null })
-  }, [location.state]) // eslint-disable-line react-hooks/exhaustive-deps -- on arrival, and on a new hand-over while here
-
   // TRAK-182: the event sheet on Home sends Edit (?edit=<id>), Cancel
   // (?cancel=<id>) and a weekly series' Publish (?publish=<id>, which asks
   // this week or following) here, to Schedule's own sheets. TRAK-232: the
@@ -514,8 +406,8 @@ export default function CoachSchedule() {
     }
     // TRAK-230: a started event isn't edited or cancelled, whatever the link says.
     if ((action === 'edit' || action === 'cancel') && startedLocked(row)) toast.error(t('coachSchedule:startedLocked'))
-    // TRAK-367: Training's message line opens the form at the note (?step=).
-    else if (action === 'edit') openEdit(row, params.get('step') === String(NOTE_STEP) ? NOTE_STEP : 0)
+    // TRAK-689: an old Edit link lands on the event's own page, where its details are changed.
+    else if (action === 'edit') navigate(eventPagePath(row.id), { replace: true })
     else if (action === 'cancel') setSheet({ kind: 'cancel', row, reason: '', scope: 'one', error: null })
     // The quick-add's Take register (TRAK-182 part 8): only when it can open.
     else if (action === 'register') { if (!registerProblem(row)) setSheet({ kind: 'register', row }) }
@@ -609,7 +501,6 @@ export default function CoachSchedule() {
     if (inSeries(row)) { setSheet({ kind: 'series', action: 'delete', row, error: null }); return }
     const { data, error } = await supabase.from('coach_calendar_events').delete().eq('id', row.id).select('id')
     if (failed(error, data)) { toast.error(t('coachSchedule:couldntDelete', { title: row.title })); return }
-    if (sheet.kind === 'edit' && sheet.row?.id === row.id) setSheet({ kind: 'closed' })
     loadData()
     toast.success(t('coachSchedule:draftDeleted'))
   }
@@ -766,7 +657,7 @@ export default function CoachSchedule() {
                   // TRAK-139, TRAK-168: the phone's share sheet (Viber or WhatsApp; WhatsApp's link without one). Trak sends nothing.
                   if (shareText) items.push({ id: 'share', label: t('coachSchedule:shareNamed', { title: row.title }), content: t('coachSchedule:share'), icon: <ShareIcon size={16} tight />, onSelect: guarded(() => shareEventText(shareText)) })
                   // TRAK-230: once started, what families were told is fixed.
-                  if (!cancelled && !startedLocked(row)) items.push({ id: 'edit', label: t('coachSchedule:editNamed', { title: row.title }), content: t('coachSchedule:edit'), icon: <Pencil />, onSelect: () => openEdit(row) })
+                  if (!cancelled && !startedLocked(row)) items.push({ id: 'edit', label: t('coachSchedule:editNamed', { title: row.title }), content: t('coachSchedule:edit'), icon: <Pencil />, onSelect: guarded(() => navigate(eventPagePath(row.id))) })
                   if (!cancelled && canDelete(row)) items.push({ id: 'delete', label: t('coachSchedule:deleteNamed', { title: row.title }), content: t('coachSchedule:delete'),
                     icon: <Trash2 color="rgb(var(--t-danger))" />, onSelect: () => void deleteDraft(row) })
                   else if (!cancelled && !startedLocked(row)) items.push({ id: 'cancel', label: t('coachSchedule:cancelNamed', { title: row.title }), content: t('coachSchedule:cancel'),
@@ -907,12 +798,6 @@ export default function CoachSchedule() {
           </SkeletonMorph>
         </section>
       </div>
-
-      {/* ── Event sheet: new or edit, one step per screen (TRAK-182); a match page pulls up the same one (TRAK-331) ── */}
-      {sheet.kind === 'edit' && <EventEditSheet key={sheet.row?.id ?? 'new'} sheet={sheet}
-        onChange={update => setSheet(s => s.kind === 'edit' ? { ...update(s), kind: 'edit' } : s)}
-        onClose={() => setSheet({ kind: 'closed' })} onSave={(publishNow, evaluate) => void saveEvent(publishNow, evaluate)}
-        saving={saving} venues={venues} childNames={squad.childNames} />}
 
       {/* ── Cancel sheet ──────────────────────────────────────────────────── */}
       {sheet.kind === 'cancel' && (
@@ -1057,5 +942,15 @@ export default function CoachSchedule() {
       <QuickAdd onSaved={loadData} />
       <NavBar role="coach" activeTab="/coach/schedule" onNavigate={p => navigate(p)} />
     </MobileShell>
+  )
+}
+
+/** A text box with its name above it, in the cancel sheet. */
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block space-y-1">
+      <span className="block text-[9px] leading-4 tracking-[0.1em] uppercase text-ink-3" style={mono}>{label}</span>
+      {children}
+    </label>
   )
 }

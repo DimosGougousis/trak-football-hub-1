@@ -9,7 +9,6 @@ import { server } from '../../../../tests/msw/server'
 import { table, rpc, SUPABASE_URL } from '../../../../tests/msw/supabase'
 import { localTodayISO, toInstant } from '@/lib/event-time'
 import { atMorningToday } from '../../../../tests/support/clock'
-import { eventStep } from '../../../../tests/support/event-steps'
 
 /**
  * TRAK-230 (20 Oct live run, S4/S7; Kostas, 21 Oct, option A): once an event
@@ -79,14 +78,4 @@ describe('TRAK-230: a started event is fixed', { timeout: 20_000 }, () => {
     expect(patches).toEqual([])
   })
 
-  it("an edit opened before the start and saved after it shows the database's reason", async () => {
-    renderApp('/coach/schedule')
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit Late' }))
-    const sheet = screen.getByRole('dialog', { name: 'Edit event' })
-    // The coach is still in the form when 18:00 passes; the database refuses the save.
-    await eventStep(sheet, 'Review')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Save changes' }))
-    expect(await within(sheet).findByText(LOCKED)).toBeInTheDocument()
-    expect(patches).toHaveLength(1)
-  })
 })

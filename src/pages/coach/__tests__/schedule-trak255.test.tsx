@@ -8,8 +8,6 @@ import { server } from '../../../../tests/msw/server'
 import { table, rpc, SUPABASE_URL } from '../../../../tests/msw/supabase'
 import { toInstant } from '@/lib/event-time'
 import { pickTime } from '../../../../tests/support/arc-pickers'
-import { eventStep, saveEventWith } from '../../../../tests/support/event-steps'
-import { openNewEvent } from '../../../../tests/support/schedule-actions'
 
 /**
  * TRAK-255 (Tarek, 22 Oct, from his Calendar mockups). The coach's page is
@@ -111,39 +109,6 @@ describe('TRAK-255: the coach\'s Events', { timeout: 20_000 }, () => {
     expect(within(past).getByRole('button', { name: 'Take register for Recovery' })).toBeInTheDocument()
   })
 
-  it('the venue is a name; a map link goes in its own box, and a saved name brings its link', async () => {
-    await open()
-    await openNewEvent()
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
-    const venue = within(sheet).getByLabelText('Venue (Optional)')
-    const link = within(sheet).getByLabelText('Map link (Optional)')
-
-    // Saved venues are offered by name, never as a bare link.
-    const offered = [...document.querySelectorAll('#saved-venues option')].map(o => o.getAttribute('value'))
-    expect(offered).toEqual(['Main pitch', 'Municipal Stadium']) // most recently used first, as before
-
-    // A saved name brings its map link with it.
-    await userEvent.type(venue, 'Municipal Stadium')
-    expect(link).toHaveValue('https://maps.app.goo.gl/abc123')
-    await userEvent.clear(venue)
-    await userEvent.clear(link)
-
-    // A link pasted into the name box moves to the link box.
-    await userEvent.click(venue)
-    await userEvent.paste('https://maps.app.goo.gl/new777')
-    expect(venue).toHaveValue('')
-    expect(link).toHaveValue('https://maps.app.goo.gl/new777')
-    await userEvent.type(venue, 'Rizoupoli')
-
-    await eventStep(sheet, 'When')
-    await pickTime(userEvent, 'Start', '18:00')
-    await saveEventWith(sheet, 'Save draft')
-    await waitFor(() => expect(writes).toHaveLength(1))
-    const body = writes[0].body as Record<string, unknown> | Record<string, unknown>[]
-    const saved = Array.isArray(body) ? body[0] : body
-    // Stored as before (TRAK-225): the name, then the link. Families, emails and the feed are unchanged.
-    expect(saved.venue).toBe('Rizoupoli https://maps.app.goo.gl/new777')
-  })
 })
 
 /**
@@ -167,10 +132,10 @@ describe('TRAK-270, TRAK-424: one add button, and needs you in yellow', { timeou
     expect(screen.queryByRole('button', { name: 'Add event' })).toBeNull()
     expect(screen.getAllByRole('button', { name: 'Quick add' })).toHaveLength(1)
     await userEvent.click(cell('2026-10-21'))
-    await openNewEvent()
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
-    await eventStep(sheet, 'When')
-    expect(within(sheet).getByRole('button', { name: /^Date\b/ })).toHaveTextContent(/21 Oct/)
+    await userEvent.click(screen.getByRole('button', { name: 'Quick add' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'New event' }))
+    const form = await screen.findByRole('dialog', { name: 'New event' })
+    expect(within(form).getByRole('button', { name: /^Date\b/ })).toHaveTextContent(/21 Oct/)
   })
   // The yellow itself is checked in a real browser (arc-refresh-screens.spec.ts): jsdom drops colours written with var().
 })

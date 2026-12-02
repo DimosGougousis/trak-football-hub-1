@@ -3,7 +3,6 @@ import { atMorningToday } from '../../../../tests/support/clock'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { saveEventWith } from '../../../../tests/support/event-steps'
 import { renderApp } from '../../../../tests/support/render-app'
 import { signInAs } from '../../../../tests/support/session'
 import { server } from '../../../../tests/msw/server'
@@ -76,28 +75,6 @@ describe('TRAK-158: an overlap is refused with the clash named', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Publish Technical' }))
     await waitFor(() => expect(toastText()).toContain(CLASH))
     expect(toastText()).not.toMatch(/Try again/)
-  }, 20_000)
-
-  it('saving a published event into a clash keeps the form open and names the clash', async () => {
-    fixtures([LIVE])
-    clashing = ['live-1']
-    await open('Fitness')
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Fitness' }))
-    const sheet = screen.getByRole('dialog', { name: 'Edit event' })
-    await saveEventWith(sheet, 'Save changes')
-    expect(await within(sheet).findByRole('alert')).toHaveTextContent(CLASH)
-    expect(within(sheet).getByRole('alert')).not.toHaveTextContent(/connection/)
-  }, 20_000)
-
-  it('"this and following weeks": the weeks that clash are named, the rest save', async () => {
-    fixtures([WEEK1, WEEK2])
-    clashing = ['w2']
-    await open('Training')
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Training' }))
-    const sheet = screen.getByRole('dialog', { name: 'Edit event' })
-    await userEvent.click(within(sheet).getByRole('button', { name: 'This and following weeks' }))
-    await saveEventWith(sheet, 'Save changes')
-    expect(await within(sheet).findByRole('alert')).toHaveTextContent(`Saved 1 of 2 weeks. ${CLASH}`)
   }, 20_000)
 
   it('publishing a series that clashes names the clash in the series sheet', async () => {

@@ -1,5 +1,4 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
-import { openNewEvent } from './new-event'
 
 // TRAK-199 (team decision, 21 Oct): a coach's screens use a tablet's or a laptop's
 // width; a phone, upright or sideways, keeps today's layout, and so does every
@@ -233,47 +232,6 @@ test("TRAK-477: Settings' section menu is the glass pill on a laptop and a phone
   await page.setViewportSize({ width: 390, height: 844 })
   await expect.poll(look).toEqual({ tint: true, word: true, pill: true, track: true })
   await page.screenshot({ path: testInfo.outputPath('settings-menu-pill-390.png') })
-  expect(unexpected).toEqual([])
-})
-
-// TRAK-427: on a laptop New event is the centred pop-up every other pop-up is (TRAK-450), and it keeps one size,
-// so nothing moves when the coach goes from step to step. A phone keeps the bottom sheet.
-test('TRAK-427: New event on a laptop is a centred pop-up that stays put between steps', async ({ page, context }, testInfo) => {
-  const { unexpected } = await open(page, context, 'coach', '/coach/schedule', 1280, 800)
-  await openNewEvent(page)
-  const dialog = page.getByRole('dialog', { name: 'New event' })
-  await page.waitForTimeout(300)
-  await page.screenshot({ path: testInfo.outputPath('new-event-laptop-step1.png') })
-  const first = (await dialog.boundingBox())!
-  // TRAK-635: a training needs its title before Next.
-  await dialog.getByLabel('Title', { exact: true }).fill('Finishing')
-  await dialog.getByRole('button', { name: 'Next', exact: true }).click()
-  await expect(dialog.getByRole('button', { name: /^Back to / })).toBeVisible()
-  await page.screenshot({ path: testInfo.outputPath('new-event-laptop-step2.png') })
-  const second = (await dialog.boundingBox())!
-  expect(Math.round(first.width)).toBe(672)
-  expect(Math.round(first.x + first.width / 2)).toBe(640)
-  expect(Math.round(first.y + first.height / 2)).toBe(400)
-  expect(second).toEqual(first)
-  expect(unexpected).toEqual([])
-})
-
-test('TRAK-427: New event on a phone keeps the bottom sheet', async ({ page, context }) => {
-  const { unexpected } = await open(page, context, 'coach', '/coach/schedule', 390, 844)
-  await openNewEvent(page)
-  const sheet = (await page.getByRole('dialog', { name: 'New event' }).boundingBox())!
-  expect(Math.round(sheet.width)).toBe(390)
-  // TRAK-560: the sheet stops 74 px up (ABOVE_TAB_BAR), clear of the floating glass tab bar.
-  expect(Math.round(sheet.y + sheet.height)).toBe(844 - 74)
-  expect(unexpected).toEqual([])
-})
-
-test("the Calendar's sheets stop at the Arc bottom sheet's width on a tablet", async ({ page, context }) => {
-  const { unexpected } = await open(page, context, 'coach', '/coach/schedule', 820, 1180)
-  await openNewEvent(page)
-  const sheet = (await page.getByRole('dialog', { name: 'New event' }).boundingBox())!
-  expect(Math.round(sheet.width)).toBe(576)
-  expect(Math.round(sheet.x + sheet.width / 2)).toBe(410)
   expect(unexpected).toEqual([])
 })
 

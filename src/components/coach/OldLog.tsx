@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
-import { localTodayISO } from '@/lib/event-time'
-import { blankForm } from '@/lib/coach-events'
 import { PAST_TRAININGS_PATH, useOldLogRetired } from './old-log'
 
 /* TRAK-426: an old log page's route (old-log.ts says why they retire). */
@@ -13,5 +11,6 @@ export function OldLog({ to, children }: { to: 'new-training' | 'past'; children
   if (!known) return null
   if (!retired) return <>{children}</>
   if (to === 'past') return <Navigate to={PAST_TRAININGS_PATH} replace />
-  return <Navigate to="/coach/schedule" replace state={{ quickEvent: { ...blankForm(localTodayISO()), kind: 'training' } }} />
+  // TRAK-689: a new training is added from Training (its Add training opens "+" › New event).
+  return <Navigate to="/coach/training" replace />
 }

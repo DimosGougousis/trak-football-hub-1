@@ -278,18 +278,24 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
   })
 
   // TRAK-331 (Imad, 2 Nov): Edit pulls up Schedule's own edit sheet on the match page; the coach never leaves the match.
-  test(`a game's logistics at ${width} px: Edit pulls up the event's sheet on the match page`, async ({ page, context }, testInfo) => {
+  // TRAK-689 (Imad, 2 Dec): a match's details are changed on its page, a group at a time; the 4-step form is gone.
+  test(`a game's logistics at ${width} px: a pencil on each group opens that group only`, async ({ page, context }, testInfo) => {
     const { unexpected, errors } = await open(page, context, '/coach/matches/m-next', width, height)
-    await expect(page.getByText('Shared', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Edit event', exact: true }).click()
-    const sheet = page.getByRole('dialog', { name: 'Edit event' })
-    await expect(sheet).toBeVisible()
-    await expect(sheet.getByRole('navigation', { name: 'Event steps' })).toBeVisible()
-    await page.waitForTimeout(500)
-    await page.screenshot({ path: testInfo.outputPath(`logistics-edit-${width}.png`) })
-    expect(await sideways(page)).toBeLessThanOrEqual(0)
-    await sheet.getByRole('button', { name: 'Close' }).click()
-    await expect(sheet).toBeHidden()
+    for (const name of ['Match', 'When', 'Where', 'Kit', 'Message']) await expect(page.getByRole('button', { name: `Edit ${name}`, exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Edit event', exact: true })).toHaveCount(0)
+    await page.screenshot({ path: testInfo.outputPath(`logistics-${width}.png`) })
+    for (const [name, field] of [['When', /^Date\b/], ['Where', 'Venue']] as const) {
+      await page.getByRole('button', { name: `Edit ${name}`, exact: true }).click()
+      // A sheet on a phone; in place on a laptop.
+      const editor = width < 1024 ? page.getByRole('dialog', { name }) : page.locator('dl dd').filter({ has: page.getByRole('button', { name: 'Cancel' }) })
+      await expect(typeof field === 'string' ? editor.getByLabel(field) : editor.getByRole('button', { name: field })).toBeVisible()
+      await expect(editor.getByLabel('Opponent')).toHaveCount(0)
+      await page.waitForTimeout(500)
+      await page.screenshot({ path: testInfo.outputPath(`logistics-${name.toLowerCase()}-${width}.png`) })
+      expect(await sideways(page)).toBeLessThanOrEqual(0)
+      if (width < 1024) await page.keyboard.press('Escape'); else await editor.getByRole('button', { name: 'Cancel' }).click()
+      await expect(editor).toBeHidden()
+    }
     expect(new URL(page.url()).pathname).toBe('/coach/matches/m-next')
     expect(unexpected).toEqual([])
     expect(errors).toEqual([])
@@ -964,9 +970,9 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
     // A tab while compact keeps the compact row and shows the top of the new tab.
     await tabs.getByRole('tab', { name: /^Logistics/ }).click()
     await expect(compact).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Edit event', exact: true })).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Edit Match', exact: true })).toBeInViewport()
     const pinnedTabs = (await tabs.boundingBox())!
-    expect((await page.getByRole('button', { name: 'Edit event', exact: true }).boundingBox())!.y).toBeGreaterThan(pinnedTabs.y + pinnedTabs.height)
+    expect((await page.getByRole('button', { name: 'Edit Match', exact: true }).boundingBox())!.y).toBeGreaterThan(pinnedTabs.y + pinnedTabs.height)
     // The compact title goes back to the top.
     await compact.click()
     await expect(header.getByRole('heading', { level: 1 })).toBeInViewport()

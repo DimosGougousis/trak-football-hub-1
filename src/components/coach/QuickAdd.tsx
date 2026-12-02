@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, type NavigateOptions } from 'react-router-dom'
-import { createDay } from '@/lib/create-day'
+import { NEW_EVENT, createDay } from '@/lib/create-day'
 import { ClipboardPen, Plus, CalendarPlus, ListChecks, Megaphone } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import { localTodayISO } from '@/lib/event-time'
+import { askToEmailFamilies } from '@/lib/event-emails'
+import { eventPagePath } from '@/lib/event-edit'
 import { blankForm, clashMessage, dateAsDay, dayAsDate, formProblem, formToRow, newDraftFields, pastDateProblem, type EventForm } from '@/lib/coach-events'
 import { useFeature, useParked } from '@/components/trak/parked'
 import { Button } from '@/components/arc/button/button'
@@ -28,7 +30,11 @@ import { currentLanguage, useTranslation } from '@/lib/i18n'
    morph, one glass shape that grows from the button into the menu (with ✕) and
    into each short form, then folds back.
    TRAK-499 (Imad, 19 and 20 Nov): Log training and Log match are gone, and so is every way into the old log pages.
-   A training is planned and registered in Training, a match evaluated in Matches; "+" is Assess player and New event. */
+   A training is planned and registered in Training, a match evaluated in Matches; "+" is Assess player and New event.
+   TRAK-689 (Imad, 2 Dec): New event makes an Other event too. More details saves the draft and opens the event's own
+   page, where the rest is filled in a group at a time; the 4-step form is gone. A match already played or a training
+   already held is saved published and opened on its evaluation or its register, as that form did (TRAK-288, TRAK-426). */
+type Kind = 'training' | 'match' | 'other'
 type View = 'fab' | 'menu' | 'event' | 'task'
 
 const field = 'w-full rounded-xl border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-primary'
@@ -81,6 +87,8 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
   const eventsOn = useFeature('events')
   // Coach–player P18: Send a task only where the academy's tasks switch is on.
   const tasksOn = useFeature('tasks')
+  const gamesOn = useFeature('games')
+  const trainingOn = useFeature('training')
   // TRAK-602: Post announcement only where the announcements switch is on; it opens its own page.
   const announcementsOn = useFeature('announcements')
   const { comingSoon } = useParked()
@@ -88,10 +96,10 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
   const bar = placement === 'bar'
 
   // New event: the fields a valid draft needs.
-  const [kind, setKind] = useState<'training' | 'match'>('training')
+  const [kind, setKind] = useState<Kind>('training')
   const [date, setDate] = useState(localTodayISO)
   const [time, setTime] = useState('')
-  // TRAK-635: a training needs its title here too.
+  // TRAK-635: a training needs its title here too; an Other event is named by it.
   const [title, setTitle] = useState('')
   const [opponent, setOpponent] = useState('')
   const [homeAway, setHomeAway] = useState<'' | 'home' | 'away'>('')
@@ -104,32 +112,50 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
   // TRAK-424: New event opens on the day picked in Schedule's calendar, else today.
   const show = useCallback((next: string) => { setError(null); if (next === 'event') setDate(createDay() ?? localTodayISO()); setView(next as View) }, [])
   const close = () => show('fab')
+  // TRAK-689: Matches' Add match and Training's Add training open New event here, with their type.
+  useEffect(() => {
+    const open = (event: Event) => { if (!eventsOn) return comingSoon(); setKind((event as CustomEvent<Kind>).detail); show('event') }
+    window.addEventListener(NEW_EVENT, open)
+    return () => window.removeEventListener(NEW_EVENT, open)
+  }, [eventsOn, comingSoon, show])
 
   const datePassed = pastDateProblem(date, localTodayISO())
+  // A match already played, or a training already held: saved published and opened where it is finished.
+  const held = !!datePassed && (kind === 'match' ? gamesOn : kind === 'training' && trainingOn)
   // TRAK-407: the date pickers name days and months in the language showing (English as before).
   const dates = currentLanguage() === 'en' ? 'en-GB' : currentLanguage()
-  const eventForm = (): EventForm => ({ ...blankForm(date), kind, time, title: kind === 'training' ? title : '', opponent: kind === 'match' ? opponent : '', homeAway: kind === 'match' ? homeAway : '', squad })
-  const saveDraft = async () => {
+  const eventForm = (): EventForm => ({ ...blankForm(date), kind, time, title: kind === 'match' ? '' : title, opponent: kind === 'match' ? opponent : '', homeAway: kind === 'match' ? homeAway : '', squad })
+  // Leaving closes the shape first: on a page that doesn't remount it would otherwise stay open (Tarek, #319).
+  const go = (to: string, options?: NavigateOptions) => { close(); navigate(to, options) }
+  /** Saves the draft: a new event starts unpublished, and families never see a draft. `page` then opens the event's
+   *  own page (More details); otherwise the coach stays where they are. */
+  const save = async (then: 'stay' | 'page') => {
     if (!user || saving) return
     const draft = eventForm()
-    const problem = formProblem(draft) ?? pastDateProblem(draft.date, localTodayISO())
+    const problem = formProblem(draft) ?? (held ? null : pastDateProblem(draft.date, localTodayISO()))
     if (problem) { setError(problem); return }
     if (!coachSquad.ready) { setError(coachSquad.retry()); return }
     setSaving(true)
-    // As Schedule's Save draft: a new event starts unpublished; families never see a draft.
-    const { data, error: failed } = await supabase.from('coach_calendar_events')
-      .insert([{ ...formToRow(draft), ...newDraftFields(user.id, squad) }]).select('id')
+    const events = () => supabase.from('coach_calendar_events')
+    const { data, error: failed } = await events().insert([{ ...formToRow(draft), ...newDraftFields(user.id, squad) }]).select('id')
+    const id = data?.[0]?.id
+    if (failed || !id) { setSaving(false); setError(clashMessage(failed) ?? t('coachSchedule:couldntSaveDraft')); return }
+    let to = then === 'page' ? eventPagePath(id) : null
+    if (held) {
+      // The save stands either way; a refused publish leaves the draft, on its page.
+      const published = await events().update({ published: true }).eq('id', id).select('id')
+      if (published.error || !published.data?.length) toast.error(t('coachSchedule:savedNotPublished', { count: 1, why: clashMessage(published.error) ?? t('coachSchedule:tapPublishAgain') }))
+      else { askToEmailFamilies(); to = kind === 'training' ? `/coach/training/${id}/here` : `/coach/matches/${id}?tab=evaluation` }
+    }
     setSaving(false)
-    if (failed || !data?.length) { setError(clashMessage(failed) ?? t('coachSchedule:couldntSaveDraft')); return }
     setTime(''); setTitle(''); setOpponent(''); setHomeAway('')
     onSaved?.()
+    // More details: the draft is saved before its page opens, and says so.
+    if (to && !held) toast.success(t('coachSchedule:draftSaved'))
+    if (to) return go(to)
     close()
     toast.success(t('coachSchedule:draftSavedPublish'))
   }
-  // Leaving closes the shape first: on Schedule itself nothing remounts, so it
-  // would otherwise stay open over the sheet it hands to (Tarek, #319).
-  const go = (to: string, options?: NavigateOptions) => { close(); navigate(to, options) }
-  const moreDetails = () => go('/coach/schedule', { state: { quickEvent: eventForm() } })
 
   const choose = (id: string) => {
     setError(null)
@@ -153,16 +179,16 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
     [&_[aria-label$=calendar]]:bg-raised [&_[role=listbox]]:bg-raised`
 
   const eventFace = <div className={pickers}>
-    <SegmentedControl label={t('coachSchedule:eventType')} value={kind} onValueChange={v => { setKind(v as 'training' | 'match'); setError(null) }}
-      options={[{ value: 'training', label: t('coachSchedule:kindTraining') }, { value: 'match', label: t('coachSchedule:kindMatch') }]} />
+    <SegmentedControl label={t('coachSchedule:eventType')} value={kind} onValueChange={v => { setKind(v as Kind); setError(null) }}
+      options={[{ value: 'training', label: t('coachSchedule:kindTraining') }, { value: 'match', label: t('coachSchedule:kindMatch') }, { value: 'other', label: t('coachSchedule:kindOther') }]} />
     {/* Its own row, labelled like Date and Start, so it never reads as part of Training / Match. */}
     {coachSquad.squads.length >= 2 && <div className="arc-trak-field grid gap-1.5">
       <span aria-hidden="true">{t('nav:squad')}</span>
       <SegmentedControl label={t('nav:squad')} value={squad ?? ''} onValueChange={v => setSquadPick(v || null)}
         options={[...coachSquad.squads.map(s => ({ value: s, label: s })), { value: '', label: t('coachHome:allSquads') }]} />
     </div>}
-    {kind === 'training' && <input aria-label={t('coachSchedule:title')} value={title} onChange={e => { setTitle(e.target.value); setError(null) }}
-      placeholder={t('coachSchedule:trainingTitleExample')} className={field} />}
+    {kind !== 'match' && <input aria-label={kind === 'other' ? t('coachSchedule:whatIsIt') : t('coachSchedule:title')} value={title} onChange={e => { setTitle(e.target.value); setError(null) }}
+      placeholder={kind === 'other' ? t('coachSchedule:titleExampleOther') : t('coachSchedule:trainingTitleExample')} className={field} />}
     {kind === 'match' && <>
       <input aria-label={t('coachSchedule:opponent')} value={opponent} onChange={e => { setOpponent(e.target.value); setError(null) }}
         placeholder={t('coachSchedule:opponent')} className={field} />
@@ -174,12 +200,13 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
       format={{ weekday: 'short', day: 'numeric', month: 'short' }} locale={dates} />
     <TimePicker label={kind === 'match' ? t('coachSchedule:kickoff') : t('coachSchedule:start')} className="arc-trak-field" value={time}
       onChange={picked => { setTime(picked); setError(null) }} minuteStep={5} format="24h" placeholder={t('coachSchedule:pickTime')} emptyAt="17:00" />
-    {/* TRAK-127: New event is for what's coming. TRAK-499: a past day no longer offers the old logs. */}
-    {(datePassed ?? error) && <p role="alert" className="text-[12px] text-danger">{datePassed ?? error}</p>}
-    <div className="flex gap-2">
-      <Button size="md" variant="ghost" className="flex-1" onClick={moreDetails}>{t('coachSchedule:moreDetails')}</Button>
-      <Button size="md" className="flex-1" loading={saving} disabled={!!datePassed} onClick={() => void saveDraft()}>{t('coachSchedule:saveDraft')}</Button>
-    </div>
+    {/* TRAK-127: New event is for what's coming, except a match already played or a training already held (`held`). */}
+    {(held ? error : datePassed ?? error) && <p role="alert" className="text-[12px] text-danger">{held ? error : datePassed ?? error}</p>}
+    {held ? <Button size="md" className="w-full" loading={saving} onClick={() => void save('page')}>{kind === 'match' ? t('coachSchedule:saveAndEvaluate') : t('coachSchedule:saveAndTakeRegister')}</Button>
+      : <div className="flex gap-2">
+        <Button size="md" variant="ghost" className="flex-1" disabled={!!datePassed || saving} onClick={() => void save('page')}>{t('coachSchedule:moreDetails')}</Button>
+        <Button size="md" className="flex-1" loading={saving} disabled={!!datePassed} onClick={() => void save('stay')}>{t('coachSchedule:saveDraft')}</Button>
+      </div>}
   </div>
 
   // TRAK-406: "+ Create" is as wide as its word in the language showing ("+ Δημιουργία" is wider), at least 104 px.
