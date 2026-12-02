@@ -2,17 +2,18 @@ import { i18n } from '@/lib/i18n'
 
 /* TRAK-259: where each coach page sits in the coach's frame (CoachFrame). */
 
-export type CoachScreen = 'home' | 'calendar' | 'squad' | 'games' | 'training' | 'library' | 'settings'
+export type CoachScreen = 'home' | 'calendar' | 'squad' | 'games' | 'training' | 'library' | 'announcements' | 'sentTasks' | 'settings'
 
 /** TRAK-418: the coach's own How Trak works (players and parents keep /how-it-works). */
 export const COACH_HOW_PATH = '/coach/how-trak-works'
 
 export const COACH_SCREEN_PATH: Record<CoachScreen, string> = {
-  home: '/coach/home', calendar: '/coach/schedule', squad: '/coach/squad', games: '/coach/matches', training: '/coach/training', library: '/coach/trainings', settings: '/settings',
+  home: '/coach/home', calendar: '/coach/schedule', squad: '/coach/squad', games: '/coach/matches', training: '/coach/training', library: '/coach/trainings',
+  announcements: '/coach/announcements', sentTasks: '/coach/sent-tasks', settings: '/settings',
 }
 
 type PlaceName = 'home' | 'events' | 'player' | 'squad' | 'matches' | 'drills' | 'training' | 'library' | 'settings'
-  | 'howTrakWorks' | 'feedback' | 'assess' | 'announcements' | 'evaluation' | 'seasonPlan' | 'log'
+  | 'howTrakWorks' | 'feedback' | 'assess' | 'announcements' | 'sentTasks' | 'evaluation' | 'seasonPlan' | 'log'
 
 /** Which nav row a path belongs to, and the name in the laptop's top bar (its word in nav.json, TRAK-406). */
 const PLACES: [prefix: string, screen: CoachScreen | null, title: PlaceName][] = [
@@ -29,8 +30,10 @@ const PLACES: [prefix: string, screen: CoachScreen | null, title: PlaceName][] =
   ['/coach/how-trak-works', 'settings', 'howTrakWorks'],
   ['/coach/feedback', null, 'feedback'],
   ['/coach/assess', null, 'assess'],
-  // TRAK-602: opened from "+", like Assess player.
-  ['/coach/announcements', null, 'announcements'],
+  // TRAK-602: opened from "+", like Assess player. TRAK-670 (Kostas, 2 Dec): and from its own row in the menu.
+  ['/coach/announcements', 'announcements', 'announcements'],
+  // TRAK-670 (Kostas, 2 Dec): every task the coach sent from "+", and who answered, from its own row in the menu.
+  ['/coach/sent-tasks', 'sentTasks', 'sentTasks'],
   // TRAK-364: the squad's evaluation opens from Home's Needs you.
   ['/coach/evaluation', 'home', 'evaluation'],
   // TRAK-433: the season plan opens from the same place on Home, so Home stays marked on it too.

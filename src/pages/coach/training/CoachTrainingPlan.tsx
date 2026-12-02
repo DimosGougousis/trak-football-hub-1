@@ -32,6 +32,9 @@ import { PageHeader, PageHeaderPanel, type PageHeaderAction } from '@/components
 import { LoadingSkeleton } from '@/components/trak/LoadingSkeleton'
 import { INNER_TITLE } from '@/components/coach/PageTop'
 import { venueName } from '@/lib/venue-link'
+import { useFeature } from '@/components/trak/parked'
+import { WhoAnswered } from '@/components/coach/WhoAnswered'
+import { shortDay } from '@/lib/task-answers'
 
 /* TRAK-295 (Training 2/5, spec TRAK-293, mockup boards 3A and 5): a training's plan; only the coach sees it. TRAK-298
    (Training 5/5): the page runs the loop: Who's here opens the existing register, and the training closes on its own
@@ -98,6 +101,7 @@ function TrainingPage({ training, plan }: { training: Row; plan: Plan | null }) 
   const navigate = useNavigate()
   const coachSquad = useCoachSquad(user?.id)
   const wide = useSideMenuScreen()
+  const tasksOn = useFeature('tasks')
   const [params, setParams] = useSearchParams()
   const tab: Tab = TABS.find(entry => entry.id === params.get('tab'))?.id ?? 'logistics'
   const registers = useRegisters()
@@ -170,6 +174,7 @@ function TrainingPage({ training, plan }: { training: Row; plan: Plan | null }) 
         </PageHeaderPanel>
         {/* Mounted under every tab, so what's typed in the plan lives on while Logistics is open. */}
         <PageHeaderPanel value="plan" shown={tab === 'plan'}>
+          {plan && training.published && tasksOn && <PlanGotIt training={training} plan={plan} />}
           <Planner key={fresh} training={training} saved={plan} open={open} logistics={logistics} />
         </PageHeaderPanel>
         <PageHeaderPanel value="after">
@@ -185,6 +190,18 @@ function TrainingPage({ training, plan }: { training: Row; plan: Plan | null }) 
     {logistics.sheet}
     <RegisterSheet training={training} sheet={log ? 'log' : null} sessionId={sessionId} onClose={() => setLog(false)} />
   </>
+}
+
+/** TRAK-670 board 2 (Tarek's mockup, 1 Dec; Kostas, 2 Dec): a saved plan on a published training asks the squad for
+ *  Got it (TRAK-601), so the tab says who it was shared with and when it was saved, and lists who said Got it. A new
+ *  save asks again, so the list starts over; the note says so. */
+function PlanGotIt({ training, plan }: { training: Row; plan: Plan }) {
+  const { t } = useTranslation()
+  const day = shortDay(plan.updatedAt)
+  return <section aria-label={t('coachTasks:whoSaidGotIt')} className="mt-4 mb-5 grid gap-1 rounded-2xl border border-line bg-surface px-5 pt-4 pb-2 laptop:px-6">
+    <p className="text-sm text-ink-3">{training.squad ? t('coachTasks:sharedWith', { squad: training.squad, day }) : t('coachTasks:sharedWithSquad', { day })}</p>
+    <WhoAnswered about={training.id} label={t('coachTasks:whoSaidGotIt')} name={training.title} note={t('coachTasks:planAsksAgain')} />
+  </section>
 }
 
 /** Notes, once the training is over: the question and the note, or what was answered. */

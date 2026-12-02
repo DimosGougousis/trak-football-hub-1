@@ -2827,6 +2827,30 @@ export type Database = {
           withdrawn_at: string | null
         }[]
       }
+      coach_tasks: {
+        Args: never
+        Returns: {
+          answer_kind: string
+          due_at: string | null
+          player_name: string | null
+          sent_at: string
+          squad: string
+          squad_player_id: string | null
+          task_id: string
+          time_zone: string
+          title: string
+        }[]
+      }
+      task_answers: {
+        Args: { p_about: string }
+        Returns: {
+          answer_kind: string
+          answered_at: string
+          player_name: string
+          squad_player_id: string
+          time_zone: string
+        }[]
+      }
       my_announcements: {
         Args: { p_child?: string }
         Returns: {

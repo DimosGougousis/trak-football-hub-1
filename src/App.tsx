@@ -97,6 +97,7 @@ const CoachSeasonPlan = lazy(() => import("./pages/coach/CoachSeasonPlan"));
 const CoachEvaluation = lazy(() => import("./pages/coach/CoachEvaluation"));
 // TRAK-602: a coach's announcements to a squad, parked until the academy's announcements switch is on.
 const CoachAnnouncement = lazy(() => import("./pages/coach/CoachAnnouncement"));
+const CoachSentTasks = lazy(() => import("./pages/coach/CoachSentTasks"));
 const CoachGame =lazy(() => import("./pages/coach/CoachGame"));
 const CoachTraining = lazy(() => import("./pages/coach/training/CoachTraining"));
 const CoachRecognition = lazy(() => import("./pages/coach/CoachRecognition"));
@@ -221,6 +222,8 @@ const App = () => (
             {/* TRAK-364: the squad's evaluation, where the season plan is on; Home's Evaluation due card opens it. */}
             <Route path="/coach/evaluation" element={<RouteGuard allowedRole="coach"><ParkedScreen unless="season_plan"><CoachEvaluation /></ParkedScreen></RouteGuard>} />
             <Route path="/coach/announcements" element={<RouteGuard allowedRole="coach"><ParkedScreen unless="announcements"><CoachAnnouncement /></ParkedScreen></RouteGuard>} />
+            {/* TRAK-670: the tasks the coach sent from "+", and who answered; a row in the coach's menu. */}
+            <Route path="/coach/sent-tasks" element={<RouteGuard allowedRole="coach"><ParkedScreen unless="tasks"><CoachSentTasks /></ParkedScreen></RouteGuard>} />
             {/* TRAK-592: played matches, behind Matches' Past matches button. */}
             <Route path="/coach/matches/past" element={<RouteGuard allowedRole="coach"><ParkedScreen unless="games"><CoachPastMatches /></ParkedScreen></RouteGuard>} />
             <Route path="/coach/matches/:eventId" element={<RouteGuard allowedRole="coach"><ParkedScreen unless="games"><CoachGame /></ParkedScreen></RouteGuard>} />

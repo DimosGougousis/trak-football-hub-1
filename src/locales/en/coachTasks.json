@@ -42,5 +42,19 @@
   "withdrawAsk": "Players stop seeing it. You keep it here.",
   "keep": "Keep",
   "couldntWithdraw": "Couldn't withdraw it. Try again.",
-  "preview": "How players will see it"
+  "preview": "How players will see it",
+  "sentTasks": "Sent tasks",
+  "yourSentTasks": "your sent tasks",
+  "loadingSent": "Loading your sent tasks…",
+  "noneSent": "Nothing sent yet.",
+  "dueOn": "due {{day}}",
+  "endedOn": "ended {{day}}",
+  "whoAnswered": "Who answered",
+  "whoAnsweredWhat": "who answered",
+  "loadingAnswers": "Loading who answered…",
+  "noAnswersYet": "No answers yet",
+  "whoSaidGotIt": "Who said Got it",
+  "sharedWith": "Shared with {{squad}} · saved {{day}}",
+  "sharedWithSquad": "Shared with your squad · saved {{day}}",
+  "planAsksAgain": "Saving the plan again asks the squad again, and this list starts over."
 }

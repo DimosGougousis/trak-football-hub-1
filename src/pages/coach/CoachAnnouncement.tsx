@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -9,8 +9,8 @@ import { NavBar, WIDE_COLUMN } from '@/components/trak'
 import { LoadError } from '@/components/trak/LoadError'
 import { LoadingSkeleton } from '@/components/trak/LoadingSkeleton'
 import { useFeature } from '@/components/trak/parked'
-import { CoachTrail } from '@/components/coach/CoachTrail'
 import { PageTop } from '@/components/coach/PageTop'
+import { WhoAnswered } from '@/components/coach/WhoAnswered'
 import { Button } from '@/components/arc/button/button'
 import { Checkbox } from '@/components/arc/checkbox/checkbox'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
@@ -24,7 +24,10 @@ import { currentLanguage, useTranslation } from '@/lib/i18n'
    from "+" (behind the academy's announcements switch, App.tsx). A link is optional and https:// only; Got it is asked
    by a day, as Send a task does (Tarek, 27 Nov), and only where the tasks switch is on too. Each one posted stays listed
    here; Withdraw hides it from players and keeps it for the coach. The database checks all of it again
-   (publish_announcement, TRAK-668; was post_announcement); players read it in their bell from P17. Nothing counts who read or answered. */
+   (publish_announcement, TRAK-668; was post_announcement); players read it in their bell from P17. Nothing counts who read or answered.
+   TRAK-670 (Tarek's mockup, 1 Dec; Kostas, 2 Dec): an announcement that asked for Got it lists who answered, by name, and
+   Announcements has its own row in the coach's menu. Opened from there, the page goes to what was posted (where Who
+   answered and Withdraw are), as Tarek drew it; from "+", it stays on the form. */
 
 type Posted = Database['public']['Functions']['coach_announcements']['Returns'][number]
 
@@ -49,6 +52,18 @@ export default function CoachAnnouncement() {
     },
   })
   const title = t('coachTasks:announcements')
+  const fromCreate = (location.state as { write?: boolean } | null)?.write === true
+  const atPosted = useRef(false)
+  useEffect(() => {
+    if (fromCreate || atPosted.current || !posted.data?.length) return
+    atPosted.current = true
+    document.getElementById('posted-announcements')?.scrollIntoView?.({ block: 'start' })
+  }, [fromCreate, posted.data])
+  // "+" › Post announcement while this page is open: back to the form.
+  const firstVisit = useRef(location.key)
+  useEffect(() => {
+    if (fromCreate && location.key !== firstVisit.current) document.getElementById('new-announcement')?.scrollIntoView?.({ block: 'nearest' })
+  }, [fromCreate, location.key])
 
   let list
   if (posted.isError) list = <LoadError what={t('coachTasks:yourAnnouncements')} onRetry={() => void posted.refetch()} retrying={posted.isFetching} />
@@ -59,10 +74,11 @@ export default function CoachAnnouncement() {
   return (
     <div className="min-h-screen bg-ground pb-24">
       <div className={WIDE_COLUMN}>
-        <PageTop title={title} trail={<CoachTrail current={title} />} />
+        {/* TRAK-670: a menu page now, as Matches: no trail of its own. */}
+        <PageTop title={title} />
         <div className="grid gap-6">
           <PostForm squads={coachSquad.squads} picked={coachSquad.squad} known={coachSquad.ready} onPosted={() => void posted.refetch()} />
-          <section aria-labelledby="posted-announcements" className="grid gap-3">
+          <section aria-labelledby="posted-announcements" className="grid scroll-mt-5 gap-3 laptop:scroll-mt-[84px]">
             <h2 id="posted-announcements" className="text-lg font-medium text-ink">{t('coachTasks:posted')}</h2>
             {list}
           </section>
@@ -159,6 +175,7 @@ function PostedCard({ item, showSquad, onWithdrawn }: { item: Posted; showSquad:
       <p className="text-sm text-ink-3">{facts.filter(Boolean).join(' · ')}</p>
       <p className="whitespace-pre-wrap break-words text-base text-ink">{item.body}</p>
       {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="w-fit text-sm font-medium text-brand underline">{t('coachTasks:openLink')}</a>}
+      {item.got_it_by && <WhoAnswered about={item.id} name={about} />}
       {!item.withdrawn_at && (asking
         ? <div className="grid gap-2">
             <p className="text-sm text-ink-2">{t('coachTasks:withdrawAsk')}</p>

@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, House, Settings, TrafficCone, Users } from 'lucide-react'
+import { CalendarDays, House, ListChecks, Megaphone, Settings, TrafficCone, Users } from 'lucide-react'
 import { PitchIcon } from '@/components/icons/PitchIcon'
 import { useFeature } from '@/components/trak/parked'
 import { supabase } from '@/integrations/supabase/client'
@@ -77,6 +77,8 @@ function Framed({ userId, name }: { userId: string; name: string }) {
   const photo = useOwnAvatarUrl() // TRAK-460
   const games = useFeature('games')
   const training = useFeature('training')
+  const announcements = useFeature('announcements')
+  const tasks = useFeature('tasks')
   const [sheetOpen, setSheetOpen] = useState(false)
   // TRAK-347: the trail a page hands up on a laptop; until it does (its name still loading), its nav row's name.
   const [trail, setTrail] = useState<Trail | null>(null)
@@ -102,6 +104,10 @@ function Framed({ userId, name }: { userId: string; name: string }) {
     // TRAK-306 (Kostas, 28 Oct): Imad's pitch (TRAK-265) for Games; a cone for Training, and for Library in its place.
     ...(games ? [{ id: 'games', label: t('nav:matches'), icon: PitchIcon }] : []),
     training ? { id: 'training', label: t('nav:training'), icon: TrafficCone } : { id: 'library', label: t('nav:library'), icon: TrafficCone },
+    // TRAK-670 (Kostas, 2 Dec): what the coach posted and sent from "+", a row each, with the icons "+" uses. A phone's
+    // and an upright tablet's bottom bar keeps its four; these sit in the menu behind the coach's initials, as Events does.
+    ...(announcements ? [{ id: 'announcements', label: t('nav:announcements'), icon: Megaphone }] : []),
+    ...(tasks ? [{ id: 'sentTasks', label: t('nav:sentTasks'), icon: ListChecks }] : []),
   ]
   const select = (id: string) => { if (id in TO) navigate(TO[id as Screen]) }
   // TRAK-334: a nav row starts a fresh trail; every other page's trail is where the coach came from.

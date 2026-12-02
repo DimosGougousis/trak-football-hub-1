@@ -136,7 +136,8 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
     if (id === 'assess') go('/coach/assess')
     else if (id === 'event') { if (eventsOn) show('event'); else { close(); comingSoon() } }
     else if (id === 'task') show('task')
-    else if (id === 'announcement') go('/coach/announcements')
+    // TRAK-670: from "+", the page stays on its form; its menu row opens it at what was posted.
+    else if (id === 'announcement') go('/coach/announcements', { state: { write: true } })
   }
   const rows: MorphRow[] = [
     // Imad, 16 Oct (Kostas's item 9): assessing is one of the coach's quick actions.
