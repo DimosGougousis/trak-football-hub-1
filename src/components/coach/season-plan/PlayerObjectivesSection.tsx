@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { LoadError } from '@/components/trak/LoadError'
@@ -23,6 +23,8 @@ export function PlayerObjectivesSection({ coachId, id, name, position, squad }: 
 }) {
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
+  // TRAK-679: on the pencil or the words, whichever shows once a save swaps them.
+  const opener = useRef<HTMLButtonElement>(null)
   const first = name.split(' ')[0]
   const objectives = usePlayerObjectives(coachId)
   const season = useSeasonPlan(coachId, squad)
@@ -43,8 +45,8 @@ export function PlayerObjectivesSection({ coachId, id, name, position, squad }: 
       {/* TRAK-451: the player's page's bold title. */}
       <h4 id={`objectives-${id}`} className={SECTION_TITLE}>{held.length > 1 ? 'Objectives' : 'Objective'}</h4>
       {/* TRAK-455: once there are objectives, editing them is a pencil; giving the first one keeps its words. */}
-      {action && (held.length ? <EditIcon label={action} haspopup onClick={() => setEditing(true)} />
-        : <button type="button" onClick={() => setEditing(true)} aria-haspopup="dialog"
+      {action && (held.length ? <EditIcon ref={opener} label={action} haspopup onClick={() => setEditing(true)} />
+        : <button ref={opener} type="button" onClick={() => setEditing(true)} aria-haspopup="dialog"
           className="min-h-11 rounded-md text-[15px] font-medium text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{action}</button>)}
     </div>
     {objectives.isError || seasonObjectives.isError ? <LoadError what={`${first}'s objectives`} onRetry={() => { void objectives.refetch(); void seasonObjectives.refetch() }} />
@@ -72,6 +74,6 @@ export function PlayerObjectivesSection({ coachId, id, name, position, squad }: 
         </ul>
       </div>}</>}
     {placed && <PlayerObjectivesSheet coachId={coachId} player={{ id, name, position }} seasonObjectives={plan} open={editing} onOpenChange={setEditing}
-      saveNeedsChange onSaved={() => setEditing(false)} />}
+      saveNeedsChange onSaved={() => setEditing(false)} returnFocusTo={opener} />}
   </section>
 }

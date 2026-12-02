@@ -51,6 +51,29 @@ afterEach(() => { cleanup(); forgetScreens(); localStorage.clear() })
 /** The smaller card a block sits in, inside the page's own card. */
 const innerCard = (element: HTMLElement) => element.closest('[data-inner-card]')
 
+/** TRAK-679: Escape, Cancel and Save each close Traianos's objectives sheet and give focus back to its pencil. */
+async function objectivesGiveFocusBack(user: ReturnType<typeof userEvent.setup>) {
+  server.use(
+    table('player_objectives', ['Win the first ball', 'Talk to the back line'].map((title, slot) => ({ id: `o${slot}`, squad_player_id: 'p1', title,
+      source: 'own', season_objective_id: null, created_at: recently, status: null, retired_at: null, slot }))),
+    rpc('save_player_objectives', () => null),
+  )
+  renderApp('/coach/squad/player/p1')
+  const pencil = await screen.findByRole('button', { name: "Edit Traianos's objectives" })
+  for (const close of ['{Escape}', 'Cancel', 'Save']) {
+    await user.click(pencil)
+    const sheet = await screen.findByRole('dialog', { name: "Traianos's objectives" })
+    if (close === '{Escape}') await user.keyboard(close)
+    else {
+      // Save waits for a change: drop one objective first.
+      if (close === 'Save') await user.click(await within(sheet).findByRole('button', { name: /Talk to the back line/ }))
+      await user.click(await within(sheet).findByRole('button', { name: close }))
+    }
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(pencil).toHaveFocus())
+  }
+}
+
 describe("TRAK-451: a player's page has structure", () => {
   it('TRAK-546: two smaller cards, position and roles, and About with its pencil right of its title; no season radar', async () => {
     renderApp('/coach/squad/player/p1')
@@ -108,6 +131,10 @@ describe("TRAK-451: a player's page has structure", () => {
       await waitFor(() => expect(pencil).toHaveFocus())
     }
   })
+
+  it('TRAK-679: on a phone, closing the objectives sheet gives focus back to its pencil', async () => {
+    await objectivesGiveFocusBack(userEvent.setup())
+  })
 })
 
 // TRAK-565 (phone review 23 Nov, narrowed by Imad 24 Nov; Imad chose the menu 30 Nov): on a laptop, where the two cards
@@ -157,5 +184,9 @@ describe("TRAK-565: a player's page on a laptop", () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
       await waitFor(() => expect(pencil).toHaveFocus())
     }
+  })
+
+  it('TRAK-679: closing the objectives sheet gives focus back to its pencil', async () => {
+    await objectivesGiveFocusBack(userEvent.setup())
   })
 })

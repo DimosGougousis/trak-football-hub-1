@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
 import { toast } from 'sonner'
 import { Alert } from '@/components/arc/alert/alert'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
@@ -33,7 +33,7 @@ const card = (on: boolean) =>
 
 export type ObjectivesPlayer = { id: string; name: string; position: string | null }
 
-export function PlayerObjectivesSheet({ coachId, player, seasonObjectives, open, onOpenChange, saveLabel = 'Save', saveNeedsChange = false, quiet = false, onSaved, watch }: {
+export function PlayerObjectivesSheet({ coachId, player, seasonObjectives, open, onOpenChange, saveLabel = 'Save', saveNeedsChange = false, quiet = false, onSaved, watch, returnFocusTo }: {
   coachId: string
   player: ObjectivesPlayer
   /** The squad's season objectives, so a library objective can say which one it supports. */
@@ -48,10 +48,12 @@ export function PlayerObjectivesSheet({ coachId, player, seasonObjectives, open,
   onSaved: () => void
   /** TRAK-355: in a set-up step, Watch first (or Keep watching) instead of setting them up now. */
   watch?: WatchAction
+  /** TRAK-679: opened by state on the player's page, so focus goes back to its pencil on close. */
+  returnFocusTo?: RefObject<HTMLElement | null>
 }) {
   const objectives = usePlayerObjectives(coachId, open)
   const first = player.name.split(' ')[0]
-  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={`${first}'s objectives`} initialDetent={1}>
+  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={`${first}'s objectives`} initialDetent={1} returnFocusTo={returnFocusTo}>
     {objectives.isError ? <LoadError what={`${first}'s objectives`} onRetry={() => { void objectives.refetch() }} />
       : !objectives.data ? <LoadingSkeleton label={`Loading ${first}'s objectives…`} lines={3} />
       // Keyed by player, so Save · next starts the next one fresh.
