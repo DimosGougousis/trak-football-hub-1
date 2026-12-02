@@ -103,7 +103,7 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.t578actor(20);
 SELECT pg_temp.t578check(pg_temp.t578count() = 4 AND pg_temp.t578state('ola-review') = 'false/false',
   '1 Ola sees the three squad tasks and her own', pg_temp.t578count()::text);
-SELECT pg_temp.t578check((SELECT array_agg(m.task_id ORDER BY ord) FROM public.my_tasks() WITH ORDINALITY m(task_id,title,source_type,source_id,answer_kind,due_at,time_zone,answered,outdated,coach_name,sent_at,ord))
+SELECT pg_temp.t578check((SELECT array_agg(m.task_id ORDER BY ord) FROM public.my_tasks() WITH ORDINALITY m(task_id,title,source_type,source_id,answer_kind,due_at,time_zone,answered,outdated,coach_name,sent_at,updated,ord))
     = ARRAY[pg_temp.t578task('squad-got-it'),pg_temp.t578task('squad-done'),pg_temp.t578task('ola-review'),pg_temp.t578task('squad-no-due')],
   '1 soonest due first, no due time last');
 SELECT pg_temp.t578check((SELECT m.time_zone = 'Asia/Dubai' AND m.source_type = 'manual' AND m.title = 'Bring your shin pads'

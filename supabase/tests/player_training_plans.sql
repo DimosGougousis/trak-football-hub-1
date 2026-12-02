@@ -2,7 +2,8 @@
 -- TRAK-672/673: the read is child_training_plan(p_event, p_child), the contract's name; my_training_plans() is gone.
 -- TRAK-601 (coach–player P13): a squad's players read their training's plan, never "Watch
 -- for" (the coaching points) or the coach's note; another squad, another academy, a draft, a cancelled training and an
--- academy with tasks off read nothing. Each save asks the squad for one Got it, again after the next save. Publishing a
+-- academy with tasks off read nothing. A saved plan asks the squad for one Got it, once: TRAK-688 (fix 10, Kostas 2 Dec)
+-- keeps it when the drills change and marks the plan updated instead; the note or Watch for alone changes nothing. Publishing a
 -- planned training asks, cancelling closes the ask, a new start time moves its end. The plan names the training's
 -- register, so a past training links to it. Synthetic fixtures; the suite rolls back.
 BEGIN;
@@ -43,6 +44,10 @@ $$;
 CREATE FUNCTION pg_temp.t601state(event integer) RETURNS text LANGUAGE sql STABLE AS $$
  SELECT coalesce((SELECT m.answered || '/' || m.outdated FROM public.my_tasks() m
    WHERE m.source_type = 'training_plan' AND m.source_id = pg_temp.t601id(event)), 'none')
+$$;
+-- TRAK-688: whether the caller's my_tasks() row says the plan changed after their Got it.
+CREATE FUNCTION pg_temp.t601updated(event integer) RETURNS boolean LANGUAGE sql STABLE AS $$
+ SELECT m.updated FROM public.my_tasks() m WHERE m.source_type = 'training_plan' AND m.source_id = pg_temp.t601id(event)
 $$;
 -- Players can't read trak_tasks, so the ids are copied here (as superuser) for the calls below.
 CREATE TEMP TABLE t601_kept(event integer, squad text, id uuid);
@@ -151,14 +156,51 @@ SELECT pg_temp.t601check(pg_temp.t601state(900) = 'false/false', '2 Kai isn''t a
 SELECT pg_temp.t601actor(22);
 SELECT pg_temp.t601check(pg_temp.t601state(900) = 'none', '2 Zed isn''t asked');
 
--- ── 3. The next save asks again ─────────────────────────────────────────────
+-- ── 3. TRAK-688: a changed plan keeps the Got it and says Updated ────────────
+-- The same drills again, only the coach's note changed: nothing for the players.
+SELECT pg_temp.t601actor(10);
+SELECT public.save_training_plan(pg_temp.t601id(900), pg_temp.t601plan('Triangle passing'), 'A different note');
+RESET ROLE;
+SELECT pg_temp.t601check(pg_temp.t601tasks(900) = 'U16:1:open', '3 a save of the note alone raises nothing', pg_temp.t601tasks(900));
+-- Only Watch for (the coaching points) changed, then a save with no change at all: nothing either.
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t601actor(10);
+SELECT public.save_training_plan(pg_temp.t601id(900), jsonb_set(pg_temp.t601plan('Triangle passing'), '{0,tell}', '"SECRET a new point"'), 'A different note');
+SELECT public.save_training_plan(pg_temp.t601id(900), jsonb_set(pg_temp.t601plan('Triangle passing'), '{0,tell}', '"SECRET a new point"'), 'A different note');
+RESET ROLE;
+SELECT pg_temp.t601check(pg_temp.t601tasks(900) = 'U16:1:open'
+    AND (SELECT tell FROM public.training_plan_practices WHERE event_id = pg_temp.t601id(900) AND position = 1) = 'SECRET a new point',
+  '3 a save of Watch for alone, or with no change, raises nothing', pg_temp.t601tasks(900));
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t601actor(20);
+SELECT pg_temp.t601check(pg_temp.t601state(900) = 'true/false' AND pg_temp.t601updated(900) = false,
+  '3 so Ola''s Got it stands, not updated', pg_temp.t601state(900));
+-- A drill changes: the plan moves on, and Ola's Got it still counts, marked updated.
 SELECT pg_temp.t601actor(10);
 SELECT public.save_training_plan(pg_temp.t601id(900), pg_temp.t601plan('Pass and move'), '');
 SELECT pg_temp.t601actor(20);
 SELECT pg_temp.t601check(pg_temp.t601read(900) = '1:Pass and move,2:Tag games', '3 Ola reads the changed plan');
-SELECT pg_temp.t601check(pg_temp.t601state(900) = 'true/true', '3 her earlier Got it is outdated', pg_temp.t601state(900));
+SELECT pg_temp.t601check(pg_temp.t601state(900) = 'true/false' AND pg_temp.t601updated(900) = true,
+  '3 her earlier Got it still counts (not asked again), and the plan says it changed', pg_temp.t601state(900));
+SELECT pg_temp.t601actor(21);
+SELECT pg_temp.t601check(pg_temp.t601state(900) = 'false/false' AND pg_temp.t601updated(900) = false,
+  '3 Kai, who hadn''t answered, is asked as before, with nothing marked', pg_temp.t601state(900));
 RESET ROLE;
 SELECT pg_temp.t601check(pg_temp.t601tasks(900) = 'U16:2:open', '3 the same task, raised to version 2', pg_temp.t601tasks(900));
+-- A drill's minutes change: that counts too.
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t601actor(10);
+SELECT public.save_training_plan(pg_temp.t601id(900), jsonb_set(pg_temp.t601plan('Pass and move'), '{0,minutes}', '20'), '');
+RESET ROLE;
+SELECT pg_temp.t601check(pg_temp.t601tasks(900) = 'U16:3:open', '3 new minutes raise it again', pg_temp.t601tasks(900));
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.t601actor(20);
+SELECT pg_temp.t601check(pg_temp.t601state(900) = 'true/false' AND pg_temp.t601updated(900) = true,
+  '3 and Ola''s Got it still stands, marked updated');
+SELECT public.respond_to_task(pg_temp.t601task(900, 'U16'));
+SELECT pg_temp.t601check(pg_temp.t601state(900) = 'true/false' AND pg_temp.t601updated(900) = false,
+  '3 if she taps Got it again it is on the new plan, no longer marked');
+RESET ROLE;
 
 -- ── 4. Publishing a planned training asks; a new start moves the end ────────
 SET LOCAL ROLE authenticated;
@@ -170,7 +212,7 @@ SELECT pg_temp.t601check(pg_temp.t601tasks(901) = 'U16:1:open'
     AND (SELECT title FROM public.trak_tasks WHERE source_type = 'training_plan' AND source_id = pg_temp.t601id(901)) = 'Training plan: Training',
   '4 publishing a training with a plan asks its squad, named by its kind when untitled', pg_temp.t601tasks(901));
 SELECT pg_temp.t601check((SELECT t.due_at = e.starts_at FROM public.trak_tasks t JOIN public.coach_calendar_events e ON e.id = t.source_id
-    WHERE t.source_type = 'training_plan' AND t.source_id = pg_temp.t601id(900)) AND pg_temp.t601tasks(900) = 'U16:2:open',
+    WHERE t.source_type = 'training_plan' AND t.source_id = pg_temp.t601id(900)) AND pg_temp.t601tasks(900) = 'U16:3:open',
   '4 moving the training moves the Got it''s end, without asking again');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.t601actor(20);
@@ -266,6 +308,6 @@ DECLARE failed text;
 BEGIN
  SELECT string_agg(label || coalesce(' [' || detail || ']', ''), '; ') INTO failed FROM pg_temp.t601_results WHERE NOT ok;
  IF failed IS NOT NULL THEN RAISE EXCEPTION 'Player training plan checks failed: %', failed; END IF;
- IF (SELECT count(*) FROM pg_temp.t601_results) < 45 THEN RAISE EXCEPTION 'Player training plans: only % checks ran', (SELECT count(*) FROM pg_temp.t601_results); END IF;
+ IF (SELECT count(*) FROM pg_temp.t601_results) < 53 THEN RAISE EXCEPTION 'Player training plans: only % checks ran', (SELECT count(*) FROM pg_temp.t601_results); END IF;
 END $$;
 ROLLBACK;

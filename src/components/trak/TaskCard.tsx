@@ -21,7 +21,8 @@ export function TaskCard({ task, offline, onAnswer, line = true }: {
   return (
     <article className="grid gap-3 px-5 py-4" style={line ? { borderTop: '1px solid var(--border-subtle)' } : undefined}>
       <div className="grid min-w-0 gap-1.5">
-        {task.outdated && <span className="w-fit rounded-full px-[9px] py-[3px] text-[12px] font-semibold"
+        {/* TRAK-688: a training plan that changed after the Got it says Updated too, and its Got it stands. */}
+        {(task.outdated || task.updated) && <span className="w-fit rounded-full px-[9px] py-[3px] text-[12px] font-semibold"
           style={{ color: 'rgb(var(--t-brand))', background: 'rgb(var(--t-brand) / 0.12)' }}>{t('common:updated')}</span>}
         {/* TRAK-601: a training plan's Got it opens the plan to read first. */}
         <h3 className="text-base font-medium text-ink">{task.source_type === 'training_plan' && task.source_id

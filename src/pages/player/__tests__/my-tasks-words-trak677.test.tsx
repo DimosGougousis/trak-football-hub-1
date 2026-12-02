@@ -28,7 +28,7 @@ const TASKS = [
   { task_id: 'by-hand', title: 'Bring water', source_type: 'manual', source_id: null, answer_kind: 'done' },
   { task_id: 'plan', title: 'Training plan: Finishing', source_type: 'training_plan', source_id: 'tuesday', answer_kind: 'got_it' },
   { task_id: 'notice', title: NOTICE.body, source_type: 'announcement', source_id: NOTICE.id, answer_kind: 'got_it' },
-].map((t, i) => ({ ...t, due_at: DUE, time_zone: 'Asia/Dubai', answered: false, outdated: false, sent_at: ago(3 - i) }))
+].map((t, i) => ({ ...t, due_at: DUE, time_zone: 'Asia/Dubai', answered: false, outdated: false, updated: false, sent_at: ago(3 - i) }))
 
 beforeEach(() => {
   answered = {}

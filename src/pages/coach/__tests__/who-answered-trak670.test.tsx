@@ -238,7 +238,7 @@ describe('TRAK-670: who said Got it to a training plan', { timeout: 30_000 }, ()
     )
   }
 
-  it('says who the plan was shared with and when it was saved, and lists who said Got it, with the note', async () => {
+  it('says who the plan was shared with and when it was saved, and lists who said Got it', async () => {
     const now = Date.now()
     switches.push('training')
     database(training('t-9', now + DAY))
@@ -250,7 +250,8 @@ describe('TRAK-670: who said Got it to a training plan', { timeout: 30_000 }, ()
     expect(await opened(block, /^Who said Got it: Training t-9/)).toEqual([
       `Paolo Maldini | Got it · ${day(now - HOUR)}`, `Andrea Pirlo | Got it · ${day(now - DAY)}`])
     expect(asked).toEqual(['t-9'])
-    expect(within(block).getByText('Saving the plan again asks the squad again, and this list starts over.')).toBeInTheDocument()
+    // TRAK-688: a change keeps every Got it, so there is no "starts over" note.
+    expect(within(block).queryByText(/starts over/)).toBeNull()
   })
 
   it('shows nothing of it for a training players can’t see yet, or with tasks switched off', async () => {

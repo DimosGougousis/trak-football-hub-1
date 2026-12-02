@@ -28,7 +28,7 @@ function previewOf(title: string, kind: string, day: string, coachName: string |
   const after = day ? new Date(`${day}T00:00:00`) : null
   after?.setDate(after.getDate() + 1)
   return { task_id: 'preview', title, source_type: 'manual', source_id: null, answer_kind: kind, due_at: after?.toISOString() ?? null,
-    time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, answered: false, outdated: false, coach_name: coachName,
+    time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, answered: false, outdated: false, updated: false, coach_name: coachName,
     sent_at: new Date().toISOString() }
 }
 

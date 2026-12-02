@@ -2790,6 +2790,7 @@ export type Database = {
           task_id: string
           time_zone: string
           title: string
+          updated: boolean
         }[]
       }
       respond_to_task: {

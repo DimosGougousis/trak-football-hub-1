@@ -31,7 +31,7 @@ const PLAN = [
     area: '20 x 20 m', numbers: '3 per group', direction: '', targets: '', conditions: '', trak_drill: null, trak_level: null, note: 'SECRET note' },
 ]
 const planTask = (over: Partial<MyTask> = {}): MyTask => ({ task_id: 'plan-task', title: 'Training plan: Finishing', source_type: 'training_plan',
-  source_id: 'tuesday', answer_kind: 'got_it', due_at: null, time_zone: 'Asia/Dubai', answered: false, outdated: false, coach_name: null, sent_at: '2026-11-30T09:00:00Z', ...over })
+  source_id: 'tuesday', answer_kind: 'got_it', due_at: null, time_zone: 'Asia/Dubai', answered: false, outdated: false, updated: false, coach_name: null, sent_at: '2026-11-30T09:00:00Z', ...over })
 
 /** child_training_plan (TRAK-672) as the database answers it: one training's plan for p_event, every plan without it,
  *  and PostgREST's position filter applied. */
@@ -112,12 +112,14 @@ describe('TRAK-601: the squad reads its training plan', { timeout: 20_000 }, () 
     expect(await within(card).findByRole('button', { name: 'Got it: Training plan: Finishing' })).toBeInTheDocument()
   })
 
-  it('a plan the coach changed after the Got it says Updated and asks again', async () => {
-    task = planTask({ answered: true, outdated: true })
+  it('TRAK-688: a plan whose drills changed after the Got it says Updated, and the Got it stands (not asked again)', async () => {
+    task = planTask({ answered: true, outdated: false, updated: true })
     renderApp('/player/event/tuesday')
     const card = await planCard()
     expect(await within(card).findByText('Updated')).toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: 'Got it: Training plan: Finishing' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Undo Got it: Training plan: Finishing' })).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Got it: Training plan: Finishing' })).toBeNull()
+    expect(calls).toEqual([])
   })
 
   it('Home\'s week says Plan ready, and the sheet says what the training works on', async () => {

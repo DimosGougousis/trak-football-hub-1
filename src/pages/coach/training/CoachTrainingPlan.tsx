@@ -193,14 +193,14 @@ function TrainingPage({ training, plan }: { training: Row; plan: Plan | null }) 
 }
 
 /** TRAK-670 board 2 (Tarek's mockup, 1 Dec; Kostas, 2 Dec): a saved plan on a published training asks the squad for
- *  Got it (TRAK-601), so the tab says who it was shared with and when it was saved, and lists who said Got it. A new
- *  save asks again, so the list starts over; the note says so. */
+ *  Got it (TRAK-601), so the tab says who it was shared with and when it was saved, and lists who said Got it.
+ *  TRAK-688 (fix 10): a change keeps every Got it, so the list never starts over and needs no note. */
 function PlanGotIt({ training, plan }: { training: Row; plan: Plan }) {
   const { t } = useTranslation()
   const day = shortDay(plan.updatedAt)
   return <section aria-label={t('coachTasks:whoSaidGotIt')} className="mt-4 mb-5 grid gap-1 rounded-2xl border border-line bg-surface px-5 pt-4 pb-2 laptop:px-6">
     <p className="text-sm text-ink-3">{training.squad ? t('coachTasks:sharedWith', { squad: training.squad, day }) : t('coachTasks:sharedWithSquad', { day })}</p>
-    <WhoAnswered about={training.id} label={t('coachTasks:whoSaidGotIt')} name={training.title} note={t('coachTasks:planAsksAgain')} />
+    <WhoAnswered about={training.id} label={t('coachTasks:whoSaidGotIt')} name={training.title} />
   </section>
 }
 

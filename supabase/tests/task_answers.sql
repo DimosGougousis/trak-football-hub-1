@@ -3,7 +3,8 @@
 -- answered a task, an announcement's Got it or a training plan's Got it, newest first, with no count and nobody who
 -- hasn't answered; coach_tasks() lists the coach's tasks sent from "+". Another coach (same academy or another), a
 -- player, a parent and a visitor read nothing. An undone answer, an outdated Got it, consent withdrawn, a player off
--- the roster and the switch off each leave the list. Synthetic fixtures; the suite rolls back.
+-- the roster and the switch off each leave the list. TRAK-688: a training plan's Got it stays when the plan changes.
+-- Synthetic fixtures; the suite rolls back.
 BEGIN;
 SET LOCAL TIME ZONE 'UTC';
 DO $$ BEGIN
@@ -190,15 +191,18 @@ UPDATE public.trak_tasks SET source_version = source_version + 1 WHERE source_ty
 UPDATE public.trak_tasks SET source_version = 2 WHERE id = pg_temp.t670k('stretch');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.t670actor(10);
-SELECT pg_temp.t670check(pg_temp.t670who(pg_temp.t670id(900)) = 'none',
-  '4 a newer save of the plan makes each Got it out of date: the list starts over', pg_temp.t670who(pg_temp.t670id(900)));
+-- TRAK-688 (fix 10, Kostas 2 Dec): a plan's Got it stays when the plan changes.
+SELECT pg_temp.t670check(pg_temp.t670who(pg_temp.t670id(900)) = 'Ola=got_it, Kai=got_it',
+  '4 a newer save of the plan keeps each Got it on the list (TRAK-688)', pg_temp.t670who(pg_temp.t670id(900)));
 SELECT pg_temp.t670check(pg_temp.t670who(pg_temp.t670k('stretch')) = 'Ola=done',
   '4 a Done stays after a change', pg_temp.t670who(pg_temp.t670k('stretch')));
-SELECT pg_temp.t670actor(22);
-SELECT public.respond_to_task(pg_temp.t670k('plan-u16'));
+-- Any other Got it made out of date still leaves (none can be today: only plans change).
+RESET ROLE;
+UPDATE public.trak_tasks SET source_version = 2 WHERE id = pg_temp.t670k('note-task');
+SET LOCAL ROLE authenticated;
 SELECT pg_temp.t670actor(10);
-SELECT pg_temp.t670check(pg_temp.t670who(pg_temp.t670id(900)) = 'Kai=got_it',
-  '4 a Got it on the new version is listed again', pg_temp.t670who(pg_temp.t670id(900)));
+SELECT pg_temp.t670check(pg_temp.t670who(pg_temp.t670k('note')) = 'none',
+  '4 an announcement''s Got it made out of date leaves the list', pg_temp.t670who(pg_temp.t670k('note')));
 SELECT pg_temp.t670actor(31);
 SELECT public.withdraw_parental_consent(pg_temp.t670id(26));
 SELECT pg_temp.t670actor(10);
