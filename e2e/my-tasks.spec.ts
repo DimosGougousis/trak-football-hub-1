@@ -56,7 +56,7 @@ async function backend(context: BrowserContext, unexpected: string[], answers: s
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
 
 for (const [width, height] of [[390, 844], [1280, 800]] as const) {
-  test(`My tasks at ${width} px: Updated first, Got it and Undo answer at once, nothing scrolls sideways`, async ({ context, page }, testInfo) => {
+  test(`My tasks at ${width} px: by date, answered folded away, Got it and Undo answer at once, nothing scrolls sideways`, async ({ context, page }, testInfo) => {
     const unexpected: string[] = [], errors: string[] = [], answers: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await backend(context, unexpected, answers)
@@ -64,17 +64,18 @@ for (const [width, height] of [[390, 844], [1280, 800]] as const) {
     await page.goto('/player/home')
     const region = page.getByRole('region', { name: 'My tasks' })
     const titles = region.getByRole('article').getByRole('heading')
-    // Kostas, 1 Dec: still to answer before answered, so the answered shin pads go under See more.
-    await expect(titles).toHaveText(['Read the plan for Tuesday', 'Watch the pressing clip before training', 'Your first touch'])
-    await expect(region.getByRole('article').first().getByText('Updated')).toBeVisible()
-    await expect(region.getByRole('button', { name: 'See more (1)' })).toBeVisible()
+    // Kostas, 1 Dec: by date (Tomorrow, Later, No due day), answered ones folded away under Answered.
+    await expect(region.getByRole('heading', { level: 3 })).toHaveText(['Tomorrow', 'Later', 'No due day'])
+    await expect(titles).toHaveText(['Watch the pressing clip before training', 'Read the plan for Tuesday', 'Your first touch'])
+    await expect(region.getByRole('article').filter({ hasText: 'Read the plan for Tuesday' }).getByText('Updated')).toBeVisible()
+    await expect(region.getByRole('button', { name: 'Answered (1)' })).toHaveAttribute('aria-expanded', 'false')
     expect(await noSidewaysScroll(page)).toBeLessThanOrEqual(0)
     await region.scrollIntoViewIfNeeded()
     await page.screenshot({ path: testInfo.outputPath(`my-tasks-${width}.png`) })
 
     await region.getByRole('button', { name: 'Done: Watch the pressing clip before training' }).click()
     await expect(region.getByRole('button', { name: 'Undo Done: Watch the pressing clip before training' })).toBeVisible()
-    await region.getByRole('button', { name: 'See more (1)' }).click()
+    await region.getByRole('button', { name: 'Answered (1)' }).click()
     await region.getByRole('button', { name: 'Undo Done: Bring your shin pads on Saturday' }).click()
     await expect(region.getByRole('button', { name: 'Done: Bring your shin pads on Saturday' })).toBeVisible()
     await expect.poll(() => answers).toEqual(['answer video', 'undo shin-pads'])

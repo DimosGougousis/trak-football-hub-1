@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { LoadError } from '@/components/trak/LoadError'
-import { SeeMoreList } from '@/components/trak/SeeMoreList'
 import { TaskCard } from '@/components/trak/TaskCard'
-import { answerWord, tasksToShow, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
+import { TASK_GROUPS, answerWord, taskGroup, tasksToShow, useAnswerTask, useMyTasks, type MyTask, type TaskGroup } from '@/lib/tasks'
 import { offlineLine, useOnline } from '@/lib/online'
 import { useTranslation } from '@/lib/i18n'
 
@@ -12,7 +12,9 @@ import { useTranslation } from '@/lib/i18n'
    coach has since changed comes back first, marked Updated. Nothing when there's nothing to answer, which is also
    every academy with the tasks switch off (my_tasks returns no rows), so no empty line and no skeleton that vanishes.
    TRAK-669: each card is TaskCard, its button ConfirmButton (src/components/trak/, Makis's contract).
-   TRAK-677: in the language showing. */
+   TRAK-677: in the language showing.
+   Kostas, 1 Dec: one box, and the tasks in order of priority by date under small headings (Today, Tomorrow, Later, No
+   due day); answered ones fold away under "Answered" at the foot. */
 
 export function MyTasks() {
   const { t } = useTranslation()
@@ -21,13 +23,15 @@ export function MyTasks() {
   const online = useOnline()
   const [now, setNow] = useState(Date.now)
   const [said, setSaid] = useState('')
+  const [answeredOpen, setAnsweredOpen] = useState(false)
   const sorted = tasksToShow(data ?? [], now)
-  // Kostas, 1 Dec: still to answer comes first, but a card stays where it is when it's answered, so the player sees
-  // their tick. The order is set again when a task arrives or leaves, and on the next visit.
+  // Kostas, 1 Dec: a task stays in its place and group when it's answered, so the player sees their tick. The order and
+  // the groups are set again when a task arrives or leaves, and on the next visit.
   const ids = sorted.map(t => t.task_id).sort().join(',')
-  const order = useRef<{ ids: string; order: string[] }>()
-  if (order.current?.ids !== ids) order.current = { ids, order: sorted.map(t => t.task_id) }
-  const shown = order.current.order.flatMap(id => sorted.filter(t => t.task_id === id))
+  const order = useRef<{ ids: string; rows: { id: string; group: TaskGroup }[] }>()
+  if (order.current?.ids !== ids) order.current = { ids, rows: sorted.map(t => ({ id: t.task_id, group: taskGroup(t, now) })) }
+  const placed = order.current.rows.flatMap(row => sorted.filter(t => t.task_id === row.id).map(task => ({ task, group: row.group })))
+  const shown = placed.map(row => row.task)
 
   // Redraw when the soonest one falls due, so it leaves with its Undo (again if the timer fires a little early).
   const next = Math.min(...shown.map(t => (t.due_at ? Date.parse(t.due_at) : Infinity)))
@@ -63,10 +67,30 @@ export function MyTasks() {
           {heading}
           {!online && <p className="text-sm text-ink-2">{offlineLine()}</p>}
         </div>
-        {/* Each row brings its own line on top; See more sits under the last one, behind a line too. */}
-        <div className="grid [&>button]:rounded-none [&>button]:border-t [&>button]:border-[color:var(--border-subtle)] [&>button]:py-3">
-          <SeeMoreList items={shown} render={task => <TaskCard key={task.task_id} task={task} offline={!online} onAnswer={undo => send(task, undo)} />} />
-        </div>
+        {TASK_GROUPS.map(group => {
+          const rows = placed.filter(row => row.group === group).map(row => row.task)
+          if (!rows.length) return null
+          const card = (task: MyTask, i: number) =>
+            <TaskCard key={task.task_id} task={task} first={i === 0} offline={!online} onAnswer={undo => send(task, undo)} />
+          const line = { borderTop: '1px solid var(--border-subtle)' }
+          if (group === 'answered') return (
+            <div key={group} role="group" aria-labelledby="my-tasks-answered">
+              <button type="button" id="my-tasks-answered" aria-expanded={answeredOpen} onClick={() => setAnsweredOpen(open => !open)}
+                className="flex min-h-11 w-full items-center justify-between gap-2 px-5 py-2.5 text-left text-[13px] font-medium text-ink-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                style={line}>
+                {t('common:taskGroupAnswered', { count: rows.length })}
+                <ChevronDown size={18} aria-hidden="true" className={answeredOpen ? 'rotate-180' : undefined} />
+              </button>
+              {answeredOpen && rows.map(card)}
+            </div>)
+          const heading = `my-tasks-${group}`
+          return (
+            <div key={group} role="group" aria-labelledby={heading}>
+              <h3 id={heading} className="px-5 pb-0 pt-3 text-[13px] font-medium text-ink-3" style={line}>
+                {t(`common:taskGroup${group[0].toUpperCase()}${group.slice(1)}` as 'common:taskGroupToday')}</h3>
+              {rows.map(card)}
+            </div>)
+        })}
       </div>
       <p role="status" aria-live="polite" className="sr-only">{said}</p>
     </section>

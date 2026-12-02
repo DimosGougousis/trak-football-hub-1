@@ -10,19 +10,23 @@ import { ConfirmButton } from './ConfirmButton'
    Kostas, 1 Dec: a row in My tasks' one box, under a thin line: what, who and when, then the answer under them, so
    every line stays whole on a phone. */
 
-export function TaskCard({ task, offline, onAnswer }: { task: MyTask; offline: boolean; onAnswer: (undo: boolean) => void }) {
+export function TaskCard({ task, offline, onAnswer, first = false }: {
+  task: MyTask; offline: boolean; onAnswer: (undo: boolean) => void
+  /** The first row under a group's heading: no line on top, the heading has it. */
+  first?: boolean
+}) {
   const { t } = useTranslation()
   const label = answerWord(task.answer_kind)
   return (
-    <article className="grid gap-3 px-5 py-4" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+    <article className="grid gap-3 px-5 py-4" style={first ? undefined : { borderTop: '1px solid var(--border-subtle)' }}>
       <div className="grid min-w-0 gap-1.5">
         {task.outdated && <span className="w-fit rounded-full px-[9px] py-[3px] text-[12px] font-semibold"
           style={{ color: 'rgb(var(--t-brand))', background: 'rgb(var(--t-brand) / 0.12)' }}>{t('common:updated')}</span>}
         {/* TRAK-601: a training plan's Got it opens the plan to read first. */}
-        <h3 className="text-base font-medium text-ink">{task.source_type === 'training_plan' && task.source_id
+        <h4 className="text-base font-medium text-ink">{task.source_type === 'training_plan' && task.source_id
           ? <Link to={`/player/event/${task.source_id}`} state={{ from: '/player/home' }}
             className="rounded-md underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-brand">{task.title}</Link>
-          : task.title}</h3>
+          : task.title}</h4>
         <p className="text-sm text-ink-3">{/* TRAK-684: the coach's name. */}{[fromCoach(task.coach_name), aboutWord(task.source_type), task.due_at && dueLabel(task.due_at, task.time_zone)].filter(Boolean).join(' · ')}</p>
       </div>
       <div>
