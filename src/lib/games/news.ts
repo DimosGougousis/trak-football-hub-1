@@ -109,6 +109,9 @@ export function newsAlert(item: NewsItem, as: 'player' | 'parent', childFirst: s
     description: [eventHeading(item.event), review ? result : when].filter(Boolean).join(' · '),
     path: `/${as}/event/${item.eventId}#${review ? 'review' : 'game-plan'}`,
     action: review ? 'Read evaluation' : as === 'player' ? 'Open game plan' : 'Open match',
+    // Kostas, 1 Dec: in the bell, "Read" (the title already says it's the evaluation), so it fits on one line beside
+    // Mark read and Dismiss. A screen reader still hears the whole action.
+    bellLabel: review ? 'Read' : undefined,
   }
 }
 

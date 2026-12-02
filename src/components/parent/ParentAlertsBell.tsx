@@ -64,8 +64,8 @@ export function ParentAlertsBell() {
           return { ...rest, description: t('coachSquad:sentReportName', { month }), action: { label: t('common:openReport'), onSelect: () => navigate(path) } }
         }
         if (alert.kind === 'news') {
-          const { path, action, kind: _kind, ...rest } = alert
-          return { ...rest, tone: 'success' as const, action: { label: action, onSelect: () => navigate(path, { state: { from: pathname } }) } }
+          const { path, action, bellLabel, kind: _kind, ...rest } = alert
+          return { ...rest, tone: 'success' as const, action: { label: bellLabel ?? action, name: bellLabel && action, onSelect: () => navigate(path, { state: { from: pathname } }) } }
         }
         const assessment = alert.kind === 'assessment'
           ? development.data?.assessments.find(item => item.id === alert.targetId) : undefined

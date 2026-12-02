@@ -32,7 +32,7 @@ describe('TRAK-436: what the bell says', () => {
     expect(newsAlert(item({ kind: 'plan_changed' }), 'player', '').title).toBe('Your game plan changed')
     expect(newsAlert(item({ kind: 'review', eventId: 'lakeside', event: match({ id: 'lakeside', opponent: 'Lakeside FC U16', homeAway: 'away' }), score: [2, 1] }), 'player', ''))
       .toMatchObject({ title: 'Coach Otto Rehhagel evaluated your match', description: 'Match vs Lakeside FC U16 (away) · won 2–1',
-        path: '/player/event/lakeside#review', action: 'Read evaluation' })
+        path: '/player/event/lakeside#review', action: 'Read evaluation', bellLabel: 'Read' })
     expect(newsAlert(item({ kind: 'review', coachName: null, score: [1, 1] }), 'player', '')).toMatchObject({
       title: 'Your coach evaluated your match', description: 'Match vs Parkview Athletic U16 (home) · drew 1–1' })
   })
