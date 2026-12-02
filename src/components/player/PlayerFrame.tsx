@@ -1,0 +1,181 @@
+import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { CalendarDays, ChartColumn, ChevronLeft, ChevronRight, Ellipsis, House, IdCard, TrendingUp, UserRound, type LucideIcon } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthContext'
+import { SidebarRail } from '@/components/arc/blocks/sidebar-rail/sidebar-rail'
+import { GlassTabBar } from '@/components/arc/glass-tabbar/glass-tabbar'
+import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
+import { Avatar } from '@/components/arc/avatar/avatar'
+import { PitchIcon } from '@/components/icons/PitchIcon'
+import { PageTitle } from '@/components/coach/PageTop'
+import { PlayerHomeBell } from '@/components/player/PlayerAlertsBell'
+import { FamilyLook, useFamilyAcademy, type FramePage } from '@/components/trak/FamilyFrame'
+import { FamilyFramed } from '@/components/trak/NavBar'
+import { useSideMenuScreen } from '@/lib/side-menu-screen'
+import { useTranslation } from '@/lib/i18n'
+
+/* TRAK-695 (Player frame 1/14, index TRAK-690; Imad, 2 Dec): the player app's seven sections in one frame, from
+   shell.js in player_app_proposal_gold.html, behind the academy's player_frame switch. Structure only: today's look,
+   Trak's names (R2: Schedule is Events, Games is Matches). R5, three sizes:
+   - a laptop: the side menu with all seven, the academy at the top, the player at the bottom, the bell in the top bar;
+   - a tablet held sideways (1,024–1,279 px): the same menu, starting folded to its icon rail;
+   - a tablet held upright and a phone: Home, Events, Development and Matches in the tab bar, and More, a sheet with
+     Stats, My card and Profile. More stays marked on those three.
+   The sections themselves are Phase 2 (slices 4–13): until then each page is only its title. */
+
+export type PlayerSectionId = 'home' | 'events' | 'development' | 'matches' | 'stats' | 'card' | 'profile'
+
+type Section = { id: PlayerSectionId; path: string; word: 'home' | 'events' | 'development' | 'matches' | 'stats' | 'myCard' | 'profile'; Icon: LucideIcon | typeof PitchIcon }
+
+/** The seven sections, in the menu's order. Matches keeps Trak's pitch (TRAK-265) and Events its calendar. */
+export const PLAYER_SECTIONS: Section[] = [
+  { id: 'home', path: '/player/home', word: 'home', Icon: House },
+  { id: 'events', path: '/player/events', word: 'events', Icon: CalendarDays },
+  { id: 'development', path: '/player/development', word: 'development', Icon: TrendingUp },
+  { id: 'matches', path: '/player/matches', word: 'matches', Icon: PitchIcon },
+  { id: 'stats', path: '/player/stats', word: 'stats', Icon: ChartColumn },
+  { id: 'card', path: '/player/card', word: 'myCard', Icon: IdCard },
+  { id: 'profile', path: '/player/profile', word: 'profile', Icon: UserRound },
+]
+
+/** A tablet held upright and a phone: these four in the tab bar; the rest sit behind More. */
+export const PORTRAIT_TABS: PlayerSectionId[] = ['home', 'events', 'development', 'matches']
+
+/** Below this width a laptop-size screen is a tablet held sideways, where the menu starts as its icon rail. */
+const FOLDED_BELOW = '(max-width: 1279px)'
+
+/** Today's player pages that sit one step in, and the section each belongs to, until slice 14 moves their links. */
+const UNDER: [RegExp, PlayerSectionId][] = [
+  [/^\/player\/match\//, 'matches'],
+  [/^\/player\/(event\/|calendar|trainings)/, 'events'],
+  [/^\/player\/(feedback|report)\//, 'development'],
+  [/^\/player\/(season|passport)/, 'home'],
+]
+
+/** The section a page belongs to: its own, or the one it sits under. */
+export function sectionOf(pathname: string): PlayerSectionId {
+  const own = PLAYER_SECTIONS.find(section => pathname === section.path || pathname.startsWith(`${section.path}/`))
+  return own?.id ?? UNDER.find(([page]) => page.test(pathname))?.[1] ?? 'home'
+}
+
+/** True inside the new frame: a section's route shows the new section, not today's page. */
+const InPlayerFrame = createContext(false)
+
+/**
+ * A section's route. In the new frame, the section (only its title for now: the frame draws it). Outside it, today's
+ * page for the routes a player already has (Home, Matches, Profile), and Home for the new ones, so a new link never
+ * opens an empty page for an academy with the switch off.
+ */
+export function PlayerSection({ children }: { children?: ReactNode }) {
+  const framed = useContext(InPlayerFrame)
+  if (framed) return null
+  return children ? <>{children}</> : <Navigate to="/player/home" replace />
+}
+
+function useMedia(query: string) {
+  const [matches, setMatches] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const list = window.matchMedia(query)
+    const change = () => setMatches(list.matches)
+    change()
+    list.addEventListener?.('change', change)
+    return () => list.removeEventListener?.('change', change)
+  }, [query])
+  return matches
+}
+
+export function PlayerFrame() {
+  const { t } = useTranslation()
+  const { user, profile } = useAuth()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const wide = useSideMenuScreen()
+  const folded = useMedia(FOLDED_BELOW)
+  const academy = useFamilyAcademy('player')
+  // A page one step in (an event, a match) names itself; the header then leads back to its section (useFrameTrail).
+  const [page, setPage] = useState<FramePage | null>(null)
+  const [more, setMore] = useState(false)
+
+  // The coach's page widths and laptop sizes (src/index.css), as today's family frame.
+  useLayoutEffect(() => {
+    if (!wide) return
+    const root = document.documentElement
+    root.dataset.layout = 'coach'
+    return () => { delete root.dataset.layout }
+  }, [wide])
+  const setRail = useCallback((width: number) => document.documentElement.style.setProperty('--rail-w', `${width}px`), [])
+  useEffect(() => { if (!wide) document.documentElement.style.removeProperty('--rail-w') }, [wide])
+  useEffect(() => () => { document.documentElement.style.removeProperty('--rail-w') }, [])
+  // A page changing closes the More sheet.
+  useEffect(() => setMore(false), [pathname])
+
+  const name = profile?.full_name ?? ''
+  const label = (section: Section) => t(`nav:${section.word}`)
+  const active = page?.under ? sectionOf(page.under) : sectionOf(pathname)
+  const current = PLAYER_SECTIONS.find(section => section.id === active)!
+  const title = page?.title ?? label(current)
+  const bell = user ? <PlayerHomeBell key={user.id} userId={user.id} look events={[]} /> : null
+  const go = (id: string) => { const section = PLAYER_SECTIONS.find(s => s.id === id); if (section) navigate(section.path) }
+  const brand = academy?.name || t('nav:trak')
+  const body = <Suspense fallback={<div className="min-h-screen bg-ground" />}><Outlet /></Suspense>
+  const context = { framed: true, actions: null, trail: setPage }
+
+  if (wide) {
+    const items = PLAYER_SECTIONS.map(section => ({ id: section.id, label: label(section), icon: section.Icon }))
+    return <InPlayerFrame.Provider value={true}><FamilyFramed.Provider value={true}><FamilyLook.Provider value={context}>
+      <SidebarRail label={t('nav:player')} title={title} onWidthChange={setRail} startFolded={folded}
+        trail={page ? [<Link key={current.id} to={current.path}>{label(current)}</Link>] : undefined}
+        brand={{ name: brand, logo: <Avatar name={brand} src={academy?.logo_url ?? undefined} size="sm" /> }}
+        items={items.slice(0, -1)} footerItem={items[items.length - 1]}
+        profile={{ name, detail: t('nav:player'), avatar: <Avatar name={name} size="sm" /> }}
+        active={active} onSelect={go} actions={<div className="flex items-center gap-2">{bell}</div>}>
+        {/* The top bar shows the title; the page still has its one heading. */}
+        <h1 className="sr-only">{title}</h1>
+        {body}
+      </SidebarRail>
+    </FamilyLook.Provider></FamilyFramed.Provider></InPlayerFrame.Provider>
+  }
+
+  const inMore = !PORTRAIT_TABS.includes(active)
+  const tabs = PLAYER_SECTIONS.filter(section => PORTRAIT_TABS.includes(section.id))
+  const rest = PLAYER_SECTIONS.filter(section => !PORTRAIT_TABS.includes(section.id))
+  return <InPlayerFrame.Provider value={true}><FamilyFramed.Provider value={true}><FamilyLook.Provider value={context}>
+    <div className="min-h-screen bg-ground pb-28">
+      <header className="arc mx-auto flex trak-page items-end justify-between gap-3 px-5 pb-4 pt-3">
+        <div className="min-w-0">
+          {page && <Link to={current.path} className="mb-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-ink-2 hover:text-ink">
+            <ChevronLeft size={18} aria-hidden="true" />{label(current)}
+          </Link>}
+          <PageTitle>{title}</PageTitle>
+        </div>
+        <div className="flex flex-none items-center">{bell}</div>
+      </header>
+      {body}
+    </div>
+    <div className="arc fixed inset-x-0 z-50 px-3 pointer-events-none" style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+      <div className="mx-auto max-w-[406px]">
+        <GlassTabBar label={t('nav:player')} value={inMore ? 'more' : active}
+          onValueChange={value => value === 'more' ? setMore(true) : go(value)}
+          onReselect={value => value === 'more' ? setMore(true) : pathname !== current.path && go(value)}
+          style={{ ['--glass-active' as string]: 'rgb(var(--t-brand))' }}
+          items={[
+            ...tabs.map(section => ({ value: section.id, label: label(section), icon: <section.Icon /> })),
+            { value: 'more', label: t('nav:more'), icon: <Ellipsis /> },
+          ]} />
+      </div>
+    </div>
+    <BottomSheet className="arc" open={more} onOpenChange={setMore} title={t('nav:more')}>
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface mb-4">
+        {rest.map(section => <li key={section.id}>
+          <Link to={section.path} aria-current={section.id === active ? 'page' : undefined} onClick={() => setMore(false)}
+            className="flex min-h-[52px] w-full items-center gap-3 px-5 py-3 text-left text-[15px] text-ink hover:bg-raised focus-visible:bg-raised">
+            <section.Icon size={22} aria-hidden="true" className="flex-none" />
+            <span className="flex-1">{label(section)}</span>
+            <ChevronRight size={16} aria-hidden="true" className="flex-none text-ink-3" />
+          </Link>
+        </li>)}
+      </ul>
+    </BottomSheet>
+  </FamilyLook.Provider></FamilyFramed.Provider></InPlayerFrame.Provider>
+}

@@ -13,6 +13,7 @@ import { PlayerSessionWatcher } from "@/components/player/PlayerSessionWatcher";
 import { ParentConsentWatcher } from "@/components/parent/ParentConsentWatcher";
 import { CoachLayout } from "@/components/coach/CoachLayout";
 import { FamilyFrame } from "@/components/trak/FamilyFrame";
+import { PlayerSection } from "@/components/player/PlayerFrame";
 import { CoachFrame } from "@/components/coach/CoachFrame";
 import { OldLog } from "@/components/coach/OldLog";
 import { COACH_HOW_PATH } from "@/lib/coach-places";
@@ -164,12 +165,19 @@ const App = () => (
 
             {/* Player routes. TRAK-441: inside the family frame (a laptop with the academy's family_look on). */}
             <Route element={<FamilyFrame />}>
-            <Route path="/player/home" element={<RouteGuard allowedRole="player"><PlayerHome /></RouteGuard>} />
-            <Route path="/player/matches" element={<RouteGuard allowedRole="player"><PlayerMatches /></RouteGuard>} />
+            {/* TRAK-695: with the academy's player_frame switch on, a section's route is the new frame's section (PlayerSection);
+                off, Home, Matches and Profile are today's pages, and the new sections open Home. */}
+            <Route path="/player/home" element={<RouteGuard allowedRole="player"><PlayerSection><PlayerHome /></PlayerSection></RouteGuard>} />
+            <Route path="/player/events" element={<RouteGuard allowedRole="player"><PlayerSection /></RouteGuard>} />
+            <Route path="/player/development" element={<RouteGuard allowedRole="player"><PlayerSection /></RouteGuard>} />
+            <Route path="/player/development/objectives" element={<RouteGuard allowedRole="player"><PlayerSection /></RouteGuard>} />
+            <Route path="/player/stats" element={<RouteGuard allowedRole="player"><PlayerSection /></RouteGuard>} />
+            <Route path="/player/card" element={<RouteGuard allowedRole="player"><PlayerSection /></RouteGuard>} />
+            <Route path="/player/matches" element={<RouteGuard allowedRole="player"><PlayerSection><PlayerMatches /></PlayerSection></RouteGuard>} />
             <Route path="/player/match/:id" element={<RouteGuard allowedRole="player"><PlayerMatchDetail /></RouteGuard>} />
             <Route path="/player/event/:id" element={<RouteGuard allowedRole="player"><PlayerEvent /></RouteGuard>} />
             <Route path="/player/calendar" element={<RouteGuard allowedRole="player"><PlayerCalendar /></RouteGuard>} />
-            <Route path="/player/profile" element={<RouteGuard allowedRole="player"><PlayerProfilePage /></RouteGuard>} />
+            <Route path="/player/profile" element={<RouteGuard allowedRole="player"><PlayerSection><PlayerProfilePage /></PlayerSection></RouteGuard>} />
             {/* TRAK-398: the player's My season page, opened from the Home card. */}
             <Route path="/player/season" element={<RouteGuard allowedRole="player"><PlayerSeason /></RouteGuard>} />
             <Route path="/player/passport" element={<RouteGuard allowedRole="player"><ParkedScreen><PlayerPassport /></ParkedScreen></RouteGuard>} />
