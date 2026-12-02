@@ -41,7 +41,7 @@ const soon = () => Math.ceil((Date.now() + 5 * DAY) / MINUTE) * MINUTE
 const eq = (url: URL, key: string) => url.searchParams.get(key)?.match(/^eq\.(.*)$/)?.[1]
 
 /** The events table as the database keeps it; every change the page asks for is kept. */
-function events(rows: Record<string, unknown>[]) {
+function events(rows: Record<string, unknown>[], refuse: Record<string, string> = {}) {
   const asked = { patches: [] as { id?: string; body: Record<string, unknown> }[], inserts: [] as Record<string, unknown>[], deletes: [] as string[], emails: 0 }
   server.use(
     table('season_plans', []),
@@ -52,6 +52,8 @@ function events(rows: Record<string, unknown>[]) {
     http.patch(EVENTS, async ({ request }) => {
       const id = eq(new URL(request.url), 'id')
       asked.patches.push({ id, body: await request.json() as Record<string, unknown> })
+      // The database's own refusal (a clash, a started event): P0001 with the sentence for the coach.
+      if (id && refuse[id]) return HttpResponse.json({ code: 'P0001', message: refuse[id] }, { status: 400 })
       return HttpResponse.json([{ id }])
     }),
     http.post(EVENTS, async ({ request }) => {
@@ -84,7 +86,7 @@ beforeEach(() => {
     table('squad_players', [{ id: 'sp-1', coach_user_id: COACH.id, player_name: 'Angelos Charisteas', age_group: 'U16', status: 'active' }]),
     table('coach_sessions', []), table('session_attendance', []), table('event_absences', []), table('game_plans', []),
     table('game_plan_players', []), table('event_confirmations', []), table('coach_assessments', []),
-    table('squad_player_profiles', []), table('game_evaluations', []), table('game_evaluation_players', []), table('game_evaluation_notes', []), table('game_shares', []),
+    table('squad_player_profiles', []), table('notification_settings', []), table('game_evaluations', []), table('game_evaluation_players', []), table('game_evaluation_notes', []), table('game_shares', []),
     rpc('coach_squad_player_consent_required', () => false), rpc('feature_on', () => true), rpc('game_plan_changes', () => []),
   )
 })
@@ -127,6 +129,8 @@ describe("TRAK-689: an event's Logistics, a pencil per group", { timeout: 20_000
     await user.click(within(sheet).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(asked.patches).toHaveLength(1))
     expect(asked.patches[0]).toMatchObject({ id: 'g1', body: { opponent: 'Harbour Town', competition: 'league', title: 'vs Harbour Town', venue: 'Rehearsal Park', family_note: 'Bring water' } })
+    // J8.4: an edit never touches whether the event is published.
+    expect(asked.patches[0].body).not.toHaveProperty('published')
     await waitFor(() => expect(asked.emails).toBe(1))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Match' })).toBeNull())
     expect(window.location.pathname).toBe('/coach/matches/g1')
@@ -142,6 +146,59 @@ describe("TRAK-689: an event's Logistics, a pencil per group", { timeout: 20_000
     await user.click(within(sheet).getByRole('button', { name: 'Save' }))
     expect(await within(sheet).findByRole('alert')).toHaveTextContent('Add the opponent')
     expect(asked.patches).toHaveLength(0)
+  })
+
+  // TRAK-158, TRAK-230: the database's refusal is said as it is, and what was typed stays.
+  it.each([
+    ['a clash', 'This overlaps Fitness (17:00 to 18:30). Change the time or cancel one.'],
+    ['a started event', "This event has started, so it can't be changed. Use its register or match log instead."],
+  ])('keeps the editor open and gives the reason when the save is refused for %s', async (_, reason) => {
+    const user = userEvent.setup()
+    const asked = events([event('g1', soon())], { g1: reason })
+    renderApp('/coach/matches/g1')
+    await user.click(await screen.findByRole('button', { name: 'Edit Where' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Where' })
+    const venue = within(sheet).getByLabelText('Venue')
+    await user.clear(venue)
+    await user.type(venue, 'Clubhouse')
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(reason)
+    expect(within(sheet).getByLabelText('Venue')).toHaveValue('Clubhouse')
+    expect(asked.emails).toBe(0)
+  })
+
+  // TRAK-255: a venue is a name with its map link in a box of its own; a saved venue brings the link it was last used with.
+  it('Where offers the saved venues, and one brings its map link', async () => {
+    const user = userEvent.setup()
+    const asked = events([event('g1', soon(), { venue: null }), event('g0', soon() - 30 * DAY, { venue: 'United Ground https://maps.app.goo.gl/abc123' })])
+    renderApp('/coach/matches/g1')
+    await user.click(await screen.findByRole('button', { name: 'Edit Where' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Where' })
+    await user.click(await within(within(sheet).getByRole('group', { name: 'Saved venues' })).findByRole('button', { name: 'United Ground' }))
+    expect(within(sheet).getByLabelText('Venue')).toHaveValue('United Ground')
+    expect(within(sheet).getByLabelText('Map link (Optional)')).toHaveValue('https://maps.app.goo.gl/abc123')
+    await user.clear(within(sheet).getByLabelText('Map link (Optional)'))
+    await user.type(within(sheet).getByLabelText('Map link (Optional)'), 'not a link')
+    expect(await within(sheet).findByText("That isn't a Google Maps or Apple Maps link, so it won't be saved.")).toBeInTheDocument()
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(asked.patches).toHaveLength(1))
+    expect(asked.patches[0].body.venue).toBe('United Ground')
+  })
+
+  // TRAK-161: said as the coach types, when families won't see the message.
+  it("Message says when players and parents won't see it: a link, or a player's name", async () => {
+    const user = userEvent.setup()
+    events([event('g1', soon())])
+    renderApp('/coach/matches/g1')
+    await user.click(await screen.findByRole('button', { name: 'Edit Message' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Message' })
+    const message = within(sheet).getByLabelText('Message to players')
+    await user.clear(message)
+    await user.type(message, 'Angelos Charisteas brings the bibs')
+    expect(await within(sheet).findByText("Players and parents won't see this message: it names a player.")).toBeInTheDocument()
+    await user.clear(message)
+    await user.type(message, 'Map: https://example.com/x')
+    expect(await within(sheet).findByText("Players and parents won't see this message: it has a link.")).toBeInTheDocument()
   })
 
   it('on a laptop the group opens in place, with Cancel beside Save', async () => {
@@ -190,8 +247,18 @@ describe("TRAK-689: an event's own page", { timeout: 20_000 }, () => {
     expect(screen.getByRole('button', { name: 'Publish' })).toBeInTheDocument()
   })
 
+  it("a link to a match's details goes on to its page in Matches", async () => {
+    events([event('g1', soon())])
+    renderApp('/coach/events/g1?edit=where')
+    // ?edit= opens that group, on the match's own page.
+    expect(await screen.findByRole('dialog', { name: 'Where' })).toBeInTheDocument()
+    expect(window.location.pathname + window.location.search).toBe('/coach/matches/g1?edit=where')
+  })
+
   it('a training asks for its title and no theme', async () => {
     const user = userEvent.setup()
+    // The Training tab is off here, so the training keeps the plain event page.
+    server.use(rpc('feature_on', ({ p_feature }) => p_feature !== 'training'))
     events([other('t1', soon(), { title: 'Finishing in the box', event_type: 'training', training_themes: ['attacking'] })])
     renderApp('/coach/events/t1')
     await user.click(await screen.findByRole('button', { name: 'Edit Training' }))
@@ -236,5 +303,19 @@ describe("TRAK-689: an event's own page", { timeout: 20_000 }, () => {
     await waitFor(() => expect(asked.patches).toHaveLength(2))
     expect(asked.patches.map(patch => [patch.id, patch.body.venue, patch.body.event_date]).sort()).toEqual(
       weeks.map(week => [week.id, 'Clubhouse', week.event_date]).sort())
+  })
+
+  // J8.5, TRAK-158: never "Saved" for all when a week was refused; the clash is named and the editor stays.
+  it('says how many weeks saved when one of "this and following" is refused', async () => {
+    const user = userEvent.setup()
+    const start = soon()
+    const clash = 'This overlaps Fitness (17:00 to 18:30). Change the time or cancel one.'
+    events([other('w1', start, { series_id: 's1' }), other('w2', start + 7 * DAY, { series_id: 's1' })], { w2: clash })
+    renderApp('/coach/events/w1')
+    await user.click(await screen.findByRole('button', { name: 'Edit Where' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Where' })
+    await user.click(within(sheet).getByRole('button', { name: 'This and following weeks' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(`Saved 1 of 2 weeks. ${clash}`)
   })
 })

@@ -1,10 +1,11 @@
-import { useParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays, Clock, MapPin, Users } from 'lucide-react'
 import { TOP_BAR as RAIL_TOP_BAR } from '@/components/arc/blocks/sidebar-rail/sidebar-rail'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/integrations/supabase/client'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
+import { useFeatureState } from '@/components/trak/parked'
 import { isCancelled, type EventRow } from '@/lib/coach-events'
 import { venueName } from '@/lib/venue-link'
 import { gameWhen } from '@/components/coach/games/useGames'
@@ -19,7 +20,8 @@ import { useTranslation } from '@/lib/i18n'
 
 /* TRAK-689 (Imad, 2 Dec): an event's own page, for an event that is neither a match nor a training (a team photo, a
    meeting), which had only the 4-step form. The header a match's page has, with no tabs: the page is its Logistics.
-   A match or a training opens here too where its own tab is switched off (eventPagePath). */
+   Every link to an event's details comes here (eventPagePath); a match or a training goes on to its own page in
+   Matches or Training, and stays here only where that tab is switched off. */
 
 const metaIcon = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -35,13 +37,20 @@ export default function CoachEvent() {
       return data
     },
   })
+  const { search } = useLocation()
+  const games = useFeatureState('games')
+  const training = useFeatureState('training')
+  // Its own page, once the academy's switches have answered (never this page first, then a jump).
+  const kind = event.data?.event_type
+  const own = kind === 'match' ? { path: '/coach/matches', ...games } : kind === 'training' ? { path: '/coach/training', ...training } : null
   const trail = !event.isPending && <CoachTrail className="mt-5" current={event.data?.title ?? t('coachSchedule:event')} />
   return (
     <div className="min-h-screen bg-ground pb-24">
       <div className={WIDE_COLUMN}>
         {event.error ? <>{trail}<div className="pt-6"><LoadError what={t('coachSchedule:thisEventWhat')} onRetry={() => void event.refetch()} retrying={event.isFetching} /></div></>
-          : event.isPending ? <LoadingSkeleton label={t('coachSchedule:loadingEvent')} lines={4} rows={2} className="pt-6" />
+          : event.isPending || (own && !own.known) ? <LoadingSkeleton label={t('coachSchedule:loadingEvent')} lines={4} rows={2} className="pt-6" />
           : !event.data ? <>{trail}<p className="pt-10 text-[15px] text-ink-2">{t('coachSchedule:notInEvents')}</p></>
+          : own?.on ? <Navigate replace to={`${own.path}/${event.data.id}${search}`} />
           : <EventPage key={event.data.id} row={event.data} />}
       </div>
     </div>

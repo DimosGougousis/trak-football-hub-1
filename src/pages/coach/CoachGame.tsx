@@ -195,7 +195,10 @@ function Game({ row, plan, players, sharedAt, evaluation }: { row: EventRow; pla
       tabsLabel={t('coachMatches:thisMatch')} value={tab} onValueChange={next => setParams({ tab: next }, { replace: true })}
       tabs={cancelled ? [] : TABS.map(entry => ({ value: entry.id, label: t(entry.label), extra: extras[entry.id] || undefined }))}>
       {cancelled ? <p className="pt-4 text-[15px] text-ink-2">{t('coachMatches:matchCancelled')}</p> : <>
-        <PageHeaderPanel value="logistics"><EventLogistics row={row} /></PageHeaderPanel>
+        <PageHeaderPanel value="logistics">
+          <div className="pt-4"><Badge tone={row.published ? 'success' : 'neutral'}>{row.published ? t('coachMatches:sharedBadge') : t('coachHome:stateDraft')}</Badge></div>
+          <EventLogistics row={row} />
+        </PageHeaderPanel>
         <PageHeaderPanel value="plan">
           {planUnread
             ? <div className="pt-4"><LoadError what={t('coachHome:planWhat')} onRetry={() => { void plan.refetch(); void players.refetch() }}

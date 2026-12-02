@@ -30,9 +30,9 @@ function Choice({ label, options, value, onChange, clearable = false }: {
     onValueChange={([next]) => { if (next !== undefined) onChange(next); else if (clearable) onChange(null) }} />
 }
 
-/** A control with its name above it, as Arc's own fields have. */
+/** A control with its name above it, said the way Arc's own fields say theirs. */
 function Labelled({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="arc-trak-field grid gap-1.5"><span aria-hidden="true">{label}</span>{children}</div>
+  return <div className="grid gap-2"><span aria-hidden="true" className="text-sm font-medium text-ink">{label}</span>{children}</div>
 }
 
 export function ScopeChoice({ scope, onChange }: { scope: Scope; onChange: (scope: Scope) => void }) {
@@ -85,14 +85,14 @@ export function EventGroupFields({ group, row, draft, onChange, venues, childNam
     placeholder={form.kind === 'other' ? t('coachSchedule:titleExampleOther') : t('coachSchedule:trainingTitleExample')} />
 
   if (group === 'when') return <>
-    <DatePicker label={repeat.on ? t('coachSchedule:firstDate') : t('coachSchedule:date')} className="arc-trak-field" value={dayAsDate(form.date)}
+    <DatePicker label={repeat.on ? t('coachSchedule:firstDate') : t('coachSchedule:date')} value={dayAsDate(form.date)}
       onChange={date => { if (date) setForm({ date: dateAsDay(date) }) }} disabled={scope === 'following'} clearable={false}
       placeholder={t('coachSchedule:pickDate')} format={dayFormat} locale={locale} />
     {/* One per row: each picker's panel opens across the form's full width. A start time is picked whole (TRAK-157). */}
-    <TimePicker label={form.kind === 'match' ? t('coachSchedule:kickoff') : t('coachSchedule:start')} className="arc-trak-field" value={form.time}
+    <TimePicker label={form.kind === 'match' ? t('coachSchedule:kickoff') : t('coachSchedule:start')} value={form.time}
       onChange={time => setForm({ time })} minuteStep={5} format="24h" placeholder={t('coachSchedule:pickStartTime')} emptyAt="17:00" />
     <div className="grid gap-1">
-      <TimePicker label={t('coachSchedule:meet')} className="arc-trak-field" value={form.meetTime} onChange={meetTime => setForm({ meetTime })}
+      <TimePicker label={t('coachSchedule:meet')} value={form.meetTime} onChange={meetTime => setForm({ meetTime })}
         minuteStep={5} format="24h" placeholder={t('coachSchedule:sameAsStart')} emptyAt={halfHourBefore(form.time)} disabled={!form.time} />
       {form.meetTime && <button type="button" onClick={() => setForm({ meetTime: '' })} className="justify-self-start text-[13px] text-ink-2 underline">{t('coachSchedule:noSeparateMeet')}</button>}
     </div>
@@ -105,7 +105,7 @@ export function EventGroupFields({ group, row, draft, onChange, venues, childNam
       {repeat.on && <>
         <ChipGroup label={t('coachSchedule:repeatOn')} options={WEEKDAYS.map((_, day) => ({ value: String(day), label: t(WEEKDAY_WORD[day]) }))}
           value={repeat.days.map(String)} onValueChange={next => setRepeat({ days: next.map(Number).sort() })} />
-        <DatePicker label={t('coachSchedule:endsOn')} className="arc-trak-field" value={dayAsDate(repeat.until)}
+        <DatePicker label={t('coachSchedule:endsOn')} value={dayAsDate(repeat.until)}
           onChange={date => { if (date) setRepeat({ until: dateAsDay(date) }) }} clearable={false} placeholder={t('coachSchedule:pickLastDate')}
           format={dayFormat} locale={locale} />
       </>}

@@ -20,7 +20,7 @@ import {
 import { NotesForm } from '@/components/coach/training/NotesForm'
 import { EVENT_COLOR, startedLocked } from '@/lib/coach-events'
 import { squadName } from '@/lib/coach-week'
-import { NOTE_STEP } from '@/lib/event-edit'
+import { openNewEvent } from '@/lib/create-day'
 import { PastPlanSheet } from '@/components/coach/training/PastPlanSheet'
 import { CoachTrail } from '@/components/coach/CoachTrail'
 import { PitchViewRoute, ToTab, TrainingRoute } from './CoachTrainingPlan'
@@ -56,7 +56,6 @@ const PAST_PATH = `${TRAINING_PATH}/past`
 /** Kostas, 3 Nov: the mockup's row of four; the rest one tap away. */
 const UPCOMING_SHOWN = 4
 /** Schedule's quick hand-over (TRAK-182 part 8): New event, on its first step, with Training picked. */
-const ADD_TRAINING = { quickEvent: { kind: 'training' } }
 /** The season plan's badge for an Arc tone: green good, amber waiting, red lost, else quiet. */
 const toneBadge = (tone: string) => tone === 'success' ? GOOD : tone === 'attention' || tone === 'warning' ? WAIT : tone === 'danger' ? LOST : QUIET
 /** The count on Past trainings, as the season plan's quiet badge. */
@@ -192,7 +191,7 @@ function SessionsView() {
             : <div className={`${CARD} arc`}>
               <EmptyState icon={<TrafficCone size={24} strokeWidth={1.5} />} title={t('coachTraining:noTrainingComing')}
                 description={t('coachTraining:addInSchedule')}
-                action={<Button onClick={() => navigate('/coach/schedule', { state: ADD_TRAINING })}>{t('coachTraining:addTraining')}</Button>} />
+                action={<Button onClick={() => openNewEvent('training')}>{t('coachTraining:addTraining')}</Button>} />
             </div>}
 
           {upcoming.length > 0 && <section aria-labelledby="upcoming" className="grid min-w-0 gap-3.5">

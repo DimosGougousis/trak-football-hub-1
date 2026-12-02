@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -92,8 +92,7 @@ function GroupForm({ row, group, inline = false, onClose }: { row: EventRow; gro
   const { form, repeat } = draft
   // A new weekly repeat: this event and the others it makes.
   const count = repeat.on && !repeatProblem(form, repeat) ? seriesDates(form.date, repeat.until, repeat.days).filter(date => date !== form.date).length + 1 : 1
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
+  const save = async () => {
     if (!user || saving) return
     const wrong = formProblem(form) ?? pastProblem(form, row) ?? repeatProblem(form, repeat)
     if (wrong) return setProblem(wrong)
@@ -108,19 +107,20 @@ function GroupForm({ row, group, inline = false, onClose }: { row: EventRow; gro
     onClose()
   }
   return (
-    <form onSubmit={submit} className="arc grid gap-5 pb-4">
+    // Not a <form>: the pickers, chips and the kit editor hold buttons of their own, and none of them may save.
+    <div className="arc grid gap-5 pb-4">
       {/* A weekly series asks first which weeks change: "This and following" keeps each week's own date. */}
       {inSeries(row) && <ScopeChoice scope={draft.scope} onChange={scope => { setDraft(current => ({ ...current, scope })); setProblem(null) }} />}
       <EventGroupFields group={group} row={row} draft={draft} venues={venues.data ?? []} childNames={children.data ?? null}
         onChange={patch => { setDraft(current => ({ ...current, ...patch })); setProblem(null) }} />
       {problem && <p role="alert" className="text-[13px] text-danger">{problem}</p>}
       <div className="flex justify-end gap-2">
-        {inline && <Button type="button" variant="secondary" onClick={onClose}>{t('coachSchedule:cancel')}</Button>}
-        <Button type="submit" size={inline ? 'md' : 'lg'} className={inline ? undefined : 'flex-1'} loading={saving}>
+        {inline && <Button variant="secondary" onClick={onClose}>{t('coachSchedule:cancel')}</Button>}
+        <Button size={inline ? 'md' : 'lg'} className={inline ? undefined : 'flex-1'} loading={saving} onClick={() => void save()}>
           {count > 1 ? t('coachSchedule:saveDrafts', { count }) : t('common:save')}
         </Button>
       </div>
-    </form>
+    </div>
   )
 }
 

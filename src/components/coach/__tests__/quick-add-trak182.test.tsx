@@ -6,7 +6,7 @@ import { renderApp } from '../../../../tests/support/render-app'
 import { signInAs } from '../../../../tests/support/session'
 import { server } from '../../../../tests/msw/server'
 import { table, rpc, SUPABASE_URL } from '../../../../tests/msw/supabase'
-import { pickTime } from '../../../../tests/support/arc-pickers'
+import { pickDate, pickTime } from '../../../../tests/support/arc-pickers'
 import { localTodayISO, toInstant } from '@/lib/event-time'
 
 /**
@@ -144,21 +144,55 @@ describe('TRAK-182: the quick-add button', { timeout: 20_000 }, () => {
     expect(inserted).toEqual([])
   })
 
-  it('More details opens Schedule\'s full form with what was typed', async () => {
+  // TRAK-689 (Imad, 2 Dec): More details saves the draft and opens the event's own page, where the rest is filled in a
+  // group at a time. The 4-step form is gone.
+  it("More details saves the draft and opens the event's own page", async () => {
     const menu = await openMenu()
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'New event' }))
     const form = await screen.findByRole('dialog', { name: 'New event' })
     await userEvent.click(within(form).getByRole('button', { name: 'Match' }))
     await userEvent.type(within(form).getByLabelText('Opponent'), 'Synthetic Rovers')
+    await pickTime(userEvent, 'Kickoff', '16:00')
     await userEvent.click(within(form).getByRole('button', { name: 'More details' }))
-    // Tarek's #319 probe: already on Schedule, the hand-over must still open
-    // Schedule's stepped form, and the quick-add must close (both are "New event").
-    await waitFor(() => expect(document.querySelector('[aria-label="Event steps"]')).not.toBeNull())
-    await waitFor(() => expect(screen.getAllByRole('dialog', { name: 'New event' })).toHaveLength(1))
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
-    expect(within(sheet).getByLabelText('Opponent')).toHaveValue('Synthetic Rovers')
-    expect(screen.getByRole('button', { name: 'Quick add' })).toBeInTheDocument()
+    await waitFor(() => expect(inserted).toHaveLength(1))
+    expect(inserted[0]).toMatchObject({ event_type: 'match', opponent: 'Synthetic Rovers', published: false })
+    // Games is off here, so the match opens on the plain event page.
+    await waitFor(() => expect(window.location.pathname).toBe('/coach/events/new-1'))
+    expect(document.querySelector('[aria-label="Event steps"]')).toBeNull()
+  })
+
+  it('New event makes an Other event, which needs its name', async () => {
+    const menu = await openMenu()
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'New event' }))
+    const form = await screen.findByRole('dialog', { name: 'New event' })
+    await userEvent.click(within(form).getByRole('button', { name: 'Other' }))
+    await pickTime(userEvent, 'Start', '11:00')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save draft' }))
+    expect(within(form).getByRole('alert')).toBeInTheDocument()
     expect(inserted).toEqual([])
+    await userEvent.type(within(form).getByLabelText('What is it'), 'Team photo')
+    await userEvent.click(within(form).getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(inserted).toHaveLength(1))
+    expect(inserted[0]).toMatchObject({ event_type: 'other', title: 'Team photo', published: false })
+  })
+
+  // TRAK-426, kept by TRAK-689: a training already held is saved published and opened on its register.
+  it('a training dated in the past offers Save and take the register, and opens its register', async () => {
+    const published: unknown[] = []
+    server.use(http.patch(EVENTS, async ({ request }) => { published.push(await request.json()); return HttpResponse.json([{ id: 'new-1' }]) }),
+      http.post(`${SUPABASE_URL}/functions/v1/send-event-emails`, () => HttpResponse.json({})))
+    const menu = await openMenu()
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'New event' }))
+    const form = await screen.findByRole('dialog', { name: 'New event' })
+    await userEvent.type(within(form).getByLabelText('Title'), 'Rondos')
+    await pickTime(userEvent, 'Start', '17:30')
+    const yesterday = new Date(`${localTodayISO()}T12:00:00`)
+    yesterday.setDate(yesterday.getDate() - 1)
+    await pickDate(userEvent, 'Date', `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`)
+    expect(within(form).queryByRole('button', { name: 'Save draft' })).toBeNull()
+    await userEvent.click(within(form).getByRole('button', { name: 'Save and take the register' }))
+    await waitFor(() => expect(published).toEqual([{ published: true }]))
+    await waitFor(() => expect(window.location.pathname).toBe('/coach/training/new-1'))
   })
 
   // Tarek's #319 review: Home/Away starts unanswered, as on Schedule.

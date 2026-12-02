@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { eventPagePath } from '@/lib/event-edit'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban } from 'lucide-react'
@@ -180,7 +181,8 @@ export function EventSheetCoach({ event, coachId, onChanged }: { event: StripEve
           {/* TRAK-230 (Kostas, 21 Oct): once it has started, what families were told is fixed. */}
           {/* TRAK-494: once started there's simply no Edit; no "It has started, so its details are fixed." */}
           {!cancelled && row && startedLocked(row) ? null : !cancelled && <>
-            <EditIcon label={t('coachSchedule:editEvent')} onClick={() => navigate(`/coach/schedule?edit=${event.id}`)} />
+            {/* TRAK-689: an event's details are changed on its own page. */}
+            <EditIcon label={t('coachSchedule:editEvent')} onClick={() => navigate(eventPagePath(event.id))} />
             {/* A published event is cancelled, never deleted; a draft is edited or deleted in Schedule. */}
             {row?.published && !hasStarted(row) && (
               <Button variant="secondary" onClick={() => navigate(`/coach/schedule?cancel=${event.id}`)}>

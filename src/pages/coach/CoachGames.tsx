@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { History } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import { openNewEvent } from '@/lib/create-day'
 import { useAuth } from '@/contexts/AuthContext'
 import { useCoachSquad } from '@/lib/coach-squad'
 import { squadName } from '@/lib/coach-week'
@@ -35,7 +36,6 @@ import { venueName } from '@/lib/venue-link'
    matches shows 4, then Show all. */
 
 /** Schedule's quick hand-over (TRAK-182 part 8): New event, on its first step, with Match picked. */
-const ADD_MATCH = { quickEvent: { kind: 'match' } }
 const PAST_PATH = '/coach/matches/past'
 /** TRAK-593: as Upcoming trainings, the soonest 4 and then Show all. */
 const UPCOMING_SHOWN = 4
@@ -89,7 +89,7 @@ export default function CoachGames() {
             <div className={`${CARD} arc mt-2`}>
               <EmptyState icon={<PitchIcon size={24} strokeWidth={1.5} />} title={t('coachMatches:noMatchesYet')}
                 description={t('coachMatches:noMatchesBody')}
-                action={<Button onClick={() => navigate('/coach/schedule', { state: ADD_MATCH })}>{t('coachMatches:addMatch')}</Button>} />
+                action={<Button onClick={() => openNewEvent('match')}>{t('coachMatches:addMatch')}</Button>} />
             </div>
           ) : <SkeletonMorph loading={loading} stagger={0} loadingLabel={t('coachSquad:fmMatchesLoading')}>
             {/* TRAK-461: while the matches load, each part of the page is a placeholder of its shape that grows into it. */}
@@ -98,7 +98,7 @@ export default function CoachGames() {
                 <section aria-labelledby="next-game" className={`${CARD} grid gap-3 p-5 sm:p-6`}>
                   <SectionHeading id="next-game" bar="bg-ink">{t('coachMatches:nextMatch')}</SectionHeading>
                   <p className="text-sm font-semibold text-ink-2">{t('coachMatches:noMatchComing')}</p>
-                  <Link to="/coach/schedule" state={ADD_MATCH} className={`${BTN} w-fit`}>{t('coachMatches:addMatch')}</Link>
+                  <button type="button" onClick={() => openNewEvent('match')} className={`${BTN} w-fit`}>{t('coachMatches:addMatch')}</button>
                 </section>
               ))}</MorphBlock>
 

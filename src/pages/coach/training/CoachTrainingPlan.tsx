@@ -166,7 +166,10 @@ function TrainingPage({ training, plan }: { training: Row; plan: Plan | null }) 
       {cancelled ? <Cancelled plan={plan} /> : <>
         <PageHeaderPanel value="logistics">
           <div className="grid gap-4">
-            <EventLogistics row={training} />
+            <div className="pt-4">
+              <Badge tone={training.published ? 'success' : 'neutral'}>{training.published ? t('coachMatches:sharedBadge') : t('coachHome:stateDraft')}</Badge>
+              <EventLogistics row={training} />
+            </div>
             <div><Link to={`/coach/schedule?event=${training.id}`} className={linkClass}>{t('coachTraining:openInSchedule')}</Link></div>
           </div>
         </PageHeaderPanel>
