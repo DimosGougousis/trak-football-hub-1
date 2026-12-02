@@ -11,20 +11,33 @@ import { useCoachSquad } from '@/lib/coach-squad'
 import { localTodayISO } from '@/lib/event-time'
 import { dateAsDay, dayAsDate } from '@/lib/coach-events'
 import { currentLanguage, useTranslation } from '@/lib/i18n'
+import { TaskCard } from '@/components/trak/TaskCard'
+import type { MyTask } from '@/lib/tasks'
 
 /* Coach–player P18 (Makis's PR list of 23 Nov): from "+", the coach sends a task by hand to the whole squad or one
    player on it, asking for Got it, Done or Ready for review by a day. create_task (TRAK-578) checks the rest and turns
    the day into the academy's midnight; the player sees it in My tasks (TRAK-579). A player waiting for consent isn't
    offered, since the database would refuse them. Nothing here or anywhere counts who answered.
    TRAK-669 (rename 2/6): the contract's name and place, src/pages/coach/CoachTaskCompose.tsx (was components/coach/
-   SendTask.tsx). It has no route of its own: it is "+" › Send a task's face in QuickAdd. */
+   SendTask.tsx). It has no route of its own: it is "+" › Send a task's face in QuickAdd.
+   Makis's P18 (Kostas, 1 Dec): once there are words, the task is previewed as the player will see it in My tasks, from
+   the same TaskCard, in a box like theirs. Nothing in it can be pressed. */
+
+/** The task as the player's My tasks will show it: due by the end of the day picked, on this phone's clock. */
+function previewOf(title: string, kind: string, day: string, coachName: string | null): MyTask {
+  const after = day ? new Date(`${day}T00:00:00`) : null
+  after?.setDate(after.getDate() + 1)
+  return { task_id: 'preview', title, source_type: 'manual', source_id: null, answer_kind: kind, due_at: after?.toISOString() ?? null,
+    time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone, answered: false, outdated: false, coach_name: coachName,
+    sent_at: new Date().toISOString() }
+}
 
 const SQUAD = 'squad'
 const field = 'w-full rounded-xl border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-primary'
 
 export function CoachTaskCompose({ className, onSent }: { className?: string; onSent: () => void }) {
   const { t } = useTranslation()
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const roster = useSquadRoster({ everySquad: true })
   const picked = useCoachSquad(user?.id).squad
   const [squadPick, setSquadPick] = useState<string>()
@@ -76,6 +89,14 @@ export function CoachTaskCompose({ className, onSent }: { className?: string; on
       <DatePicker label={t('coachTasks:due')} className="arc-trak-field" value={(day && dayAsDate(day)) || undefined} minDate={dayAsDate(localTodayISO())}
         onChange={d => change(setDay)(d ? dateAsDay(d) : '')} placeholder={t('coachSchedule:pickDate')}
         format={{ weekday: 'short', day: 'numeric', month: 'short' }} locale={currentLanguage() === 'en' ? 'en-GB' : currentLanguage()} />
+      {what.trim() && <div className="arc-trak-field grid gap-1.5">
+        <span>{t('coachTasks:preview')}</span>
+        {/* As the player's My tasks box; inert, so its button is only a picture of theirs. */}
+        <div ref={el => el?.setAttribute('inert', '')} data-testid="task-preview" className="overflow-hidden"
+          style={{ border: '1px solid var(--border, rgb(var(--t-line)))', borderRadius: 'var(--radius-surface, 1rem)', background: 'var(--surface, rgb(var(--t-surface)))' }}>
+          <TaskCard task={previewOf(what.trim(), kind, day, profile?.full_name ?? null)} offline={false} onAnswer={() => {}} line={false} />
+        </div>
+      </div>}
       {error && <p role="alert" className="text-[12px] text-danger">{error}</p>}
       <Button size="md" className="w-full" loading={sending} onClick={() => void send()}>{t('coachTasks:send')}</Button>
     </div>

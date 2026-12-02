@@ -41,5 +41,6 @@
   "withdraw": "Withdraw",
   "withdrawAsk": "Players stop seeing it. You keep it here.",
   "keep": "Keep",
-  "couldntWithdraw": "Couldn't withdraw it. Try again."
+  "couldntWithdraw": "Couldn't withdraw it. Try again.",
+  "preview": "How players will see it"
 }
