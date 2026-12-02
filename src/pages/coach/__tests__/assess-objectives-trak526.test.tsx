@@ -144,6 +144,24 @@ describe('TRAK-526: Assess asks about objectives', { timeout: 30_000 }, () => {
     expect(saves).toHaveLength(1)
   })
 
+  // TRAK-680 (found live, 1 Dec): on step 2 Next stayed grey with no reason; only Review said why.
+  it('TRAK-680: step 2 says why Next waits, tied to Next, until every objective has an answer', async () => {
+    const user = userEvent.setup()
+    showForm()
+    await pickOption('Player', 'Alex Synthetic')
+    await waitFor(() => expect(next()).toBeEnabled())
+    await user.click(next())
+    await user.click(within(await screen.findByRole('group', { name: 'Progress on Shoot first time' })).getByRole('button', { name: 'On track' }))
+    expect(next()).toBeDisabled()
+    expect(screen.getByText('Answer each objective to save.')).toBeVisible()
+    expect(next()).toHaveAccessibleDescription('Answer each objective to save.')
+
+    await user.click(within(screen.getByRole('group', { name: 'Progress on Press from the front' })).getByRole('button', { name: 'Met' }))
+    expect(next()).toBeEnabled()
+    expect(screen.queryByText('Answer each objective to save.')).not.toBeInTheDocument()
+    expect(next()).not.toHaveAccessibleDescription()
+  })
+
   it('a squad with no shared plan has no Objectives step and saves as before', async () => {
     shared = null
     const user = userEvent.setup()
