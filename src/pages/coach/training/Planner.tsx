@@ -28,7 +28,7 @@ import {
 import { ActionTile, DrillTile, SessionCard, TimeBar, TotalLine } from '@/components/coach/training/PlannerParts'
 import { AddPartSheet, MoreDrillsSheet, ViewDrillSheet } from '@/components/coach/training/PlannerSheets'
 import { ShareIcon } from '@/components/coach/ShareEventButton'
-import type { useLogisticsEdit } from '@/pages/coach/CoachGame'
+import type { PageHeaderAction } from '@/components/arc/blocks/page-header/page-header'
 import { useParked } from '@/components/trak/parked'
 import { LoadError } from '@/components/trak'
 import { Button } from '@/components/arc/button/button'
@@ -57,7 +57,7 @@ import { PlanReview, type ReviewRow } from '@/components/arc/blocks/plan-review/
 
 const TRAINING_PATH = '/coach/training'
 const REVIEW = 'review'
-type Logistics = Pick<ReturnType<typeof useLogisticsEdit>, 'open' | 'publish'>
+type Logistics = { open: (() => void) | null; publish?: PageHeaderAction }
 
 type Start = { parts: Part[]; note: string; at: string; fromShape: boolean; copiedFrom: string | null; dirty: boolean
   /** TRAK-391: what happened to the Library drill sent from its page. */
@@ -123,7 +123,7 @@ function startFrom({ state, saved, draft, past, players, usage, club }: {
  *  squad has (TRAK-392: the drills are fitted to it; unknown, they're fitted to 15). */
 export function Planner({ training, saved, open, logistics }: {
   training: Training & EventRow; saved: Plan | null; open: PlannerOpen | null
-  /** The page's Logistics edit (TRAK-331): Review & share's Logistics part opens it, and publishes a draft. */
+  /** The page's Logistics (TRAK-689): Review & share's Logistics part opens its tab, and publishes a draft. */
   logistics: Logistics
 }) {
   const { t } = useTranslation()
@@ -386,7 +386,7 @@ function TrainingShare({ training, publish }: { training: Training & EventRow; p
   const { user } = useAuth()
   const { t } = useTranslation()
   const roster = useWeekRoster(user?.id)
-  if (!training.published) return <Button variant="secondary" loading={publish.isPending} onClick={() => publish.mutate()}>{t('coachHome:publish')}</Button>
+  if (!training.published) return <Button variant="secondary" loading={publish?.loading} onClick={() => publish?.onSelect()}>{t('coachHome:publish')}</Button>
   if (hasStarted(training) || !roster.data) return null
   // As the event sheet's Share: an event for one squad names that squad; null is the whole roster.
   const rows = roster.data.filter(p => training.squad == null || p.age_group?.trim() === training.squad)

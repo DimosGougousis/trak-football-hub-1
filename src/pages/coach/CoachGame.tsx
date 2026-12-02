@@ -4,36 +4,28 @@ import { MATCH_WORD } from '@/lib/games/match-words'
 import { shown } from '@/lib/squad/trait-words'
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { CalendarDays, Check, ClipboardCheck, Clock, MapPin, Save, Share, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { useAuth } from '@/contexts/AuthContext'
-import { supabase } from '@/integrations/supabase/client'
-import { publishEvent } from '@/lib/event-publish'
-import { askToEmailFamilies } from '@/lib/event-emails'
-import { SAVE_FAILED, failed, pastProblem, type EditSheet } from '@/lib/event-edit'
-import { useCoachSquad } from '@/lib/coach-squad'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
-import { blankRepeat, clashMessage, formProblem, formToRow, lockedMessage, rowToForm, savedVenues, startedLocked, type EventRow } from '@/lib/coach-events'
+import type { EventRow } from '@/lib/coach-events'
 import { STATE, fullTime, gameState, type GameTab } from '@/lib/games/loop'
 import { formToPlan, planToForm, type PlanForm } from '@/lib/games/plan'
 import { planParts } from '@/lib/games/share'
 import { withReported } from '@/lib/games/lineup'
 import { evaluationToForm, type EvaluationForm } from '@/lib/games/evaluation'
 import type { Tables } from '@/integrations/supabase/types'
-import { gameTitle, gameWhen, useGame, useGameEvaluation, useGamePlan, useGamePlanChanges, useGamePlayers, useGameShares, useGames, useWhoCanCome } from '@/components/coach/games/useGames'
+import { gameTitle, gameWhen, useGame, useGameEvaluation, useGamePlan, useGamePlanChanges, useGamePlayers, useGameShares, useWhoCanCome } from '@/components/coach/games/useGames'
 import { GamePlan, useGamePlanDraft } from '@/components/coach/games/GamePlan'
 import { Evaluation, evaluationLineUp, useEvaluationDraft } from '@/components/coach/games/Evaluation'
-import { EventSummary } from '@/components/coach/EventSummary'
-import { EventEditSheet } from '@/components/coach/EventEditSheet'
+import { EventLogistics } from '@/components/coach/EventLogistics'
+import { useDraftActions } from '@/components/coach/useDraftActions'
 import { CoachTrail } from '@/components/coach/CoachTrail'
 import { LoadError, WIDE_COLUMN } from '@/components/trak'
 import { Badge } from '@/components/arc/badge/badge'
-import { Button } from '@/components/arc/button/button'
 import { PageHeader, PageHeaderPanel, type PageHeaderAction, type PageHeaderTab } from '@/components/arc/blocks/page-header/page-header'
 import { LoadingSkeleton } from '@/components/trak/LoadingSkeleton'
-import { EditIcon } from '@/components/trak/IconAction'
 import { venueName } from '@/lib/venue-link'
 
 /* TRAK-283 (Games 1/8): a game's page. Its header says where it is in the loop; Logistics, Game plan and
@@ -85,9 +77,7 @@ export default function CoachGame() {
 }
 
 function Game({ row, plan, players, sharedAt, evaluation }: { row: EventRow; plan: Plan; players: Players; sharedAt: string | null; evaluation: Evaluated }) {
-  const { user } = useAuth()
   const { t } = useTranslation()
-  const coachSquad = useCoachSquad(user?.id)
   const wide = useSideMenuScreen()
   const who = useWhoCanCome(row)
   const [params, setParams] = useSearchParams()
@@ -128,8 +118,8 @@ function Game({ row, plan, players, sharedAt, evaluation }: { row: EventRow; pla
   const { day, time, academy } = gameWhen(row)
   // TRAK-287: at kick-off the plan locks, on the event's instant (the academy's clock), never the device's.
   const locked = !cancelled && now >= Date.parse(row.starts_at)
-  const squad = coachSquad.squads.length >= 2 && row.squad ? row.squad : undefined
-  const logistics = useLogisticsEdit(row)
+  // TRAK-689: a draft's Publish and Delete draft, from its Logistics.
+  const draft = useDraftActions(row, '/coach/matches')
 
   // A plan or evaluation that couldn't be read shows its error, never an empty form to save over it.
   const planUnread = (plan.isError && plan.data === undefined) || (players.isError && players.data === undefined)
@@ -158,6 +148,7 @@ function Game({ row, plan, players, sharedAt, evaluation }: { row: EventRow; pla
     window.scrollTo({ top: 0 })
   }
   const primary: PageHeaderAction | undefined = cancelled ? undefined
+    : tab === 'logistics' && draft.publish ? draft.publish
     : !locked ? { key: 'review', label: tab === 'plan' ? t('coachMatches:reviewShare') : t('coachMatches:reviewGamePlan'), icon: <Share {...icon} />, onSelect: () => review('plan') }
     : evaluating ? { key: 'review', label: tab === 'evaluation' ? t('coachMatches:reviewPublish') : t('coachMatches:reviewEvaluation'), icon: <ClipboardCheck {...icon} />, onSelect: () => review('evaluation') }
     : undefined
@@ -199,12 +190,12 @@ function Game({ row, plan, players, sharedAt, evaluation }: { row: EventRow; pla
         {(venueName(row.venue) || homeAway) && <span><MapPin {...metaIcon} />{venueName(row.venue) && <strong>{venueName(row.venue)}</strong>}{venueName(row.venue) && homeAway && ' · '}{homeAway}</span>}
         {row.squad && <span><Users {...metaIcon} />{row.squad}</span>}
       </>}
-      primary={primary} secondary={secondary} menu={menu} onFold={setFolded}
+      primary={primary} secondary={secondary} menu={draft.remove ? [...menu, draft.remove] : menu} onFold={setFolded}
       notice={tab === 'plan' ? planDraft.problem : tab === 'evaluation' ? evaluationDraft.problem : null}
       tabsLabel={t('coachMatches:thisMatch')} value={tab} onValueChange={next => setParams({ tab: next }, { replace: true })}
       tabs={cancelled ? [] : TABS.map(entry => ({ value: entry.id, label: t(entry.label), extra: extras[entry.id] || undefined }))}>
       {cancelled ? <p className="pt-4 text-[15px] text-ink-2">{t('coachMatches:matchCancelled')}</p> : <>
-        <PageHeaderPanel value="logistics"><Logistics row={row} squad={squad} onEdit={logistics.open} publish={logistics.publish} /></PageHeaderPanel>
+        <PageHeaderPanel value="logistics"><EventLogistics row={row} /></PageHeaderPanel>
         <PageHeaderPanel value="plan">
           {planUnread
             ? <div className="pt-4"><LoadError what={t('coachHome:planWhat')} onRetry={() => { void plan.refetch(); void players.refetch() }}
@@ -212,7 +203,7 @@ function Game({ row, plan, players, sharedAt, evaluation }: { row: EventRow; pla
             // Locked, it shows the plan as saved at kick-off: what the evaluation reads against.
             : <GamePlan game={row} form={planForm} draft={planDraft} who={who}
                 step={planStep} onStep={setPlanStep} sharedAt={sharedAt} changes={changes} locked={locked}
-                onEditLogistics={() => logistics.open?.()} picking={picking} onPicking={setPicking} />}
+                onEditLogistics={() => setParams({ tab: 'logistics' }, { replace: true })} picking={picking} onPicking={setPicking} />}
         </PageHeaderPanel>
         <PageHeaderPanel value="evaluation">
           {evaluationUnread
@@ -226,74 +217,5 @@ function Game({ row, plan, players, sharedAt, evaluation }: { row: EventRow; pla
         </PageHeaderPanel>
       </>}
     </PageHeader>
-    {logistics.sheet}
   </>
-}
-
-/** TRAK-331 (Imad, 2 Nov): Schedule's own edit sheet on the match page, so the coach never leaves the match; it saves as
- *  Schedule saves an event that isn't part of a series. TRAK-332: the page holds it, so both the Logistics tab and
- *  Review & share's Logistics part open it. A draft publishes in place, as Home's event sheet publishes one
- *  (publishEvent: families are emailed the logistics, as today). */
-export function useLogisticsEdit(row: EventRow) {
-  const { user } = useAuth()
-  const { t } = useTranslation()
-  const client = useQueryClient()
-  const publish = useMutation({
-    mutationFn: () => publishEvent(row.id),
-    onSuccess: () => {
-      toast.success(t('coachHome:publishedToSquad'))
-      void client.invalidateQueries({ queryKey: ['coach'] })
-    },
-    onError: error => toast.error(error.message),
-  })
-  const [edit, setEdit] = useState<EditSheet | null>(null)
-  const [saving, setSaving] = useState(false)
-  // What the sheet offers as the coach types: venues the coach's matches used, and the names a family note mustn't hold.
-  const games = useGames(!!edit)
-  const children = useQuery({
-    queryKey: ['coach', user?.id, 'child-names'], enabled: !!user && !!edit,
-    queryFn: async () => {
-      const { data, error } = await supabase.from('squad_players').select('player_name').eq('coach_user_id', user!.id)
-      if (error) throw error
-      return (data ?? []).map(child => child.player_name ?? '').filter(Boolean)
-    },
-  })
-  const save = async (publishNow = false) => {
-    if (!edit) return
-    const problem = formProblem(edit.form) ?? pastProblem(edit.form, row)
-    if (problem) { setEdit({ ...edit, error: problem }); return }
-    setSaving(true)
-    const { data, error } = await supabase.from('coach_calendar_events').update(formToRow(edit.form)).eq('id', row.id).select('id')
-    setSaving(false)
-    // Errors keep what was typed and say what failed, as Schedule's do.
-    if (failed(error, data)) { setEdit({ ...edit, error: clashMessage(error) ?? lockedMessage(error) ?? SAVE_FAILED }); return }
-    setEdit(null)
-    void client.invalidateQueries({ queryKey: ['coach'] })
-    if (publishNow && !row.published) return publish.mutate()
-    if (row.published) askToEmailFamilies() // TRAK-135: a published event's change goes to families, as from Schedule
-    toast.success(row.published ? t('coachSchedule:savedFamiliesSee') : t('coachSchedule:draftSaved'))
-  }
-  // TRAK-230: once it has started, what families were told is fixed, so there is nothing to open.
-  const open = startedLocked(row) ? null : () => setEdit({ row, form: rowToForm(row), repeat: blankRepeat(''), scope: 'one', step: 0, error: null })
-  const sheet = edit && <EventEditSheet key={row.id} sheet={edit} onChange={update => setEdit(current => current && update(current))} onClose={() => setEdit(null)}
-    onSave={publishNow => void save(publishNow)} saving={saving} venues={savedVenues(games.data ?? [])} childNames={children.data ?? null} />
-  return { open, sheet, publish }
-}
-
-/** Schedule's Review rows, read only, with Publish for a draft and Edit (useLogisticsEdit). TRAK-456: a training's page
- *  shows its Logistics the same way. */
-export function Logistics({ row, squad, onEdit, publish }: {
-  row: EventRow; squad?: string; onEdit: (() => void) | null; publish: ReturnType<typeof useLogisticsEdit>['publish']
-}) {
-  const { t } = useTranslation()
-  return (
-    <div className="grid gap-4 pt-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Badge tone={row.published ? 'success' : 'neutral'}>{row.published ? t('coachMatches:sharedBadge') : t('coachHome:stateDraft')}</Badge>
-        {!row.published && <Button loading={publish.isPending} onClick={() => publish.mutate()}>{t('coachHome:publish')}</Button>}
-        {onEdit && <EditIcon label={t('coachSchedule:editEvent')} onClick={onEdit} />}
-      </div>
-      <EventSummary form={rowToForm(row)} repeat={null} noteProblem={null} squad={squad} />
-    </div>
-  )
 }

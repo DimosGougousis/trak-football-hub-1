@@ -19,6 +19,7 @@ type PlaceName = 'home' | 'events' | 'player' | 'squad' | 'matches' | 'drills' |
 const PLACES: [prefix: string, screen: CoachScreen | null, title: PlaceName][] = [
   ['/coach/home', 'home', 'home'],
   ['/coach/schedule', 'calendar', 'events'], // TRAK-255; TRAK-449: the page is called Events, its address stays
+  ['/coach/events', 'calendar', 'events'], // TRAK-689: an event's own page, in Events
   ['/coach/squad/player', 'squad', 'player'], // TRAK-351: a player's own page, in Squad
   ['/coach/squad', 'squad', 'squad'],
   ['/coach/matches', 'games', 'matches'], // TRAK-283: Games home and each game's page

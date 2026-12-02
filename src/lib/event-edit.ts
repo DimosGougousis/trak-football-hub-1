@@ -1,5 +1,5 @@
 import {
-  formProblem, pastDateProblem, repeatProblem, rowToForm, seriesDates, whatProblem,
+  blankRepeat, formProblem, pastDateProblem, repeatProblem, rowToForm, seriesDates, startedLocked, whatProblem,
   type EventForm, type EventKind, type EventRow, type Repeat,
 } from '@/lib/coach-events'
 import { localTodayISO } from '@/lib/event-time'
@@ -78,3 +78,23 @@ export function seriesCount(sheet: { row: EventRow | null; form: EventForm; repe
 
 export const inSeries = (row: EventRow | null): row is EventRow & { series_id: string; event_date: string } =>
   !!row?.series_id && !!row.event_date
+
+/* TRAK-689 (Imad, 2 Dec): an event's details in groups, each edited on its own from the event's page. */
+export const EVENT_GROUPS = ['what', 'when', 'where', 'kit', 'message'] as const
+export type EventGroup = typeof EVENT_GROUPS[number]
+
+/** What an editor holds while it is open: the event as typed, a new weekly repeat, and which weeks of a series change. */
+export type GroupDraft = { form: EventForm; repeat: Repeat; scope: Scope }
+export const draftOf = (row: EventRow): GroupDraft => {
+  const form = rowToForm(row)
+  return { form, repeat: blankRepeat(form.date), scope: 'one' }
+}
+
+/** A weekly repeat is offered on a draft that isn't a match, isn't in a series yet and hasn't started. */
+export const canRepeat = (row: EventRow) =>
+  !row.published && row.event_type !== 'match' && !row.series_id && !startedLocked(row)
+
+/** Where an event's details are filled in and changed: a match's page, a training's page, or the plain event page (a
+ *  match or a training too, where its own tab is switched off). `edit` opens that group there. */
+export const eventPagePath = (row: Pick<EventRow, 'id' | 'event_type'>, on: { games: boolean; training: boolean }, edit?: EventGroup) =>
+  `${row.event_type === 'match' && on.games ? '/coach/matches' : row.event_type === 'training' && on.training ? '/coach/training' : '/coach/events'}/${row.id}${edit ? `?edit=${edit}` : ''}`

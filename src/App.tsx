@@ -99,6 +99,7 @@ const CoachEvaluation = lazy(() => import("./pages/coach/CoachEvaluation"));
 const CoachAnnouncement = lazy(() => import("./pages/coach/CoachAnnouncement"));
 const CoachSentTasks = lazy(() => import("./pages/coach/CoachSentTasks"));
 const CoachGame =lazy(() => import("./pages/coach/CoachGame"));
+const CoachEvent = lazy(() => import("./pages/coach/CoachEvent"));
 const CoachTraining = lazy(() => import("./pages/coach/training/CoachTraining"));
 const CoachRecognition = lazy(() => import("./pages/coach/CoachRecognition"));
 const CoachAwardPlayer = lazy(() => import("./pages/coach/CoachAwardPlayer"));
@@ -217,6 +218,8 @@ const App = () => (
             <Route path="/coach/recognition" element={<RouteGuard allowedRole="coach"><ParkedScreen><CoachRecognition /></ParkedScreen></RouteGuard>} />
             <Route path="/coach/award" element={<RouteGuard allowedRole="coach"><ParkedScreen><CoachAwardPlayer /></ParkedScreen></RouteGuard>} />
             <Route path="/coach/schedule" element={<RouteGuard allowedRole="coach"><ParkedScreen unless="events"><CoachSchedule /></ParkedScreen></RouteGuard>} />
+            {/* TRAK-689: an event's own page (one that is neither a match nor a training), where its details are filled in. */}
+            <Route path="/coach/events/:eventId" element={<RouteGuard allowedRole="coach"><ParkedScreen unless="events"><CoachEvent /></ParkedScreen></RouteGuard>} />
             <Route path="/coach/matches" element={<RouteGuard allowedRole="coach"><ParkedScreen unless="games"><CoachGames /></ParkedScreen></RouteGuard>} />
             <Route path="/coach/season-plan/*" element={<RouteGuard allowedRole="coach"><ParkedScreen unless="season_plan"><CoachSeasonPlan /></ParkedScreen></RouteGuard>} />
             {/* TRAK-364: the squad's evaluation, where the season plan is on; Home's Evaluation due card opens it. */}
