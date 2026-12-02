@@ -96,7 +96,8 @@ describe('TRAK-456: a training’s page is laid out like a match’s', { timeout
     // Logistics: the event as the match's tab shows it, with Edit as a pencil.
     const panel = screen.getByRole('tabpanel')
     expect(within(panel).getByText('Pitch 2')).toBeInTheDocument()
-    expect(within(panel).getByRole('button', { name: 'Edit event' })).toBeInTheDocument()
+    // TRAK-689: a pencil on each group of the logistics.
+    expect(within(panel).getByRole('button', { name: 'Edit When' })).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Training loop' })).toBeNull()
   })
 

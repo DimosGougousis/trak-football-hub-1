@@ -169,7 +169,7 @@ describe('TRAK-182: the event sheet', () => {
     expect(within(sheet).getByText('Beth Mead')).toBeInTheDocument()
     expect(within(sheet).getByText('School')).toBeInTheDocument()
     await user.click(within(sheet).getByRole('button', { name: 'Edit event' }))
-    expect(screen.getByTestId('where')).toHaveTextContent('/coach/schedule?edit=ev-1')
+    expect(screen.getByTestId('where')).toHaveTextContent('/coach/events/ev-1')
   })
 
   it('TRAK-554: a cancelled event shows no Published at the top right', async () => {

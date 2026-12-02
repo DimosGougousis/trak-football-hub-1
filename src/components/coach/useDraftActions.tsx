@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client'
 import { publishEvent } from '@/lib/event-publish'
 import { canDelete, type EventRow } from '@/lib/coach-events'
 import { failed } from '@/lib/event-edit'
+import { useParked } from '@/components/trak/parked'
 import type { PageHeaderAction } from '@/components/arc/blocks/page-header/page-header'
 import { useTranslation } from '@/lib/i18n'
 
@@ -17,6 +18,8 @@ export function useDraftActions(row: EventRow, back: string): { publish?: PageHe
   const { t } = useTranslation()
   const client = useQueryClient()
   const navigate = useNavigate()
+  // TRAK-85: on a parked screen an action says Coming soon and sends nothing.
+  const { parked, comingSoon } = useParked()
   const publish = useMutation({
     mutationFn: () => publishEvent(row.id),
     onSuccess: () => { toast.success(t('coachHome:publishedToSquad')); void client.invalidateQueries({ queryKey: ['coach'] }) },
@@ -32,7 +35,7 @@ export function useDraftActions(row: EventRow, back: string): { publish?: PageHe
   })
   if (!canDelete(row)) return {}
   return {
-    publish: { key: 'publish', label: t('coachHome:publish'), icon: <Send {...icon} />, onSelect: () => publish.mutate(), loading: publish.isPending },
-    remove: { key: 'delete', label: t('coachSchedule:deleteDraft'), icon: <Trash2 {...icon} />, onSelect: () => remove.mutate(), loading: remove.isPending },
+    publish: { key: 'publish', label: t('coachHome:publish'), icon: <Send {...icon} />, onSelect: () => (parked ? comingSoon() : publish.mutate()), loading: publish.isPending },
+    remove: { key: 'delete', label: t('coachSchedule:deleteDraft'), icon: <Trash2 {...icon} />, onSelect: () => (parked ? comingSoon() : remove.mutate()), loading: remove.isPending },
   }
 }

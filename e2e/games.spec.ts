@@ -970,9 +970,9 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
     // A tab while compact keeps the compact row and shows the top of the new tab.
     await tabs.getByRole('tab', { name: /^Logistics/ }).click()
     await expect(compact).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Edit event', exact: true })).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Edit Match', exact: true })).toBeInViewport()
     const pinnedTabs = (await tabs.boundingBox())!
-    expect((await page.getByRole('button', { name: 'Edit event', exact: true }).boundingBox())!.y).toBeGreaterThan(pinnedTabs.y + pinnedTabs.height)
+    expect((await page.getByRole('button', { name: 'Edit Match', exact: true }).boundingBox())!.y).toBeGreaterThan(pinnedTabs.y + pinnedTabs.height)
     // The compact title goes back to the top.
     await compact.click()
     await expect(header.getByRole('heading', { level: 1 })).toBeInViewport()

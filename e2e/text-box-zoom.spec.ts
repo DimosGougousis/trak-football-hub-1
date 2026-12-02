@@ -1,5 +1,4 @@
 import { test, expect, devices, type Page } from '@playwright/test'
-import { openNewEvent } from './new-event'
 
 // TRAK-178: iPhone Safari zooms the whole page in when a text box under 16px
 // gets focus, and it stays zoomed. On a touch screen every text box shows at
@@ -67,20 +66,13 @@ test.describe('TRAK-178 on a phone', () => {
 
     const unexpected = await signedInCoach(page)
     await page.goto('/coach/schedule')
-    await openNewEvent(page)
+    // TRAK-689: New event is the "+"'s short form; the rest is filled in on the event's own page.
+    await page.getByRole('button', { name: /^(Quick add|Create)$/ }).click()
+    await page.getByRole('menuitem', { name: 'New event' }).click()
     const sheet = page.getByRole('dialog', { name: 'New event' })
-    await expect(sheet).toBeVisible()
-    // TRAK-182: one step per screen, so each step's boxes are measured on it.
+    await expect(sheet.getByLabel('Title', { exact: true })).toBeVisible()
     const eventForm = await boxSizes(page)
-    // TRAK-635: a training needs its title before Next.
-    await sheet.getByLabel('Title', { exact: true }).fill('Finishing')
-    await sheet.getByRole('button', { name: 'Next' }).click()
-    await sheet.getByRole('button', { name: /^Start\b/ }).click()
-    await page.getByRole('listbox').getByRole('option', { name: '17:00' }).click()
-    await sheet.getByRole('button', { name: 'Next' }).click()
-    await expect(sheet.getByLabel('Kit (Optional)', { exact: true })).toBeVisible()
-    eventForm.push(...await boxSizes(page))
-    expect(eventForm.map(b => b.box)).toEqual(expect.arrayContaining(['Venue (Optional)', 'Kit (Optional)', 'Message to players (Optional)']))
+    expect(eventForm.map(b => b.box)).toEqual(expect.arrayContaining(['Title']))
     for (const { box, px } of eventForm) expect(px, `event form: ${box}`).toBeGreaterThanOrEqual(16)
 
     // The match log's big boxes keep their size; its small ones grow.

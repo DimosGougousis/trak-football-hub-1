@@ -15,8 +15,6 @@ import { signInAs } from '../../../../tests/support/session'
 import { server } from '../../../../tests/msw/server'
 import { table, rpc, SUPABASE_URL } from '../../../../tests/msw/supabase'
 import { pickDate, pickTime } from '../../../../tests/support/arc-pickers'
-import { eventStep } from '../../../../tests/support/event-steps'
-import { openNewEvent } from '../../../../tests/support/schedule-actions'
 
 const DAY = '2026-10-14'
 const YESTERDAY = '2026-10-13'
@@ -98,45 +96,23 @@ describe('TRAK-288: with Games on, the evaluation replaces the match log', { tim
     await waitFor(() => expect(path()).toBe('/coach/matches/match-1?tab=evaluation'))
   })
 
-  it('New event asks a match\'s competition before it moves on, and saves it', async () => {
-    fixtures()
-    renderApp('/coach/schedule')
-    await openNewEvent()
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Match' }))
-    await userEvent.type(within(sheet).getByLabelText('Opponent'), 'Synthetic United')
-    const competition = within(sheet).getByRole('group', { name: 'Competition' })
-    expect(within(competition).getAllByRole('button').map(b => b.textContent)).toEqual(['League', 'Tournament', 'Friendly'])
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Next' }))
-    expect(await within(sheet).findByText('Select the competition')).toBeInTheDocument()
-    await userEvent.click(within(competition).getByRole('button', { name: 'Tournament' }))
-    await eventStep(sheet, 'When')
-    await pickTime(userEvent, 'Kickoff', '19:00')
-    await eventStep(sheet, 'Review')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Save draft' }))
-    await waitFor(() => expect(posts).toHaveLength(1))
-    expect(posts[0]).toMatchObject({ event_type: 'match', opponent: 'Synthetic United', competition: 'tournament', published: false })
-  })
-
   it('a match already played is saved, published and opened on its evaluation, never "log it instead"', async () => {
     fixtures()
     renderApp('/coach/schedule')
-    await openNewEvent()
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
+    // TRAK-689: from the "+"'s New event, as the 4-step form is gone. The evaluation asks the competition.
+    await userEvent.click(await screen.findByRole('button', { name: 'Quick add' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'New event' }))
+    const sheet = await screen.findByRole('dialog', { name: 'New event' })
     await userEvent.click(within(sheet).getByRole('button', { name: 'Match' }))
     await userEvent.type(within(sheet).getByLabelText('Opponent'), 'Synthetic United')
-    await userEvent.click(within(within(sheet).getByRole('group', { name: 'Competition' })).getByRole('button', { name: 'Friendly' }))
-    await eventStep(sheet, 'When')
     await pickDate(userEvent, 'Date', YESTERDAY)
     await pickTime(userEvent, 'Kickoff', '17:00')
-    expect(within(sheet).queryByText('This date has passed: log it instead')).toBeNull()
-    await eventStep(sheet, 'Review')
+    expect(within(sheet).queryByText(/This date has passed/)).toBeNull()
     expect(within(sheet).queryByRole('button', { name: 'Save draft' })).toBeNull()
-    expect(within(sheet).queryByRole('button', { name: 'Publish' })).toBeNull()
     await userEvent.click(within(sheet).getByRole('button', { name: 'Save and evaluate' }))
     await waitFor(() => expect(path()).toBe('/coach/matches/new-1?tab=evaluation'))
     expect(posts).toHaveLength(1)
-    expect(posts[0]).toMatchObject({ event_type: 'match', event_date: YESTERDAY, competition: 'friendly' })
+    expect(posts[0]).toMatchObject({ event_type: 'match', event_date: YESTERDAY })
     expect(patches.map(p => p.body)).toEqual([{ published: true }])
   })
 
@@ -144,9 +120,9 @@ describe('TRAK-288: with Games on, the evaluation replaces the match log', { tim
   it('a past training offers no log', async () => {
     fixtures()
     renderApp('/coach/schedule')
-    await openNewEvent()
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
-    await eventStep(sheet, 'When')
+    await userEvent.click(await screen.findByRole('button', { name: 'Quick add' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'New event' }))
+    const sheet = await screen.findByRole('dialog', { name: 'New event' })
     await pickDate(userEvent, 'Date', YESTERDAY)
     await pickTime(userEvent, 'Start', '17:00')
     expect(await within(sheet).findByText('This date has passed')).toBeInTheDocument()

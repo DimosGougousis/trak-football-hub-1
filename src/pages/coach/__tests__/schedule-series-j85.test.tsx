@@ -4,14 +4,13 @@ import { atMorningToday } from '../../../../tests/support/clock'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { chooseCardAction, endActions, openNewEvent } from '../../../../tests/support/schedule-actions'
+import { chooseCardAction, endActions } from '../../../../tests/support/schedule-actions'
 import { renderApp } from '../../../../tests/support/render-app'
 import { signInAs } from '../../../../tests/support/session'
 import { server } from '../../../../tests/msw/server'
 import { table, rpc, SUPABASE_URL } from '../../../../tests/msw/supabase'
 import { localTodayISO, toAcademyInstant, toInstant } from '@/lib/event-time'
 import { pickDate, pickTime } from '../../../../tests/support/arc-pickers'
-import { eventStep, saveEventWith } from '../../../../tests/support/event-steps'
 
 /**
  * TRAK-128 (J8.5). The coach enters a weekly training once, with an end date,
@@ -78,7 +77,9 @@ function fixtures() {
 
 async function open() {
   renderApp('/coach/schedule')
-  await screen.findByText('Training')
+  // The colour key says "Training" before the events arrive, so wait for today's card too. (These tests used to pass
+  // only after an earlier test in this file had loaded the page once.)
+  await waitFor(() => expect(screen.getAllByText('Training').length).toBeGreaterThan(1))
   await waitFor(() => expect(screen.queryByRole('note', { name: 'This screen is coming soon' })).toBeNull())
 }
 
@@ -90,143 +91,6 @@ describe('J8.5: a weekly training series', { timeout: 20_000 }, () => {
     atMorningToday()
     signInAs(COACH)
     fixtures()
-  })
-
-  it('creates 8 weeks of Monday and Wednesday training in one save: 16 drafts, one series', async () => {
-    await open()
-    await openNewEvent()
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
-    await userEvent.type(within(sheet).getByLabelText('Venue (Optional)'), 'Academy Pitch 2')
-    await eventStep(sheet, 'When')
-    await pickDate(userEvent, 'Date', MONDAY)
-    await pickTime(userEvent, 'Start', '18:00')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Repeats weekly' }))
-    const days = within(sheet).getByRole('group', { name: 'Repeat on' })
-    expect(within(days).getByRole('button', { name: 'Mon' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(within(days).getByRole('button', { name: 'Wed' }))
-    await pickDate(userEvent, 'Ends on', LAST_WEDNESDAY)
-    const lastDay = new Date(`${LAST_WEDNESDAY}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
-    expect(lastDay).toMatch(/^Wednesday /)
-    expect(within(sheet).getByText(`16 events, last one ${lastDay}`)).toBeInTheDocument()
-    await saveEventWith(sheet, 'Save 16 drafts')
-
-    await waitFor(() => expect(writes).toHaveLength(1))
-    const inserted = writes[0].body as Record<string, unknown>[]
-    expect(writes[0].method).toBe('post')
-    expect(inserted).toHaveLength(16)
-    expect(new Set(inserted.map(r => r.series_id)).size).toBe(1)
-    expect(inserted[0].series_id).toMatch(/^[0-9a-f-]{36}$/)
-    expect(inserted.map(r => r.event_date).slice(0, 3)).toEqual([MONDAY, shift(MONDAY, 2), shift(MONDAY, 7)])
-    expect(inserted.at(-1)).toMatchObject({ event_date: LAST_WEDNESDAY, starts_at: toAcademyInstant(LAST_WEDNESDAY, '18:00') })
-    expect(inserted.every(r => r.published === false && r.start_time === '18:00:00' && r.venue === 'Academy Pitch 2')).toBe(true)
-    expect(await screen.findByText(/Saved 16 events as drafts/)).toBeInTheDocument()
-  })
-
-  // TRAK-182: Review's Publish puts the whole new series out: one insert, one publish.
-  it('publishes a new series from Review', async () => {
-    await open()
-    await openNewEvent()
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
-    await eventStep(sheet, 'When')
-    await pickDate(userEvent, 'Date', MONDAY)
-    await pickTime(userEvent, 'Start', '18:00')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Repeats weekly' }))
-    await pickDate(userEvent, 'Ends on', LAST_WEDNESDAY)
-    await eventStep(sheet, 'Review')
-    expect(within(sheet).getByText('Repeats').nextElementSibling).toHaveTextContent(/^Mon until /)
-    await saveEventWith(sheet, 'Publish 8')
-
-    await waitFor(() => expect(writes).toHaveLength(2))
-    expect(writes[0].method).toBe('post')
-    expect(writes[0].body).toHaveLength(8)
-    expect(writes[1]).toMatchObject({ method: 'patch', body: { published: true } })
-    expect(writes[1].query).toMatch(/^\?id=in\.\(written-0,written-1,/)
-    // TRAK-135: one nudge; the server makes one email per person for the 8 weeks.
-    await waitFor(() => expect(emailNudges).toBe(1))
-  })
-
-  // Imad's #263 review: the repeat controls hide for a match, but hiding them
-  // didn't switch the repeat off, so Save wrote a series of identical matches.
-  it('switching a repeating training to a match saves one match, never a series', async () => {
-    await open()
-    await openNewEvent()
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
-    await eventStep(sheet, 'When')
-    await pickDate(userEvent, 'Date', MONDAY)
-    await pickTime(userEvent, 'Start', '18:00')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Repeats weekly' }))
-    await pickDate(userEvent, 'Ends on', LAST_WEDNESDAY)
-    await eventStep(sheet, 'What')
-    await userEvent.click(within(within(sheet).getByRole('group', { name: 'Event type' })).getByRole('button', { name: 'Match' }))
-    await userEvent.type(within(sheet).getByLabelText('Opponent'), 'Synthetic Rovers')
-    await eventStep(sheet, 'Review')
-    expect(within(sheet).queryByRole('button', { name: /^Save \d+ drafts$/ })).toBeNull()
-    expect(within(sheet).queryByText('Repeats')).toBeNull()
-    await saveEventWith(sheet, 'Save draft')
-
-    await waitFor(() => expect(writes).toHaveLength(1))
-    const inserted = writes[0].body as Record<string, unknown>[]
-    expect(inserted).toHaveLength(1)
-    expect(inserted[0]).toMatchObject({ event_type: 'match', event_date: MONDAY, opponent: 'Synthetic Rovers' })
-    expect(inserted[0].series_id ?? null).toBeNull()
-  })
-
-  it("won't save a series that ends before it starts, and says so", async () => {
-    await open()
-    await openNewEvent()
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
-    await eventStep(sheet, 'When')
-    await pickTime(userEvent, 'Start', '18:00')
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Repeats weekly' }))
-    await pickDate(userEvent, 'Ends on', shift(today, -1))
-    // TRAK-182: Next stops on When, where the end date can be fixed.
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Next' }))
-    expect(within(sheet).getByRole('alert')).toHaveTextContent('The series has to end on or after its first date')
-    expect(within(sheet).getByRole('button', { name: 'Repeats weekly' })).toBeInTheDocument()
-    expect(writes).toEqual([])
-  })
-
-  it('moves this and following weeks to 18:30; each keeps its date, and cancelled and past weeks stay', async () => {
-    await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Training' }))
-    const sheet = screen.getByRole('dialog', { name: 'Edit event' })
-    await userEvent.click(within(sheet).getByRole('button', { name: 'This and following weeks' }))
-    await eventStep(sheet, 'When')
-    expect(within(sheet).getByRole('button', { name: /^Date\b/ })).toBeDisabled()
-    await pickTime(userEvent, 'Start', '18:30')
-    // The choice is made on the first step now (an edit opens there); Review repeats it.
-    await eventStep(sheet, 'Review')
-    // TRAK-494 (Kostas, 20 Nov): no "Saves this week and the following weeks." line.
-    expect(within(sheet).queryByText('Saves this week and the following weeks.')).toBeNull()
-    await saveEventWith(sheet, 'Save changes')
-
-    await waitFor(() => expect(writes).toHaveLength(2))
-    const byId = Object.fromEntries(writes.map(w => [w.query.match(/id=eq\.(\w+)/)![1], w.body as Record<string, unknown>]))
-    expect(Object.keys(byId).sort()).toEqual(['w1', 'w3'])   // not last week, not the cancelled week
-    expect(byId.w1).toMatchObject({ event_date: today, start_time: '18:30:00', starts_at: toAcademyInstant(today, '18:30') })
-    expect(byId.w3).toMatchObject({ event_date: shift(today, 14), start_time: '18:30:00' })
-    expect(await screen.findByText('Saved 2 weeks. Families see the change.')).toBeInTheDocument()
-    // TRAK-135: published weeks changed, so queued family emails are sent.
-    expect(emailNudges).toBe(1)
-  })
-
-  it('says how many weeks saved when one of "this and following" fails, never "Saved" for all', async () => {
-    // One week's update fails (connection, or RLS answering no row): the coach
-    // must be told, or that week silently keeps the old time.
-    server.use(http.patch(EVENTS, ({ request }) =>
-      new URL(request.url).search.includes('w3')
-        ? HttpResponse.json({ message: 'Synthetic failure' }, { status: 500 })
-        : HttpResponse.json([{ id: 'written-0' }])))
-    await open()
-    await userEvent.click(screen.getByRole('button', { name: 'Edit Training' }))
-    const sheet = screen.getByRole('dialog', { name: 'Edit event' })
-    await userEvent.click(within(sheet).getByRole('button', { name: 'This and following weeks' }))
-    await eventStep(sheet, 'When')
-    await pickTime(userEvent, 'Start', '18:30')
-    await saveEventWith(sheet, 'Save changes')
-
-    expect(await within(sheet).findByText(/Saved 1 of 2 weeks/)).toBeInTheDocument()
-    expect(screen.queryByText(/Saved 2 weeks/)).not.toBeInTheDocument()
   })
 
   it('cancels only this week, or this and following weeks', async () => {

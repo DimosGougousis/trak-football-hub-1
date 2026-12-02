@@ -14,8 +14,6 @@ import { signInAs } from '../../../../tests/support/session'
 import { server } from '../../../../tests/msw/server'
 import { table, rpc, SUPABASE_URL } from '../../../../tests/msw/supabase'
 import { pickDate, pickTime } from '../../../../tests/support/arc-pickers'
-import { eventStep } from '../../../../tests/support/event-steps'
-import { openNewEvent } from '../../../../tests/support/schedule-actions'
 
 const DAY = '2026-10-14'
 const YESTERDAY = '2026-10-13'
@@ -86,38 +84,13 @@ afterEach(() => { vi.useRealTimers(); server.events.removeAllListeners() })
 const path = () => window.location.pathname + window.location.search
 
 describe('TRAK-426: Log training follows Training\'s way', { timeout: 30_000 }, () => {
-  it('a training already held is saved, published and opened on its register, never "log it instead"', async () => {
-    fixtures()
-    renderApp('/coach/schedule')
-    await openNewEvent()
-    const sheet = screen.getByRole('dialog', { name: 'New event' })
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Training' }))
-    await eventStep(sheet, 'When')
-    await pickDate(userEvent, 'Date', YESTERDAY)
-    await pickTime(userEvent, 'Start', '17:00')
-    expect(within(sheet).queryByText('This date has passed: log it instead')).toBeNull()
-    // A training already held is one event: no weekly repeat.
-    expect(within(sheet).queryByRole('button', { name: 'Repeats weekly' })).toBeNull()
-    await eventStep(sheet, 'Review')
-    expect(within(sheet).queryByRole('button', { name: 'Save draft' })).toBeNull()
-    expect(within(sheet).queryByRole('button', { name: 'Publish' })).toBeNull()
-    await userEvent.click(within(sheet).getByRole('button', { name: 'Save and take the register' }))
-    await waitFor(() => expect(path()).toBe('/coach/training/new-1/here'))
-    expect(posts).toHaveLength(1)
-    expect(posts[0]).toMatchObject({ event_type: 'training', event_date: YESTERDAY })
-    expect(patches.map(p => p.body)).toEqual([{ published: true }])
-  })
-
-  it('the old log\'s addresses open New event as a training, or Past trainings', async () => {
-    for (const [from, to] of [['/coach/sessions', '/coach/schedule'], ['/coach/sessions/add', '/coach/schedule'],
+  // TRAK-689: a new training is added from Training (its Add training opens "+" › New event).
+  it('the old log\'s addresses open Training, or Past trainings', async () => {
+    for (const [from, to] of [['/coach/sessions', '/coach/training'], ['/coach/sessions/add', '/coach/training'],
       ['/coach/sessions/list', '/coach/training/past'], ['/coach/sessions/s-1', '/coach/training/past']] as const) {
       fixtures()
       const view = renderApp(from)
       await waitFor(() => expect(window.location.pathname, from).toBe(to))
-      if (to === '/coach/schedule') {
-        const sheet = await screen.findByRole('dialog', { name: 'New event' })
-        expect(within(sheet).getByRole('button', { name: 'Training' })).toHaveAttribute('aria-pressed', 'true')
-      }
       view.unmount()
     }
   })

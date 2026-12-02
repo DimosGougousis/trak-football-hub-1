@@ -73,12 +73,14 @@ describe('TRAK-294: Training home', { timeout: 20_000 }, () => {
     expect(within(nav).queryByRole('tab', { name: 'Library' })).toBeNull()
   })
 
-  it("with no training coming up, Add a training opens Schedule's New event", async () => {
+  // TRAK-689: the frame's "+" opens, on New event; the coach stays on Training.
+  it('with no training coming up, Add a training opens New event', async () => {
     eventsRead([])
     renderApp('/coach/training')
     await userEvent.click(await screen.findByRole('button', { name: 'Add a training' }))
-    await waitFor(() => expect(window.location.pathname).toBe('/coach/schedule'))
-    expect(await screen.findByRole('dialog', { name: 'New event' }, { timeout: 5000 })).toBeInTheDocument()
+    const form = await screen.findByRole('dialog', { name: 'New event' }, { timeout: 5000 })
+    expect(within(form).getByLabelText('Title')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/coach/training')
   })
 
   it('a failed read says so with Retry, never "No training coming up"', async () => {

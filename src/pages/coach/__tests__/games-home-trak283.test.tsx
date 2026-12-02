@@ -141,12 +141,13 @@ describe('TRAK-283: Games home', { timeout: 20_000 }, () => {
     await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/coach/matches/soon?tab=logistics'))
   })
 
-  it("with no match, Add a match opens Schedule's New event with Match picked", async () => {
+  // TRAK-689: the frame's "+" opens, on New event, with Match selected; the coach stays on Matches.
+  it('with no match, Add a match opens New event with Match selected', async () => {
     eventsRead([])
     renderApp('/coach/matches')
     await userEvent.click(await screen.findByRole('button', { name: 'Add a match' }))
-    await waitFor(() => expect(window.location.pathname).toBe('/coach/schedule'))
     const sheet = await screen.findByRole('dialog', { name: 'New event' }, { timeout: 5000 })
+    expect(window.location.pathname).toBe('/coach/matches')
     expect(within(sheet).getByLabelText('Opponent')).toBeInTheDocument()
   })
 

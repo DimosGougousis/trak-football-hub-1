@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/integrations/supabase/client'
 import { askToEmailFamilies } from '@/lib/event-emails'
 import { displayEventTime } from '@/lib/event-time'
-import { useFeature } from '@/components/trak/parked'
+import { useFeature, useParked } from '@/components/trak/parked'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import {
   clashMessage, formProblem, formToRow, formatEventDay, isCancelled, lockedMessage, newDraftFields, repeatProblem, rowToForm,
@@ -70,6 +70,7 @@ function GroupForm({ row, group, inline = false, onClose }: { row: EventRow; gro
   const { user } = useAuth()
   const { t } = useTranslation()
   const client = useQueryClient()
+  const { parked, comingSoon } = useParked()
   const [draft, setDraft] = useState(() => draftOf(row))
   const [problem, setProblem] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -93,6 +94,7 @@ function GroupForm({ row, group, inline = false, onClose }: { row: EventRow; gro
   // A new weekly repeat: this event and the others it makes.
   const count = repeat.on && !repeatProblem(form, repeat) ? seriesDates(form.date, repeat.until, repeat.days).filter(date => date !== form.date).length + 1 : 1
   const save = async () => {
+    if (parked) return comingSoon()
     if (!user || saving) return
     const wrong = formProblem(form) ?? pastProblem(form, row) ?? repeatProblem(form, repeat)
     if (wrong) return setProblem(wrong)

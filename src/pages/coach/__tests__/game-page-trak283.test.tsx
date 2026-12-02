@@ -96,10 +96,11 @@ describe('TRAK-283: a game\'s page', { timeout: 20_000 }, () => {
     expect(within(tabs).getByRole('tab', { name: /^Logistics/ })).toHaveAttribute('aria-selected', 'true')
 
     expect(screen.getByText('Shared')).toBeInTheDocument()
-    expect(row('Type')).toHaveTextContent('Match')
-    expect(row('Opponent')).toHaveTextContent('Parkview Athletic (Home)')
-    expect(row('Message to players')).toHaveTextContent('Bring water')
-    expect(screen.getByRole('button', { name: 'Edit event' })).toBeInTheDocument()
+    // TRAK-689: the logistics in groups, a pencil on each.
+    expect(row('Match')).toHaveTextContent('Parkview Athletic')
+    expect(row('Match')).toHaveTextContent('Home')
+    expect(row('Message')).toHaveTextContent('Bring water')
+    expect(screen.getByRole('button', { name: 'Edit Match' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit in Schedule' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull()
 
@@ -161,10 +162,10 @@ describe('TRAK-283: a game\'s page', { timeout: 20_000 }, () => {
     renderApp('/coach/matches/g1')
     expect(await screen.findByText('Locked at kick-off')).toBeInTheDocument()
     expect(screen.getByText('Shared')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit event' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Edit / })).toBeNull()
   })
 
-  it("TRAK-331: Edit pulls up the event's edit sheet on the match page; a saved change shows here, families are told as from Schedule, and the coach never leaves", async () => {
+  it("TRAK-331, TRAK-689: a group's pencil opens it on the match page; a saved change shows here, families are told as from Schedule, and the coach never leaves", async () => {
     const user = userEvent.setup()
     const rows = [game(soon())]
     events(rows)
@@ -180,18 +181,17 @@ describe('TRAK-283: a game\'s page', { timeout: 20_000 }, () => {
       http.post(`${SUPABASE_URL}/functions/v1/send-event-emails`, () => { emails += 1; return HttpResponse.json({}) }),
     )
     renderApp('/coach/matches/g1')
-    await user.click(await screen.findByRole('button', { name: 'Edit event' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Edit event' })
-    const venue = within(sheet).getByLabelText('Venue (Optional)')
+    await user.click(await screen.findByRole('button', { name: 'Edit Where' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Where' })
+    const venue = within(sheet).getByLabelText('Venue')
     await user.clear(venue)
     await user.type(venue, 'Al Barsha Pitch 2')
-    for (let step = 0; step < 3; step++) await user.click(within(sheet).getByRole('button', { name: 'Next' }))
-    await user.click(within(sheet).getByRole('button', { name: 'Save changes' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit event' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Where' })).toBeNull())
     expect(patches).toHaveLength(1)
     expect(patches[0]).toMatchObject({ venue: 'Al Barsha Pitch 2' })
-    await waitFor(() => expect(row('Venue')).toHaveTextContent('Al Barsha Pitch 2'))
+    await waitFor(() => expect(row('Where')).toHaveTextContent('Al Barsha Pitch 2'))
     await waitFor(() => expect(emails).toBe(1))
     expect(window.location.pathname).toBe('/coach/matches/g1')
   })
