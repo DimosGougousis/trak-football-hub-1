@@ -144,5 +144,6 @@
   "theAnnouncements": "τις ανακοινώσεις",
   "openLink": "Άνοιγμα συνδέσμου",
   "taskYouSaid": "Απαντήσατε «{{answer}}»",
-  "openPlan": "Άνοιγμα πλάνου"
+  "openPlan": "Άνοιγμα πλάνου",
+  "taskGroupAnswered": "Απαντημένα ({{count}})"
 }

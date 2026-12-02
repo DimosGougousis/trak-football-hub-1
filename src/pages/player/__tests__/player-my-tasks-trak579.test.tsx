@@ -50,6 +50,10 @@ function setup(tasks: () => Record<string, unknown>[], answerReply?: () => unkno
 
 const section = () => screen.findByRole('region', { name: 'My tasks' })
 const cards = (region: HTMLElement) => within(region).getAllByRole('article')
+const titlesOf = (region: HTMLElement) => cards(region).map(c => within(c).getByRole('heading').textContent)
+/** Kostas, 1 Dec: answered tasks fold away under "Answered (n)" at the foot of the box; open it. */
+const openAnswered = async (region: HTMLElement) =>
+  userEvent.click(within(region).getByRole('button', { name: /^Answered \(\d+\)$/ }))
 
 beforeEach(() => { answered = {}; calls = []; reads = 0; PLAYER = { id: `player-579-${++n}` }; signInAs(PLAYER) })
 afterEach(() => { cleanup(); vi.useRealTimers() })
@@ -63,16 +67,21 @@ describe('TRAK-579: My tasks on the player Home', () => {
     expect(screen.queryByRole('region', { name: 'My tasks' })).toBeNull()
   })
 
-  it('shows three cards and See more for the rest, Updated first, then soonest due, then no due time', async () => {
+  // Kostas, 1 Dec: the order is the priority: soonest due first, no due day last, with no headings; a task due today
+  // says so in the warning colour, the one hint.
+  it('lists what is still to answer soonest due first, with no headings, and marks a task due today', async () => {
+    const today = new Date(Date.now() + 60_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Dubai' })
+    const endOfToday = new Date(`${today}T23:59:00+04:00`).toISOString()
     setup(() => [
       task('later', { due_at: inDays(5) }), task('none', { due_at: null }), task('soon', { due_at: inDays(1) }),
-      task('changed', { due_at: inDays(4), answered: true, outdated: true }),
+      task('changed', { due_at: inDays(4), answered: true, outdated: true }), task('today', { due_at: endOfToday }),
     ])
     renderApp('/player/home')
     const region = await section()
-    expect(cards(region).map(c => within(c).getByRole('heading').textContent)).toEqual(['Task changed', 'Task soon', 'Task later'])
-    await userEvent.click(within(region).getByRole('button', { name: 'See more (1)' }))
-    expect(cards(region).map(c => within(c).getByRole('heading').textContent)).toEqual(['Task changed', 'Task soon', 'Task later', 'Task none'])
+    expect(within(region).queryAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(titlesOf(region))
+    expect(titlesOf(region)).toEqual(['Task today', 'Task soon', 'Task changed', 'Task later', 'Task none'])
+    expect(within(cards(region)[0]).getByText('Due today')).toHaveClass('text-warning')
+    expect(within(cards(region)[1]).getByText(/Due /).className).not.toContain('text-warning')
   })
 
   it('marks a changed Got it as Updated and asks again', async () => {
@@ -106,13 +115,17 @@ describe('TRAK-579: My tasks on the player Home', () => {
     await waitFor(() => expect(calls).toEqual([{ fn: 'respond_to_task', args: { p_task_id: 'a' } }]))
     cleanup()
     renderApp('/player/home')
-    expect(within(await section()).getByRole('button', { name: 'Undo Got it: Read the plan for Tuesday' })).toBeInTheDocument()
+    // On the next visit it has moved under Answered.
+    const again = await section()
+    await openAnswered(again)
+    expect(within(again).getByRole('button', { name: 'Undo Got it: Read the plan for Tuesday' })).toBeInTheDocument()
   })
 
   it('Undo takes the answer back', async () => {
     setup(() => [task('a', { answer_kind: 'ready_for_review', answered: true })])
     renderApp('/player/home')
     const region = await section()
+    await openAnswered(region)
     await userEvent.click(within(region).getByRole('button', { name: 'Undo Ready for review: Task a' }))
     expect(within(region).getByRole('button', { name: 'Ready for review: Task a' })).toBeInTheDocument()
     await waitFor(() => expect(calls).toEqual([{ fn: 'undo_task_response', args: { p_task_id: 'a' } }]))
@@ -133,7 +146,9 @@ describe('TRAK-579: My tasks on the player Home', () => {
     const start = Date.now()
     setup(() => [task('a', { answered: true, due_at: new Date(start + 1_500).toISOString() })])
     renderApp('/player/home')
-    expect(within(await section()).getByRole('button', { name: 'Undo Got it: Task a' })).toBeInTheDocument()
+    const region = await section()
+    await openAnswered(region)
+    expect(within(region).getByRole('button', { name: 'Undo Got it: Task a' })).toBeInTheDocument()
     vi.setSystemTime(start + 60_000)
     await waitFor(() => expect(screen.queryByRole('region', { name: 'My tasks' })).toBeNull(), { timeout: 4_000 })
   })
@@ -154,6 +169,7 @@ describe('TRAK-579: My tasks on the player Home', () => {
       const region = await section()
       expect(within(region).getByText('You\'re offline. Try again when you\'re back online.')).toBeInTheDocument()
       expect(within(region).getByRole('button', { name: 'Got it: Task a' })).toBeDisabled()
+      await openAnswered(region)
       expect(within(region).getByRole('button', { name: 'Undo Got it: Task b' })).toBeDisabled()
     } finally { onLine.mockRestore() }
   })
@@ -177,4 +193,29 @@ describe('TRAK-579: My tasks on the player Home', () => {
     expect(within(region).getByRole('heading', { level: 2 }).textContent).toBe('My tasks')
     expect(region.textContent).not.toMatch(/\d+ of \d+|\d+\/\d+/)
   })
+
+  // Kostas, 1 Dec live look: a new "Bring water" was hidden under See more behind tasks Paolo had already answered.
+  it('a task still to answer comes before answered ones, which fold away under Answered, so a new one never hides', async () => {
+    setup(() => [task('a', { due_at: inDays(1), answered: true }), task('b', { due_at: inDays(2), answered: true }),
+      task('c', { due_at: inDays(3), answered: true }), task('new', { due_at: inDays(5) })])
+    renderApp('/player/home')
+    const region = await section()
+    expect(titlesOf(region)).toEqual(['Task new'])
+    const answeredToggle = within(region).getByRole('button', { name: 'Answered (3)' })
+    expect(answeredToggle).toHaveAttribute('aria-expanded', 'false')
+    await openAnswered(region)
+    expect(answeredToggle).toHaveAttribute('aria-expanded', 'true')
+    expect(titlesOf(region)).toEqual(['Task new', 'Task a', 'Task b', 'Task c'])
+  })
+
+  it('an answered card stays where it is until the next visit, so the player sees the tick', async () => {
+    setup(() => [task('a', { due_at: inDays(1) }), task('b', { due_at: inDays(2) })])
+    renderApp('/player/home')
+    const region = await section()
+    await userEvent.click(within(region).getByRole('button', { name: 'Got it: Task a' }))
+    await waitFor(() => expect(calls).toHaveLength(1))
+    await within(region).findByRole('button', { name: 'Undo Got it: Task a' })
+    expect(cards(region).map(c => within(c).getByRole('heading').textContent)).toEqual(['Task a', 'Task b'])
+  })
 })
+

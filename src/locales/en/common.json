@@ -144,5 +144,6 @@
   "theAnnouncements": "announcements",
   "openLink": "Open link",
   "taskYouSaid": "You said “{{answer}}”",
-  "openPlan": "Open plan"
+  "openPlan": "Open plan",
+  "taskGroupAnswered": "Answered ({{count}})"
 }
