@@ -288,7 +288,8 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
       await page.getByRole('button', { name: `Edit ${name}`, exact: true }).click()
       // A sheet on a phone; in place on a laptop.
       const editor = width < 1024 ? page.getByRole('dialog', { name }) : page.locator('dl dd').filter({ has: page.getByRole('button', { name: 'Cancel' }) })
-      await expect(typeof field === 'string' ? editor.getByLabel(field) : editor.getByRole('button', { name: field })).toBeVisible()
+      // TRAK-718: exact, or Venue also finds the Saved venues group on a phone.
+      await expect(typeof field === 'string' ? editor.getByLabel(field, { exact: true }) : editor.getByRole('button', { name: field })).toBeVisible()
       await expect(editor.getByLabel('Opponent')).toHaveCount(0)
       await page.waitForTimeout(500)
       await page.screenshot({ path: testInfo.outputPath(`logistics-${name.toLowerCase()}-${width}.png`) })
