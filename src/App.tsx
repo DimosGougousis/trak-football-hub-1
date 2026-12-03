@@ -60,6 +60,7 @@ const PlayerProfilePage = lazy(() => import("./pages/player/PlayerProfilePage"))
 const PlayerFeedback = lazy(() => import("./pages/player/PlayerFeedback"));
 const FamilyReport = lazy(() => import("./pages/FamilyReport"));
 const PlayerSeason = lazy(() => import("./pages/player/PlayerSeason"));
+const DetailOverListCheck = lazy(() => import("./pages/player/DetailOverListCheck"));
 const HowTrakWorks = lazy(() => import("./pages/HowTrakWorks"));
 
 const CoachHomePage = lazy(() => import("./pages/coach/CoachHomePage"));
@@ -180,6 +181,8 @@ const App = () => (
             <Route path="/player/profile" element={<RouteGuard allowedRole="player"><PlayerSection><PlayerProfilePage /></PlayerSection></RouteGuard>} />
             {/* TRAK-398: the player's My season page, opened from the Home card. */}
             <Route path="/player/season" element={<RouteGuard allowedRole="player"><PlayerSeason /></RouteGuard>} />
+            {/* TRAK-696: a test list for the detail-over-list spec, until slice 6 (TRAK-704) moves it onto Events. */}
+            <Route path="/player/detail-check/:id?" element={<RouteGuard allowedRole="player"><DetailOverListCheck /></RouteGuard>} />
             <Route path="/player/passport" element={<RouteGuard allowedRole="player"><ParkedScreen><PlayerPassport /></ParkedScreen></RouteGuard>} />
             {/* TRAK-440 (Imad, 11 Nov): Card left the bar; it becomes part of Profile (TRAK-441, slice 6). The parked card (TRAK-30) has no address. */}
             <Route path="/player/evolution" element={<Navigate to="/player/profile" replace />} />

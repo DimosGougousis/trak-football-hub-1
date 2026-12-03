@@ -35,12 +35,18 @@ export interface BottomSheetProps {
   wide?: boolean;
   /** Trak (TRAK-650): where focus goes back when a sheet opened without a `trigger` closes. Radix only returns it to a Trigger. */
   returnFocusTo?: RefObject<HTMLElement | null>;
+  /** Trak (TRAK-696): focus goes to the title when it opens, as a detail at its own link does (R6), not to the whole sheet. */
+  focusTitle?: boolean;
   children: ReactNode;
 }
 
 /** Trak (TRAK-650): on close, focus goes to `returnFocusTo` instead of the page's body. */
 const giveFocusBack = (returnFocusTo?: RefObject<HTMLElement | null>) =>
   returnFocusTo ? (event: Event) => { event.preventDefault(); returnFocusTo.current?.focus({ preventScroll: true }); } : undefined;
+
+/** On open, focus goes to the sheet or card itself, or with `focusTitle` (TRAK-696) to its title. */
+const takeFocus = (box: RefObject<HTMLElement | null>, title: RefObject<HTMLElement | null>, focusTitle?: boolean) =>
+  (event: Event) => { event.preventDefault(); (focusTitle ? title : box).current?.focus({ preventScroll: true }); };
 
 type Stop = number | "closed";
 type Drag = { startY: number; origin: number; from: number; moved: boolean; samples: { t: number; y: number }[] };
@@ -99,9 +105,10 @@ export function BottomSheet({ trigger, open: openProp, defaultOpen = false, onOp
 type CardProps = Omit<BottomSheetProps, "trigger" | "open" | "defaultOpen" | "onOpenChange" | "detents" | "initialDetent" | "onDetentChange">;
 
 /** Trak (TRAK-450): the laptop's pop-up. Escape and Close shut it; focus goes back to whatever opened it (Radix). */
-function Card({ title, description, aside, closeLabel = "Close", className, wide = false, returnFocusTo, children }: CardProps) {
+function Card({ title, description, aside, closeLabel = "Close", className, wide = false, returnFocusTo, focusTitle, children }: CardProps) {
   const reduced = useReducedMotion() ?? false;
   const cardRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   // As the sheet: a hairline under the header once the content scrolls under it.
   useEffect(() => {
@@ -122,7 +129,7 @@ function Card({ title, description, aside, closeLabel = "Close", className, wide
         asChild
         forceMount
         {...(description ? {} : { "aria-describedby": undefined })}
-        onOpenAutoFocus={event => { event.preventDefault(); cardRef.current?.focus({ preventScroll: true }); }}
+        onOpenAutoFocus={takeFocus(cardRef, titleRef, focusTitle)}
         onCloseAutoFocus={giveFocusBack(returnFocusTo)}
       >
         <motion.div ref={cardRef} className={[styles.card, wide ? styles.wide : undefined, className].filter(Boolean).join(" ")}
@@ -130,7 +137,7 @@ function Card({ title, description, aside, closeLabel = "Close", className, wide
           <div className={styles.cardHeader}>
             <div className={styles.headRow}>
               <div className={styles.headText}>
-                <DialogPrimitive.Title className={styles.title}>{title}</DialogPrimitive.Title>
+                <DialogPrimitive.Title ref={titleRef} tabIndex={focusTitle ? -1 : undefined} className={styles.title}>{title}</DialogPrimitive.Title>
                 {description ? <DialogPrimitive.Description className={styles.description}>{description}</DialogPrimitive.Description> : null}
               </div>
               {aside ? <div className={styles.aside}>{aside}</div> : null}
@@ -146,7 +153,7 @@ function Card({ title, description, aside, closeLabel = "Close", className, wide
   </>;
 }
 
-function Sheet({ title, description, aside, detents = [.45, .92], initialDetent = 0, onDetentChange, closeLabel = "Close", className, wide = false, returnFocusTo, children, onDismiss }: Omit<BottomSheetProps, "trigger" | "open" | "defaultOpen" | "onOpenChange"> & { onDismiss: () => void }) {
+function Sheet({ title, description, aside, detents = [.45, .92], initialDetent = 0, onDetentChange, closeLabel = "Close", className, wide = false, returnFocusTo, focusTitle, children, onDismiss }: Omit<BottomSheetProps, "trigger" | "open" | "defaultOpen" | "onOpenChange"> & { onDismiss: () => void }) {
   const [isPresent, safeToRemove] = usePresence();
   const reduced = useReducedMotion() ?? false;
   const detentKey = detents.join(",");
@@ -155,6 +162,7 @@ function Sheet({ title, description, aside, detents = [.45, .92], initialDetent 
   const [detent, setDetent] = useState(() => clamp(Math.round(initialDetent), 0, top));
   const [announcement, setAnnouncement] = useState("");
   const sheetRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   /** Offset of the sheet below its tallest detent, in px. Starts far below the fold so the first frame never flashes. */
   const y = useMotionValue(4000);
@@ -422,7 +430,7 @@ function Sheet({ title, description, aside, detents = [.45, .92], initialDetent 
       asChild
       forceMount
       {...(description ? {} : { "aria-describedby": undefined })}
-      onOpenAutoFocus={event => { event.preventDefault(); sheetRef.current?.focus({ preventScroll: true }); }}
+      onOpenAutoFocus={takeFocus(sheetRef, titleRef, focusTitle)}
       onCloseAutoFocus={giveFocusBack(returnFocusTo)}
       // Radix waits for the click before treating a press as outside. A press on the trigger while the sheet leaves reopens it first, so that press must not close it again.
       onPointerDownOutside={event => { const { present, at } = presenceChange.current; if (!present || event.detail.originalEvent.timeStamp < at) event.preventDefault(); }}
@@ -434,7 +442,7 @@ function Sheet({ title, description, aside, detents = [.45, .92], initialDetent 
           </button>
           <div className={styles.headRow}>
             <div className={styles.headText}>
-              <DialogPrimitive.Title className={styles.title}>{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title ref={titleRef} tabIndex={focusTitle ? -1 : undefined} className={styles.title}>{title}</DialogPrimitive.Title>
               {description ? <DialogPrimitive.Description className={styles.description}>{description}</DialogPrimitive.Description> : null}
             </div>
             {aside ? <div className={styles.aside}>{aside}</div> : null}
