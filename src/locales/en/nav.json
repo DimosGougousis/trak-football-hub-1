@@ -33,5 +33,9 @@
   "needYou": "{{count}} need you",
   "create": "Create",
   "quickAdd": "Quick add",
-  "seasonPlan": "Season plan"
+  "seasonPlan": "Season plan",
+  "development": "Development",
+  "stats": "Stats",
+  "myCard": "My card",
+  "more": "More"
 }

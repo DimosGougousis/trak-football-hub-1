@@ -39,7 +39,7 @@ for (const role of ['player', 'coach', 'club'] as const) {
       // TRAK-124: events are switched off for this academy (a read, over POST).
       if (url.pathname === '/rest/v1/rpc/feature_on') return json(false)
       // TRAK-479: a player's family_look switch (TRAK-441) is read through family_feature_on; on, as for every academy (#674).
-      if (url.pathname === '/rest/v1/rpc/family_feature_on') return json(true)
+      if (url.pathname === '/rest/v1/rpc/family_feature_on') return json(request.postDataJSON()?.p_feature !== 'player_frame') // TRAK-695: the player frame (player_frame) stays off here.
       // TRAK-133: Settings → Calendar asks whether a calendar link exists.
       if (url.pathname === '/rest/v1/rpc/my_calendar_link') return json([])
       // TRAK-85: the parked screens render for real, so their reads (GET only) are answered.

@@ -69,9 +69,8 @@ for (const [width, height, label] of [[390, 844, 'phone'], [1280, 800, 'laptop']
     await info.attach(`${label}-button`, { body: await page.screenshot(), contentType: 'image/png' })
     await add.click()
     const form = page.getByRole('form', { name: 'Add to To-do' })
-    // A phone's sheet opens at 45% and its Add button is below the fold; the grabber lifts it to 92%, as a coach would.
-    const grabber = page.getByRole('button', { name: 'Expand sheet' })
-    if (await grabber.count()) await grabber.click()
+    // TRAK-710: a phone's sheet opens at 85%, so the Add button is on screen with no tap on the grabber first.
+    await expect(form.getByRole('button', { name: 'Add to To-do' })).toBeInViewport({ ratio: 1 })
     await form.getByRole('button', { name: 'Add to To-do' }).click()
     await expect(page.getByText('In To-do')).toBeVisible()
     await expect(add).toHaveCount(0)

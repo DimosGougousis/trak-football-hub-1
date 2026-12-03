@@ -97,7 +97,8 @@ function AddEventTodoSheet({ event, today, open, onOpenChange }: {
       },
     })
   }
-  return <BottomSheet className="arc" open={open} onOpenChange={next => (next ? onOpenChange(true) : close())} title={t('coachHome:eventTodoAdd')} description={place}>
+  // TRAK-710 (Imad, 3 Dec): on a phone it opens at 85%, so the form and both buttons show without a tap.
+  return <BottomSheet className="arc" detents={[0.85]} open={open} onOpenChange={next => (next ? onOpenChange(true) : close())} title={t('coachHome:eventTodoAdd')} description={place}>
     <form onSubmit={submit} aria-label={t('coachHome:eventTodoAdd')} className="grid gap-5 pb-4">
       <fieldset className="grid gap-2.5">
         <legend className="mb-2.5 text-[15px] font-semibold text-ink">{t('coachHome:eventTodoWhat')}</legend>

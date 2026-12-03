@@ -157,7 +157,7 @@ async function backend(context: BrowserContext, unexpected: string[], plans: Pla
     }
     if (path === '/rest/v1/rpc/my_session_is_live' || path === '/rest/v1/rpc/feature_on') return json(true)
     // TRAK-441: the family's look (family_look) is off unless a test sets 'look'; on a laptop its frame reads the academy.
-    if (path === '/rest/v1/rpc/family_feature_on') return json(plans.has('look'))
+    if (path === '/rest/v1/rpc/family_feature_on') return json(plans.has('look') && req.postDataJSON()?.p_feature !== 'player_frame') // TRAK-695: the player frame (player_frame) stays off here.
     if (path === '/rest/v1/rpc/family_academy') return json({ name: 'Rehearsal FC', logo_url: null })
     // TRAK-350: the season plan's switch is on here, so Home asks for the squad's plan; there is none.
     if (path === '/rest/v1/season_plans') return json([])

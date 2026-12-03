@@ -5,7 +5,8 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useParentChildren } from '@/contexts/ParentChildrenContext'
 import { supabase } from '@/integrations/supabase/client'
-import { useFeature } from '@/components/trak/parked'
+import { useFeature, useFeatureState } from '@/components/trak/parked'
+import { PlayerFrame } from '@/components/player/PlayerFrame'
 import { FAMILY_TABS, FamilyFramed } from '@/components/trak/NavBar'
 import { SidebarRail } from '@/components/arc/blocks/sidebar-rail/sidebar-rail'
 import { Avatar } from '@/components/arc/avatar/avatar'
@@ -34,8 +35,8 @@ const UNDER: [RegExp, string][] = [
  */
 /** TRAK-441 slice 2: whether a page draws the family app in the coach's look (the academy's family_look switch),
  *  and, on a laptop, the top bar's place for a page's actions (Home's bell). */
-const FamilyLook = createContext<{ framed: boolean; actions: HTMLElement | null; trail: ((page: FramePage | null) => void) | null }>({ framed: false, actions: null, trail: null })
-type FramePage = { title: string; under?: string }
+export const FamilyLook = createContext<{ framed: boolean; actions: HTMLElement | null; trail: ((page: FramePage | null) => void) | null }>({ framed: false, actions: null, trail: null })
+export type FramePage = { title: string; under?: string }
 /** On a laptop the frame has read the switch; on a phone a page that has a new look asks for itself (only those pages
  *  ask, so the others make no extra read). The answer is shared: one read per person. */
 export function useFamilyLook() {
@@ -66,11 +67,17 @@ export function useFrameTrail(page: string, under?: string) {
 }
 
 export function FamilyFrame() {
-  const { profile } = useAuth()
+  const { user, profile } = useAuth()
   const who = profile?.role === 'player' || profile?.role === 'parent' ? profile.role : null
   const wide = useSideMenuScreen()
+  // TRAK-695: a player's academy may have the new player frame (player_frame), at every size. Until the switch has
+  // answered, nothing shows, so a new section's link never bounces to Home first. A failed read counts as off.
+  const asks = who === 'player' && !!user
+  const frame = useFeatureState(asks ? 'player_frame' : undefined)
   // Asked here only on a laptop; on a phone the pages with a new look ask (useFamilyLook).
   const on = useFeature(who && wide ? 'family_look' : undefined)
+  if (asks && !frame.known) return <div className="min-h-screen bg-ground" />
+  if (asks && frame.on) return <PlayerFrame />
   if (!who || !on || !wide) return <Outlet />
   return <Framed who={who} name={profile?.full_name ?? ''} />
 }

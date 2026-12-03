@@ -61,6 +61,9 @@ export interface SidebarRailProps {
   onWidthChange?: (width: number) => void;
   /** TRAK-769: where this device remembers the person's fold ('1' folded, '0' open). Without it the rail starts open. */
   foldKey?: string;
+  /** Trak (TRAK-695): start as the icon rail even in a roomy shell, such as a tablet held sideways. It can still be
+   *  opened; that choice is not remembered. */
+  startFolded?: boolean;
   children: ReactNode;
 }
 
@@ -170,7 +173,7 @@ function PanelGlyph({ collapsed, reduce }: { collapsed: boolean; reduce: boolean
   </svg>;
 }
 
-export function SidebarRail({ label, brand, items, footerItem, profile, active, onSelect, title, trail, actions, afterBrand, narrow = false, sheetOpen = false, onSheetOpenChange, defaultOpen = {}, onWidthChange, foldKey, children }: SidebarRailProps) {
+export function SidebarRail({ label, brand, items, footerItem, profile, active, onSelect, title, trail, actions, afterBrand, narrow = false, sheetOpen = false, onSheetOpenChange, defaultOpen = {}, onWidthChange, foldKey, startFolded = false, children }: SidebarRailProps) {
   const baseId = useId();
   const prefersReduced = !!useReducedMotion();
   // The first measurement settles the layout before paint, so it never animates.
@@ -205,6 +208,8 @@ export function SidebarRail({ label, brand, items, footerItem, profile, active, 
 
   // A mid-width shell starts on the rail; crossing the threshold later folds or opens it once.
   const roomy = useRef<boolean | null>(null);
+  const startsFolded = useRef(startFolded);
+  startsFolded.current = startFolded;
   useLayoutEffect(() => {
     if (!frame) return;
     const fit = () => {
@@ -213,7 +218,7 @@ export function SidebarRail({ label, brand, items, footerItem, profile, active, 
       setFloating(floats);
       const next = width >= ROOMY;
       // A roomy shell opens, unless this person folded it last time (TRAK-769); a mid-width one always starts folded.
-      if (roomy.current !== next) { roomy.current = next; setCollapsed(!next || readFold(foldKey) === true); }
+      if (roomy.current !== next) { roomy.current = next; setCollapsed(!next || startsFolded.current || readFold(foldKey) === true); }
       // A panel left open while the shell narrows would cover the page, so it folds back to the rail.
       else if (floats) setCollapsed(true);
     };
@@ -230,7 +235,7 @@ export function SidebarRail({ label, brand, items, footerItem, profile, active, 
   function toggleRail() {
     setCollapsed(!collapsed);
     // Only a choice made where the rail starts open is remembered: a peek on a narrow window is not (TRAK-769 review).
-    if (roomy.current) writeFold(foldKey, !collapsed);
+    if (roomy.current && !startsFolded.current) writeFold(foldKey, !collapsed);
     setStatus(collapsed ? "sidebarExpanded" : "sidebarCollapsed");
   }
 
