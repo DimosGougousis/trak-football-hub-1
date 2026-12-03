@@ -68,7 +68,9 @@ async function coachBackend(context: BrowserContext, unexpected: string[], withM
     if (path.startsWith('/rest/v1/rpc/coach_squad_player_consent_required')) return json(false)
     // TRAK-312: the whole roster in one check; the ids still waiting.
     if (path.startsWith('/rest/v1/rpc/coach_squad_players_consent_pending')) return json([])
-    if (path === '/rest/v1/rpc/my_session_is_live' || path === '/rest/v1/rpc/feature_on') return json(true)
+    if (path === '/rest/v1/rpc/my_session_is_live') return json(true)
+    // TRAK-716: these screens are the clustered Squad list, so the picture tiles and pictures stay off.
+    if (path === '/rest/v1/rpc/feature_on') return json(!['squad_grid', 'player_pictures'].includes(req.postDataJSON()?.p_feature))
     // TRAK-350: the season plan's switch is on here, so Home asks for the squad's plan; there is none.
     if (path === '/rest/v1/season_plans') return json([])
     // TRAK-355: who the coach is watching; no one.
