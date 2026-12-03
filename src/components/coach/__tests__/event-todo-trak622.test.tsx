@@ -92,6 +92,14 @@ describe('TRAK-622: Add to To-do on an event', { timeout: 15_000 }, () => {
     await waitFor(() => expect(posted).toEqual([{ title: 'Collect the shirts · Team photo', due_on: '2026-12-01', urgent: false, calendar_event_id: 'ev-photo' }]))
   })
 
+  it('TRAK-710: on a phone it opens at its tallest height (85%), not at 45% with its buttons below the fold', async () => {
+    show(drinks)
+    await openPopup('Add Drinks to To-do')
+    // At the lowest of two stops the grabber would say "Expand sheet" (aria-expanded false); the only stop is the top one.
+    expect(screen.getByRole('button', { name: 'Collapse sheet' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByRole('button', { name: 'Expand sheet' })).toBeNull()
+  })
+
   it('Cancel closes it and saves nothing', async () => {
     show(drinks)
     const form = await openPopup('Add Drinks to To-do')
