@@ -21,6 +21,9 @@ import { useSharedPlans } from '@/components/coach/season-plan/useEvaluation'
 import { usePlayerFacts } from './usePlayerFacts'
 import type { SquadRoster } from './useSquadRoster'
 import { SquadByPosition } from './SquadByPosition'
+import { SquadGrid } from './SquadGrid'
+import { usePlayerPictures } from './usePlayerPictures'
+import { useFeature, useFeatureState } from '@/components/trak/parked'
 
 const GROUP: Record<string, PositionGroup> = { Goalkeeper: 'GK', Defender: 'DEF', Midfielder: 'MID', Attacker: 'ATT', Forward: 'ATT' }
 
@@ -51,6 +54,10 @@ export function PlayersTab({ roster, openId = null, report = false, sent = null,
   const laptop = useSideMenuScreen()
   const ids = useMemo(() => roster.players.map(p => p.id), [roster.players])
   const facts = usePlayerFacts(user?.id, ids)
+  // TRAK-716: picture tiles where the academy has squad_grid; nothing until the switch answers, so the old list never flashes.
+  const grid = useFeatureState('squad_grid')
+  const pictures = usePlayerPictures(ids)
+  const picturesOn = useFeature('player_pictures')
   const moves = useMemo(() => bandMoves(roster.assessments), [roster.assessments])
   const squadLabel = roster.squad ?? (roster.squads.length === 1 ? roster.squads[0] : null)
   const seasonPlan = useSeasonPlan(user?.id, squadLabel)
@@ -91,8 +98,11 @@ export function PlayersTab({ roster, openId = null, report = false, sent = null,
   const open = openId == null ? undefined : players.find(player => player.id === openId)
   return <>
     <div hidden={openId != null}>
-      <SquadByPosition players={roster.players} waiting={roster.consentPending} onOpen={onOpen}
-        flags={new Map(players.map(player => [player.id, player.flag]))} />
+      {!grid.known ? null : grid.on
+        ? <SquadGrid players={players} title={squadLabel ? t('coachSquad:squadPlayers', { squad: squadLabel }) : t('coachSquad:tabPlayers')}
+          pictures={pictures} onOpen={onOpen} />
+        : <SquadByPosition players={roster.players} waiting={roster.consentPending} onOpen={onOpen}
+          flags={new Map(players.map(player => [player.id, player.flag]))} />}
     </div>
     {openId != null && <div className="grid gap-4 pt-4">
       {laptop && <span className="arc"><Button variant="ghost" size="sm" onClick={onBack}><ChevronLeft size={16} aria-hidden="true" />{t('common:back')}</Button></span>}
@@ -106,7 +116,7 @@ export function PlayersTab({ roster, openId = null, report = false, sent = null,
         : sent ? <SentReport playerId={open.id} evaluationId={sent} name={open.name} coachId={user.id} />
         : <PlayerReport playerId={open.id} name={open.name} squad={squadOf.get(open.id) ?? squadLabel} coachId={user.id} />)
       : open && user ? <article aria-label={`${open.name}, ${open.position || t('coachSquad:noPositionYetLower')}`} className="grid gap-6 sm:gap-7">
-        <PlayerProfile player={open} squad={squadOf.get(open.id) ?? squadLabel} coachId={user.id}
+        <PlayerProfile player={open} squad={squadOf.get(open.id) ?? squadLabel} coachId={user.id} picture={picturesOn ? pictures.get(open.id) ?? null : undefined}
           facts={facts.data?.get(open.id)} factsFailed={facts.isError} onRetryFacts={() => { void facts.refetch() }}
           placement={seasonPlan.on ? { position: roster.players.find(p => p.id === open.id)?.position ?? null } : undefined}
           // TRAK-527: reports follow the evaluation, so only a squad whose plan is shared has one.

@@ -54,7 +54,8 @@ function coachReads(players: Record<string, unknown>[] = PLAYERS) {
     table('coach_sessions', []),
     rpc('coach_squad_player_consent_required', () => false),
     // TRAK-357: Squad as it is without the season plan; where it's on, Formations takes Attributes' place (formations-trak357).
-    rpc('feature_on', args => args.p_feature !== 'season_plan'),
+    // TRAK-716: the clustered list, so the picture tiles' switch is off.
+    rpc('feature_on', args => args.p_feature !== 'season_plan' && args.p_feature !== 'squad_grid'),
     rpc('coach_squad_season', () => []),
     // TRAK-263: the Players view's profile facts (TRAK-260).
     table('squad_player_profiles', []),
