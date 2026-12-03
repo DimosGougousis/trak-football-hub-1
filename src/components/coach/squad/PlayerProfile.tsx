@@ -59,10 +59,13 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
  * elsewhere. TRAK-546 (Kostas, 22 Nov): no "Season so far" radar here; the hexagon lives only in the report. Imad, 23 Oct: one row of cards, the latest first, swiping to
  * earlier ones, with no date line above them (the card's quick look has the date and session).
  */
-export function PlayerProfile({ player, squad, coachId, facts, factsFailed, onRetryFacts, placement, onViewReport, onOpenReport }: {
+export function PlayerProfile({ player, squad, coachId, picture, facts, factsFailed, onRetryFacts, placement, onViewReport, onOpenReport }: {
   player: SquadPlayer
   squad: string | null
   coachId: string
+  /** TRAK-716: where the academy has player_pictures, the coach's picture of the player (null: none yet), shown in
+   *  place of the drawn face. Undefined where the switch is off. */
+  picture?: string | null
   facts: PlayerFacts | undefined
   factsFailed: boolean
   onRetryFacts: () => void
@@ -114,14 +117,14 @@ export function PlayerProfile({ player, squad, coachId, facts, factsFailed, onRe
 
   // TRAK-617: the coach selects the face's avatar from it, except for a player still waiting for consent.
   const face = <span className="relative block size-20 shrink-0 rounded-full border-2 border-ink bg-surface shadow-sm sm:size-24">
-    <FaceDrawing name={player.name} playerId={player.id} />
+    {picture ? <img src={picture} alt="" className="absolute inset-0 size-full rounded-full object-cover" /> : <FaceDrawing name={player.name} playerId={player.id} />}
     {player.shirt != null && <span className="absolute -bottom-1 -right-1 min-w-8 rounded-lg border-2 border-surface bg-brand px-1.5 py-0.5 text-center text-sm font-black tabular-nums text-on-brand">
       <span className="sr-only">{t('coachSquad:shirtNumber')} </span>{player.shirt}
     </span>}
   </span>
   // The season plan's look: the face large, its shirt number on it, the name in black, position and squad as badges.
   const header = <div className={`${INNER} flex flex-wrap items-center gap-4 sm:gap-5`}>
-    {player.waiting ? face : <PlayerAvatarEditor playerId={player.id} name={player.name} coachId={coachId}>{face}</PlayerAvatarEditor>}
+    {player.waiting ? face : <PlayerAvatarEditor playerId={player.id} name={player.name} coachId={coachId} picture={picture}>{face}</PlayerAvatarEditor>}
     <div className="grid min-w-0 gap-2">
       {/* TRAK-428: a long name wraps beside the band, never cut ("Giourkas Sei…" on a phone). */}
       <h3 className="break-words text-2xl font-black tracking-tight text-ink sm:text-3xl">{player.name}</h3>

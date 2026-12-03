@@ -27,8 +27,10 @@ export function useParked() {
    TRAK-294 Training, and TRAK-350 the season plan. TRAK-441: family_look is
    the family app in the coach's look, read for a player or parent through
    family_feature_on (feature_on knows only a coach's academy). TRAK-602: announcements, a coach's posts to a squad.
-   TRAK-695: player_frame, the player app's seven sections in one frame, read for a player as family_look is. */
+   TRAK-695: player_frame, the player app's seven sections in one frame, read for a player as family_look is.
+   TRAK-716: squad_grid, Squad's players as picture tiles; player_pictures, a coach's pictures of their players. */
 export type Feature = 'events' | 'games' | 'training' | 'season_plan' | 'family_look' | 'tasks' | 'announcements' | 'player_frame'
+  | 'squad_grid' | 'player_pictures'
 
 export function useFeature(feature?: Feature): boolean {
   return useFeatureState(feature).on

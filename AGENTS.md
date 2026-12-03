@@ -78,7 +78,10 @@ remains hidden; the pilot uses `/coach/assess`. Existing AI handlers return
 - A player's avatar is the drawn face (`PlayerFace`), never a photo (G7). Its
   hair comes from the name unless the player's coach selected one
   (`squad_player_profiles`, TRAK-617); pass `playerId` on coach screens. Skin
-  tone is the same for every child and is never offered.
+  tone is the same for every child and is never offered. The one exception is
+  an academy with the `player_pictures` switch (TRAK-716): there a coach's
+  picture of their own player shows on Squad's tiles and the player's page,
+  coach screens only. Families never see it.
 - The consent screen must offer only choices the backend enforces. The
   unenforced "I can see their progress" box was removed for that reason
   (TRAK-145, notice `2026-10-09.1`); bump `CONSENT_NOTICE_VERSION` whenever the
