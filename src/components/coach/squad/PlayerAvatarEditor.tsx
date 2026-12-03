@@ -1,4 +1,4 @@
-import { useContext, useState, type FormEvent, type ReactNode } from 'react'
+import { useContext, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Pencil } from 'lucide-react'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
@@ -7,6 +7,8 @@ import { FaceDrawing, PlayerFaces } from '@/components/trak/PlayerFace'
 import { HAIR_COLOURS, HAIR_STYLE_COUNT, hairOf, type HairPick } from '@/lib/player-face'
 import { useTranslation } from '@/lib/i18n'
 import { useSavePlayerAvatar } from './usePlayerAvatars'
+import { RemoveIcon } from '@/components/trak/IconAction'
+import { useSavePlayerPicture } from './usePlayerPictures'
 
 /** In HAIR_STYLE_COUNT's order (the drawing's crop, short and curls). */
 const STYLE_WORD = ['coachSquad:hairCrop', 'coachSquad:hairShort', 'coachSquad:hairCurls'] as const
@@ -27,7 +29,7 @@ function current(name: string, pick: HairPick | null): HairPick {
  * the same for every child (Tarek, 3 Nov), so it is not offered. "Automatic" returns the face from the name. Only the
  * coach sees it; the player's own screens keep the face from their name.
  */
-export function PlayerAvatarEditor({ playerId, name, coachId, children }: { playerId: string; name: string; coachId: string; children: ReactNode }) {
+export function PlayerAvatarEditor({ playerId, name, coachId, picture, children }: { playerId: string; name: string; coachId: string; picture?: string | null; children: ReactNode }) {
   const { t } = useTranslation()
   const saved = useContext(PlayerFaces).get(playerId) ?? null
   const [open, setOpen] = useState(false)
@@ -35,6 +37,20 @@ export function PlayerAvatarEditor({ playerId, name, coachId, children }: { play
   const save = useSavePlayerAvatar(coachId)
   const first = name.split(' ')[0]
   const shown = current(name, draft)
+  // TRAK-716: where the academy has player_pictures (`picture` is then a URL or null), the coach adds, changes or removes
+  // the player's picture here too. It saves at once; the face below stays for when there is no picture.
+  const pictures = picture !== undefined
+  const savePicture = useSavePlayerPicture()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const putPicture = (file: File | null) => savePicture.mutate({ id: playerId, file }, {
+    onSuccess: () => { toast.success(t(file ? 'coachSquad:savedPicture' : 'coachSquad:removedPicture', { name: first })); setOpen(false) },
+    onError: () => toast.error(t('coachSquad:couldntSave')),
+  })
+  const choose = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (file) putPicture(file)
+  }
 
   const onOpenChange = (next: boolean) => { if (next) setDraft(saved); setOpen(next) }
   const submit = (event: FormEvent) => {
@@ -47,7 +63,7 @@ export function PlayerAvatarEditor({ playerId, name, coachId, children }: { play
   const option = (on: boolean) => `rounded-full border-2 transition-colors ${RING} ${on ? 'border-brand' : 'border-line'}`
 
   // TRAK-566: opens at 92%, as the page's other sheets do.
-  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:avatarTitle', { name: first })} description={t('coachSquad:avatarOnlyYou')} initialDetent={1}
+  return <BottomSheet className="arc" open={open} onOpenChange={onOpenChange} title={t('coachSquad:avatarTitle', { name: first })} description={t(pictures ? 'coachSquad:pictureOnlyYou' : 'coachSquad:avatarOnlyYou')} initialDetent={1}
     trigger={<button type="button" aria-label={t('coachSquad:editAvatarOf', { name: first })} title={t('coachSquad:editAvatarOf', { name: first })}
       className={`group relative block rounded-full ${RING}`}>
       {children}
@@ -56,6 +72,13 @@ export function PlayerAvatarEditor({ playerId, name, coachId, children }: { play
       </span>
     </button>}>
     <form onSubmit={submit} className="grid gap-6 pb-4">
+      {pictures && <div className="flex items-center justify-center gap-2">
+        <input ref={fileInput} type="file" accept="image/*" hidden onChange={choose} />
+        <Button type="button" variant="secondary" loading={savePicture.isPending} onClick={() => fileInput.current?.click()}>
+          {t(picture ? 'coachSquad:changePicture' : 'coachSquad:addPicture')}
+        </Button>
+        {picture && <RemoveIcon label={t('coachSquad:removePicture')} disabled={savePicture.isPending} onClick={() => putPicture(null)} />}
+      </div>}
       <span className="relative mx-auto block size-24 rounded-full border-2 border-ink bg-surface" role="img" aria-label={t('coachSquad:avatarPreview', { name: first })}>
         <FaceDrawing name={name} hair={shown} />
       </span>

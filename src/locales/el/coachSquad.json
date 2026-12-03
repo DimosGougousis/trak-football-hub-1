@@ -401,5 +401,15 @@
   "hairBrown": "Καστανό",
   "hairLightBrown": "Ανοιχτό καστανό",
   "hairCharcoal": "Ανθρακί",
-  "savedAvatar": "Το άβαταρ αποθηκεύτηκε: {{name}}"
+  "savedAvatar": "Το άβαταρ αποθηκεύτηκε: {{name}}",
+  "sortPlayers": "Ταξινόμηση παικτών",
+  "sortPosition": "Θέση",
+  "sortNumber": "Αριθμός",
+  "sortName": "Όνομα",
+  "addPicture": "Προσθήκη φωτογραφίας",
+  "changePicture": "Αλλαγή φωτογραφίας",
+  "removePicture": "Αφαίρεση φωτογραφίας",
+  "savedPicture": "Η φωτογραφία αποθηκεύτηκε: {{name}}",
+  "removedPicture": "Η φωτογραφία αφαιρέθηκε: {{name}}",
+  "pictureOnlyYou": "Τη βλέπετε μόνο εσείς."
 }
