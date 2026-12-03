@@ -10,6 +10,8 @@ import { isCancelled, type EventRow } from '@/lib/coach-events'
 import { venueName } from '@/lib/venue-link'
 import { gameWhen } from '@/components/coach/games/useGames'
 import { EventLogistics } from '@/components/coach/EventLogistics'
+import { EventTodoSlot } from '@/components/coach/EventTodo'
+import { NEXT_STEP_SMALL } from '@/components/coach/next-step'
 import { useDraftActions } from '@/components/coach/useDraftActions'
 import { CoachTrail } from '@/components/coach/CoachTrail'
 import { LoadError, WIDE_COLUMN } from '@/components/trak'
@@ -59,6 +61,7 @@ export default function CoachEvent() {
 
 function EventPage({ row }: { row: EventRow }) {
   const { t } = useTranslation()
+  const { user } = useAuth()
   const wide = useSideMenuScreen()
   const draft = useDraftActions(row, '/coach/schedule')
   const { day, time, academy } = gameWhen(row)
@@ -74,6 +77,9 @@ function EventPage({ row }: { row: EventRow }) {
         {row.squad && <span><Users {...metaIcon} />{row.squad}</span>}
       </>}
       primary={draft.publish} menu={draft.remove ? [draft.remove] : undefined}>
+      {/* TRAK-709: the Events card's Add to To-do (TRAK-623), here too. Only an "Other" event asks for the coach's to-dos;
+          the row is empty, so hidden, once the event is cancelled or over. */}
+      {row.event_type === 'other' && <div className="flex pt-4 empty:hidden"><EventTodoSlot row={row} coachId={user?.id} variant="secondary" size={NEXT_STEP_SMALL} /></div>}
       <EventLogistics row={row} />
     </PageHeader>
   )
