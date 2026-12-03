@@ -40,22 +40,23 @@ export function SquadGrid({ players, title, pictures, onOpen }: {
     .filter(p => (group === 'ALL' || p.group === group) && (!q || `${p.name} ${p.shirt ?? ''}`.toLowerCase().includes(q)))
     .sort(SORTS[sort])
 
-  return <section aria-label={title} className="grid gap-4 pt-2">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2.5 text-2xl font-black tracking-tight text-ink">
-        {title} <span className="rounded-full bg-raised px-2.5 py-0.5 text-sm font-semibold tabular-nums text-ink-2">{players.length}</span>
-      </h2>
+  return <section aria-label={title} className="grid grid-cols-1 gap-4 pt-2">
+    {/* On a phone the page's squad badge already says the squad and its count: nothing said twice. */}
+    <h2 className="hidden items-center gap-2.5 text-2xl font-black tracking-tight text-ink laptop:flex">
+      {title} <span className="rounded-full bg-raised px-2.5 py-0.5 text-sm font-semibold tabular-nums text-ink-2">{players.length}</span>
+    </h2>
+
+    <div className="flex items-center gap-3">
+      <label className={`flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border-2 border-line bg-surface px-4 text-ink-2 focus-within:border-ink`}>
+        <Search size={18} aria-hidden="true" />
+        <input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label={t('coachSquad:searchPlayers')}
+          placeholder={t('coachSquad:searchPlaceholder')} className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-3" />
+      </label>
       <select aria-label={t('coachSquad:sortPlayers')} value={sort} onChange={event => setSort(event.target.value as Sort)}
-        className={`min-h-10 rounded-full border-2 border-line bg-surface px-3.5 text-sm font-semibold text-ink ${FOCUS}`}>
+        className={`min-h-11 shrink-0 rounded-full border-2 border-line bg-surface px-3.5 text-sm font-semibold text-ink ${FOCUS}`}>
         {(Object.keys(SORT_WORD) as Sort[]).map(key => <option key={key} value={key}>{t(SORT_WORD[key])}</option>)}
       </select>
     </div>
-
-    <label className={`flex min-h-11 items-center gap-2.5 rounded-full border-2 border-line bg-surface px-4 text-ink-2 focus-within:border-ink`}>
-      <Search size={18} aria-hidden="true" />
-      <input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label={t('coachSquad:searchPlayers')}
-        placeholder={t('coachSquad:searchPlaceholder')} className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-3" />
-    </label>
 
     <div role="group" aria-label={t('coachSquad:filterByPosition')} className="flex flex-wrap gap-2">
       <button type="button" aria-pressed={group === 'ALL'} className={PILL(group === 'ALL')} onClick={() => setGroup('ALL')}>{t('coachSquad:filterAll')}</button>
