@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
 import { aboutWord, answerWord, dueLabel, fromCoach, taskGroup, type MyTask } from '@/lib/tasks'
 import { useTranslation } from '@/lib/i18n'
-import { ConfirmButton } from './ConfirmButton'
+import { AnswerButton } from './AnswerButton'
 
 /* TRAK-669 (coach–player rename 2/6, Makis's contract): one task on the player's My tasks (TRAK-579), moved here from
    MyTasks.tsx unchanged. Updated when the coach has changed what it's about; its title, who it's from and when it's
-   due on the academy's clock; and its one answer (ConfirmButton), with Undo until it's due.
+   due on the academy's clock; and its one answer (AnswerButton, TRAK-697), with Undo until it's due.
    TRAK-677: in the language showing, and "From Coach · Training plan" says what it's about (Makis's rules).
    Kostas, 1 Dec: a row in My tasks' one box, under a thin line: what, who and when, then the answer under them, so
    every line stays whole on a phone. */
@@ -36,8 +36,9 @@ export function TaskCard({ task, offline, onAnswer, line = true }: {
           : <p className="text-sm text-ink-3">{[fromCoach(task.coach_name), aboutWord(task.source_type), task.due_at && dueLabel(task.due_at, task.time_zone)].filter(Boolean).join(' · ')}</p>}
       </div>
       <div>
-        <ConfirmButton label={label} name={task.title} answered={task.answered} outdated={task.outdated} disabled={offline}
-          onAnswer={() => onAnswer(false)} onUndo={() => onAnswer(true)} />
+        {/* TRAK-697: AnswerButton, filled as before (primary); Undo until it's due. */}
+        <AnswerButton primary label={label} name={task.title} answered={task.answered} outdated={task.outdated} disabled={offline}
+          undoUntil={task.due_at} onAnswer={() => onAnswer(false)} onUndo={() => onAnswer(true)} />
       </div>
     </article>
   )
