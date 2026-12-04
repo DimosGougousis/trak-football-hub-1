@@ -18,7 +18,7 @@ import { usePlayerShirt } from '@/lib/player-shirt'
 import { bandOfScore, overallOf, ratingsOn, useFamilyReports } from '@/lib/player-report'
 import { useMySeason } from '@/lib/my-season'
 import { ShirtBadge } from '@/components/player/ShirtBadge'
-import { setPlayerTheme, usePlayerTheme } from '@/lib/player-theme'
+import { setPlayerTheme, usePlayerPalette, usePlayerTheme } from '@/lib/player-theme'
 
 /* TRAK-695 (Player frame 1/14, index TRAK-690; Imad, 2 Dec): the player app's seven sections in one frame, from
    shell.js in player_app_proposal_gold.html, behind the academy's player_frame switch. Structure only: today's look,
@@ -129,13 +129,16 @@ export function PlayerFrame() {
   const look = useFeature('player_look')
   const playerTheme = usePlayerTheme()
   const dark = look && playerTheme === 'dark'
+  // The Application theme (Profile): which dark colours. Next-gen is the look's own; the others are data-palette.
+  const palette = usePlayerPalette()
   useLayoutEffect(() => {
     if (!dark) return
     const root = document.documentElement
     root.classList.add('trak-nextgen')
     root.dataset.theme = 'dark'
-    return () => { root.classList.remove('trak-nextgen'); delete root.dataset.theme }
-  }, [dark])
+    if (palette !== 'nextgen') root.dataset.palette = palette
+    return () => { root.classList.remove('trak-nextgen'); delete root.dataset.theme; delete root.dataset.palette }
+  }, [dark, palette])
   // TRAK-726: in the look the frame carries the player: his shirt number (the badge), squad and academy, and in More his
   // latest level and position. Read only where the look is on.
   const shirt = usePlayerShirt(look ? user?.id : undefined).data

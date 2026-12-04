@@ -414,7 +414,7 @@ function Bare({ children }: { label: string; children: ReactNode }) {
  * so Trak opens in it on every phone and laptop the person signs in on (AccountLanguage). If the words can't load
  * (offline), nothing changes. If only the account save fails, this device keeps the new language and says so.
  */
-function LanguageChoice({ userId }: { userId: string }) {
+export function LanguageChoice({ userId }: { userId: string }) {
   const { t, language } = useLanguage()
   const { refreshProfile } = useAuth()
   const busy = useRef(false)
@@ -458,7 +458,7 @@ type SwitchColumn = 'event_reminders' | 'cant_make_it_alerts'
  * No row means on. Shows only what the database confirmed; a failed read
  * offers a retry rather than a switch that may be wrong.
  */
-function EventReminders({ userId }: { userId: string }) {
+export function EventReminders({ userId }: { userId: string }) {
   return <NotificationSwitch userId={userId} column="event_reminders" words="eventReminders" />
 }
 
