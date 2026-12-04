@@ -1,6 +1,7 @@
 /**
- * TRAK-698 (Player frame 4/14, index TRAK-690): with the player_frame switch on, Home shows seven parts in this order:
- * today's line, This week, My tasks, This season, My development, Season so far, Latest from your coach. Each links
+ * TRAK-698 (Player frame 4/14, index TRAK-690): with the player_frame switch on, Home shows five parts in this order:
+ * today's line, This week, My tasks, My development, Latest from your coach (TRAK-752 took This season and Season so
+ * far off). Each links
  * where the issue says. With the switch off, Home is today's. Test people are footballers.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -64,32 +65,26 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); localStorage.clear() })
 const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 describe('TRAK-698: Home in the player frame', () => {
-  it('switch on: the seven parts in order, each linking where it should', async () => {
+  it('switch on: the five parts in order, each linking where it should', async () => {
     renderApp('/player/home')
     const latest = await screen.findByRole('region', { name: 'Latest from your coach' }, { timeout: 8000 })
     const parts = [
       await screen.findByText('Training today at 17:00. Bring: Blue kit and water.'),
       await screen.findByText('This week'),
       await screen.findByRole('region', { name: 'My tasks' }),
-      screen.getByRole('region', { name: 'This season' }),
       screen.getByRole('region', { name: 'My development' }),
-      screen.getByRole('region', { name: 'Season so far' }),
       latest,
     ]
     for (let i = 1; i < parts.length; i++) expect(before(parts[i - 1], parts[i]), `part ${i} before part ${i + 1}`).toBe(true)
 
-    const season = parts[3] as HTMLElement
-    expect(await within(season).findByText('Midfielder, U18')).toBeInTheDocument()
-    expect(within(season).getByText('Up from Steady in October')).toBeInTheDocument()
-    expect(within(season).getByRole('link', { name: 'Match vs Rehearsal FC (away)' })).toHaveAttribute('href', '/player/events/ev-match')
-
-    const dev = parts[4] as HTMLElement
+    const dev = parts[3] as HTMLElement
     expect(await within(dev).findByText('Scans before receiving')).toBeInTheDocument()
     expect(within(dev).queryByText('Screens the back four')).toBeNull()
     expect(within(dev).getByRole('link', { name: /Open my objectives/ })).toHaveAttribute('href', '/player/development/objectives')
 
-    const tiles = within(parts[5] as HTMLElement).getAllByRole('link')
-    expect(tiles.map(tile => tile.getAttribute('href'))).toEqual(['/player/stats', '/player/stats', '/player/stats'])
+    // TRAK-752: This season and Season so far are off Home.
+    expect(screen.queryByRole('region', { name: 'This season' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Season so far' })).toBeNull()
 
     expect(within(latest).getByText('Great month. Keep scanning.')).toBeInTheDocument()
     expect(within(latest).getByRole('link', { name: /Read your report/ })).toHaveAttribute('href', '/player/development/reports/ev-nov')
