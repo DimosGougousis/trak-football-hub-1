@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useNavigate, type NavigateOptions } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { NEW_EVENT, createDay } from '@/lib/create-day'
 import { ClipboardPen, Plus, CalendarPlus, ListChecks, Megaphone } from 'lucide-react'
 import { toast } from 'sonner'
@@ -20,6 +21,7 @@ import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import { useCoachSquad } from '@/lib/coach-squad'
 import { useCreateSaved } from './coach-frame-context'
 import { CoachTaskCompose } from '@/pages/coach/CoachTaskCompose'
+import { AnnouncementForm } from './AnnouncementForm'
 import { currentLanguage, useTranslation } from '@/lib/i18n'
 
 /* TRAK-182 part 8 (Imad, 15 Oct): the coach's "+" opens a menu, then the
@@ -37,11 +39,11 @@ import { currentLanguage, useTranslation } from '@/lib/i18n'
    page, where the rest is filled in a group at a time; the 4-step form is gone. A match already played or a training
    already held is saved published and opened on its evaluation or its register, as that form did (TRAK-288, TRAK-426). */
 type Kind = 'training' | 'match' | 'other'
-type View = 'fab' | 'menu' | 'event' | 'task'
+type View = 'fab' | 'menu' | 'event' | 'task' | 'announcement'
 
 /* TRAK-711 (Imad, 3 Dec): on a laptop, each of Create's actions opens in a pop-up in the middle of the screen, the
    page dimmed behind it. A face listed here does; the others still grow out of the button. A phone doesn't change. */
-const DIALOG_FACES: ReadonlySet<string> = new Set<View>(['event'])
+const DIALOG_FACES: ReadonlySet<string> = new Set<View>(['event', 'announcement'])
 
 const field = 'w-full rounded-xl border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-primary'
 
@@ -87,6 +89,7 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
   const { t } = useTranslation()
   // TRAK-176: a new event belongs to the squad picked; wait until the squads are known.
   const coachSquad = useCoachSquad(user?.id)
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const keyboard = useKeyboardInset()
   // Events switched off for the academy (TRAK-124): New event says "Coming soon", as Schedule does.
@@ -179,7 +182,8 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
     else if (id === 'event') { if (eventsOn) show('event'); else { close(); comingSoon() } }
     else if (id === 'task') show('task')
     // TRAK-670: from "+", the page stays on its form; its menu row opens it at what was posted.
-    else if (id === 'announcement') go('/coach/announcements', { state: { write: true } })
+    // TRAK-714: on a laptop it opens in the pop-up and the coach stays on their page; a phone still goes to the page.
+    else if (id === 'announcement') { if (laptop) show('announcement'); else go('/coach/announcements', { state: { write: true } }) }
   }
   const rows: MorphRow[] = [
     // Imad, 16 Oct (Kostas's item 9): assessing is one of the coach's quick actions.
@@ -228,7 +232,10 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
   // TRAK-406: "+ Create" is as wide as its word in the language showing ("+ Δημιουργία" is wider), at least 104 px.
   const topWidth = useTopButtonWidth(t('nav:create'))
   const faces: MorphFace[] = [{ id: 'event', title: t('coachSchedule:newEvent'), content: eventFace },
-    { id: 'task', title: t('coachTasks:sendTask'), content: <CoachTaskCompose className={pickers} onSent={close} /> }]
+    { id: 'task', title: t('coachTasks:sendTask'), content: <CoachTaskCompose className={pickers} onSent={close} /> },
+    // Posted: the pop-up closes, and Announcements reads its list again when it next shows.
+    ...(laptop ? [{ id: 'announcement', title: t('coachTasks:newAnnouncement'), content: <AnnouncementForm inPopup squads={coachSquad.squads}
+      picked={coachSquad.squad} known={coachSquad.ready} onPosted={() => { close(); void queryClient.invalidateQueries({ queryKey: ['coach-announcements'] }) }} /> }] : [])]
   const inDialog = (id: string) => laptop && DIALOG_FACES.has(id)
   // While a face is in the pop-up, the button stays closed behind it.
   const dialogFace = faces.find(face => face.id === view && inDialog(face.id))
