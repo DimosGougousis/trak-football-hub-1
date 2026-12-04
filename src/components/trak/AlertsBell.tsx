@@ -1,6 +1,7 @@
 import { useReducer, type ReactNode } from 'react'
 import { NotificationCenter, type NotificationItem } from '@/components/arc/notification-center/notification-center'
 import { alertKey, dismissAlert, isAlertRead, readBellState, relativeLabel, setAlertRead } from '@/lib/alert-read-state'
+import { useSeenMarks } from '@/lib/seen-marks'
 
 export interface BellAlert {
   id: string
@@ -32,6 +33,8 @@ export function AlertsBell({ alerts, storageKey, notice, onOpen }: {
   notice?: ReactNode
   onOpen?: () => void
 }) {
+  // TRAK-681 fix 11: draw again when what was seen arrives from the account.
+  useSeenMarks()
   const [, stored] = useReducer((n: number) => n + 1, 0)
   if (!storageKey) return null
   const state = readBellState(storageKey)

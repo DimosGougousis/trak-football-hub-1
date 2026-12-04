@@ -11,6 +11,7 @@ import { trackEvent } from '@/lib/telemetry'
 import { useFamilyLook } from '@/components/trak/FamilyFrame'
 import { reportAlert, useFamilyReports } from '@/lib/player-report'
 import { useTranslation } from '@/lib/i18n'
+import { useSeenMarks } from '@/lib/seen-marks'
 
 /* TRAK-74 (decision 25 Sep): the parent's alerts are a bell on Home instead of
    a tab. It counts the selected child's matches, assessments and events
@@ -20,6 +21,8 @@ import { useTranslation } from '@/lib/i18n'
    parked (TRAK-31). TRAK-163: the panel is Arc's notification center. */
 
 export function ParentAlertsBell() {
+  // TRAK-681 fix 11: draw again when what was seen arrives from the account.
+  useSeenMarks()
   const navigate = useNavigate()
   // Live run, 19 Oct (Tarek): the event page's Back returns where the bell was opened (Home).
   const { pathname } = useLocation()

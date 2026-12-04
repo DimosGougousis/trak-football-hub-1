@@ -49,6 +49,8 @@ async function playerBackend(context: BrowserContext, hasMatches: boolean, unexp
     // TRAK-441: the academy's family_look switch, off: today's Home.
     if (path === '/rest/v1/rpc/family_feature_on') return json(false)
     if (['child_events', 'get_player_invites_for_current_user', 'season_plan_for_player', 'my_tasks', 'child_training_plan'].some(rpc => path === `/rest/v1/rpc/${rpc}`)) return json([])
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (path === '/rest/v1/user_seen_marks') return route.fulfill(req.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${req.method()} ${path}`)
     return route.fulfill({ status: 500, body: 'Unmocked request blocked' })
   })

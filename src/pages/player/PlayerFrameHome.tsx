@@ -26,6 +26,7 @@ import { localTodayISO } from '@/lib/event-time'
 import { rosterSquad } from '@/lib/roster-squad'
 import { wasOpened } from '@/lib/games/news'
 import { useTranslation } from '@/lib/i18n'
+import { useSeenMarks } from '@/lib/seen-marks'
 
 /* TRAK-698 (Player frame 4/14, index TRAK-690; Imad, 2 Dec): Home inside the player frame, in home.js's order: today's
    line, This week, My tasks, This season, My development, Season so far, Latest from your coach. Structure only (R1):
@@ -169,6 +170,8 @@ function SeasonSoFarPart({ childId }: { childId: string }) {
 }
 
 function LatestFromCoach({ childId }: { childId: string }) {
+  // TRAK-681 fix 11: draw again when what was seen arrives from the account.
+  useSeenMarks()
   const { t } = useTranslation()
   return <Section label={t('common:latestFromCoach')} read={useFamilyReports(childId, true)} empty={t('common:noReportYet')} lines={4}>
     {reports => {

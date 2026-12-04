@@ -49,6 +49,8 @@ for (const role of ['player', 'coach', 'club'] as const) {
         '/rest/v1/notification_settings',
         // TRAK-654: the players' avatars (TRAK-617), read where their faces show; none set.
         '/rest/v1/squad_player_profiles'].includes(url.pathname)) return json([])
+      // TRAK-741: what the person has already seen, saved on their account; none here.
+      if (url.pathname === '/rest/v1/user_seen_marks') return route.fulfill(request.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
       unexpected.push(request.method() + ' ' + url.pathname)
       return json({ message: 'Unmocked request blocked' }, 500)
     })

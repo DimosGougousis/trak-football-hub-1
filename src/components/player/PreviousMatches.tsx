@@ -8,6 +8,7 @@ import { COMPETITION_WORD } from '@/lib/games/match-words'
 import { matchResult } from '@/lib/games/results'
 import { wasOpened } from '@/lib/games/news'
 import type { ParentMatch } from '@/lib/parent-data'
+import { useSeenMarks } from '@/lib/seen-marks'
 
 /* TRAK-441 slice 4 (mockup, Imad 12 Nov): a child's played matches in one list card, newest first: who, the day and
    the competition, "Review in" while the coach's review hasn't been opened on this device (as the match page's New),
@@ -25,6 +26,8 @@ export function PreviousMatches({ matches, reviewed, readerId, childId, open }: 
   /** Where a row goes, given its review's event when there is one. */
   open: (match: ParentMatch, eventId: string | undefined) => { to: string; state?: unknown }
 }) {
+  // TRAK-681 fix 11: draw again when what was seen arrives from the account.
+  useSeenMarks()
   const { t } = useTranslation()
   const [all, setAll] = useState(false)
   if (!matches.length) return null

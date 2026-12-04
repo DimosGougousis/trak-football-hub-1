@@ -62,6 +62,8 @@ async function backend(context: BrowserContext, unexpected: string[], squads: st
     if (path === '/rest/v1/rpc/stuck_player_objectives') return json([])
     // Every other read is empty: this is about the card, not the rest of Home.
     if (path.startsWith('/rest/v1/') && (method === 'GET' || path.startsWith('/rest/v1/rpc/'))) return json([])
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (path === '/rest/v1/user_seen_marks') return route.fulfill(method === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${method} ${path}`)
     return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Unmocked request blocked"}' })
   })

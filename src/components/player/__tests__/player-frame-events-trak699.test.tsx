@@ -88,8 +88,9 @@ describe('TRAK-699: Events in the player frame', () => {
     expect(rondos.className).toContain('line-through')
     fireEvent.click(rondos)
     expect(window.location.pathname).toBe('/player/events/ev-today')
-    // Until slice 6 builds the pop-up, the list stays where it is.
-    expect(await region('Coming up')).toBeInTheDocument()
+    // TRAK-704: it opens in its pop-up, over the list, which stays drawn behind it.
+    expect(await screen.findByRole('dialog', {}, { timeout: 8000 })).toBeInTheDocument()
+    expect(screen.getByText('Coming up')).toBeInTheDocument()
   }, 20_000)
 
   it("switch off: the route opens today's Home", async () => {

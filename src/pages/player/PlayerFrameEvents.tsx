@@ -1,20 +1,26 @@
 import { cloneElement, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { endOfMonth, format, startOfMonth } from 'date-fns'
 import { ChevronRight } from 'lucide-react'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
-import { MobileShell } from '@/components/trak'
+import { LoadError, MobileShell } from '@/components/trak'
 import { Badge } from '@/components/arc/badge/badge'
 import { Calendar } from '@/components/arc/calendar/calendar'
+import { Skeleton } from '@/components/arc/skeleton/skeleton'
 import { DayEvents, type StripEvent } from '@/components/trak/WeekStrip'
-import { updatedWords } from '@/components/trak/UpdatedBadge'
+import { UpdatedBadge, updatedWords } from '@/components/trak/UpdatedBadge'
 import { Section } from '@/components/player/Section'
-import { DetailLink, FROM_LIST } from '@/components/player/DetailOverList'
-import { changedEventZones, useMyTasks } from '@/lib/tasks'
+import { DetailLink, DetailOverList, FROM_LIST } from '@/components/player/DetailOverList'
+import { EventDetails } from '@/components/player/EventDetails'
+import { TrainingPlan } from '@/components/player/TrainingPlan'
+import { SharedGamePlan } from '@/components/player/SharedGamePlan'
+import { CantMakeIt } from '@/components/parent/CantMakeIt'
+import { changedEventZones, eventTimeZone, useMyTasks, useSeenOnOpen } from '@/lib/tasks'
+import { usePlayerPlan } from '@/lib/player-plans'
 import { CANCELLED_COLOR, EVENT_COLOR } from '@/lib/coach-events'
-import { eventDay, eventHeading, eventTime, toPlayerEvent, useUpcomingEvents, type PlayerEvent } from '@/lib/player-events'
+import { eventDay, eventHeading, eventTime, toPlayerEvent, useOpenedEvent, useReportsOwnAbsence, useUpcomingEvents, type PlayerEvent } from '@/lib/player-events'
 import { venueName } from '@/lib/venue-link'
 import { useTranslation } from '@/lib/i18n'
 
@@ -22,8 +28,9 @@ import { useTranslation } from '@/lib/i18n'
    (schedulePage, monthGrid): one column. TRAK-740 (Kostas, 4 Dec): two parts, not three. This week stays on Home only:
    with Coming up and the month it showed the same events three times. Coming up is the next 5 events from today, cancelled ones left out, a changed one marked
    Updated. Month is today's calendar (TRAK-171): Monday first, today marked, a dot per event in its day and the chosen
-   day's events under it, a cancelled one struck through. Every event opens /player/events/<id>, the pop-up slice 6
-   (TRAK-704) builds. Structure only (R1). Switch off: this route opens Home; Trainings, Matches and the calendar stay. */
+   day's events under it, a cancelled one struck through. Every event opens /player/events/<id>, its pop-up over the
+   list (TRAK-704, EventPopUp). Structure only (R1). Switch off: this route opens Home; Trainings, Matches, the calendar
+   and /player/event/<id> stay. */
 
 const LIST = '/player/events'
 const eventPath = (event: { id: string }) => `${LIST}/${encodeURIComponent(event.id)}`
@@ -91,17 +98,56 @@ function Month({ childId, open }: { childId: string; open: (event: StripEvent) =
   </Section>
 }
 
+/** A training's plan, or its empty line before the coach shares one (R7). */
+function PlanPart({ event }: { event: PlayerEvent }) {
+  const { t } = useTranslation()
+  return <Section read={usePlayerPlan(event.id)} what={t('common:theTrainingPlan')} empty={t('common:noTrainingPlanYet')}>
+    {() => <TrainingPlan event={event} />}
+  </Section>
+}
+
+/** TRAK-704 (slice 6): one event over the list. Its facts; a training's plan, or a match's game plan with the player's
+ *  role first, then what the team will try; Can't make it at the foot for a player who reports their own absence
+ *  (TRAK-183). A cancelled event says so with the coach's reason, and has no plan and no answer. Opening it records that
+ *  the player saw the coach's change (TRAK-580). A played match's evaluation is Matches' (slice 9). */
+function EventPopUp({ opened, userId }: { opened: ReturnType<typeof useOpenedEvent>; userId: string }) {
+  const { t } = useTranslation()
+  const forThemselves = useReportsOwnAbsence(userId)
+  const { current, retry } = opened
+  const event = current?.event
+  const sawChange = useSeenOnOpen(event?.id)
+  const zone = eventTimeZone(useMyTasks().data, event?.id)
+  if (!current) return <Skeleton loading lines={4} label={t('common:loading')}>{null}</Skeleton>
+  if (current.failed) return <LoadError what={t('common:thisEvent')} onRetry={retry} />
+  if (!event) return <p className="m-0 pb-6 text-[15px] text-ink-2">{t('common:eventGone')}</p>
+  const on = event.status !== 'cancelled'
+  const updated = sawChange && on && event.updatedAt ? <UpdatedBadge at={event.updatedAt} timeZone={zone} /> : null
+  return <div className="grid gap-6 pb-6">
+    <EventDetails event={event} changes={current.changes} updated={updated} heading={false} />
+    {on && event.kind === 'training' && <PlanPart event={event} />}
+    {on && <SharedGamePlan event={event} childId={userId} childName="" as="player" jobFirst />}
+    {forThemselves && <CantMakeIt event={event} child={{ id: userId, name: 'you' }} self />}
+  </div>
+}
+
 export default function PlayerFrameEvents() {
+  const { t } = useTranslation()
   const { user } = useAuth()
+  const { id } = useParams()
   const navigate = useNavigate()
   // TRAK-580: Coming up's "Updated", as on Home.
   const changed = changedEventZones(useMyTasks().data)
+  const opened = useOpenedEvent(user?.id, id)
   if (!user) return null
   const open = (event: { id: string }) => navigate(eventPath(event), { state: FROM_LIST })
+  const shown = opened.current?.event
   return <MobileShell>
     <div className="grid gap-6 pb-4 laptop:gap-8">
       <ComingUp childId={user.id} changed={changed} />
       <Month childId={user.id} open={open} />
     </div>
+    <DetailOverList list={LIST} title={shown ? eventHeading(shown) : t('nav:events')}>
+      <EventPopUp opened={opened} userId={user.id} />
+    </DetailOverList>
   </MobileShell>
 }

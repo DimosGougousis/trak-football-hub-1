@@ -13,6 +13,7 @@ import { FamilyLook, useFamilyAcademy, type FramePage } from '@/components/trak/
 import { FamilyFramed } from '@/components/trak/NavBar'
 import { OfflineBanner, PageSaysOffline } from '@/components/player/OfflineBanner'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
+import { useUpcomingEvents, type PlayerEvent } from '@/lib/player-events'
 import { useTranslation } from '@/lib/i18n'
 
 /* TRAK-695 (Player frame 1/14, index TRAK-690; Imad, 2 Dec): the player app's seven sections in one frame, from
@@ -85,9 +86,12 @@ function useMedia(query: string) {
   return matches
 }
 
+const NO_EVENTS: PlayerEvent[] = []
+
 export function PlayerFrame() {
   const { t } = useTranslation()
   const { user, profile } = useAuth()
+  const upcoming = useUpcomingEvents(user?.id ?? '')
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const wide = useSideMenuScreen()
@@ -115,7 +119,8 @@ export function PlayerFrame() {
   const active = page?.under ? sectionOf(page.under) : sectionOf(pathname)
   const current = PLAYER_SECTIONS.find(section => section.id === active)!
   const title = page?.title ?? label(current)
-  const bell = user ? <PlayerHomeBell key={user.id} userId={user.id} look events={[]} /> : null
+  // TRAK-707: the bell has his events from today on (as Home and Events read them), each opening its pop-up.
+  const bell = user ? <PlayerHomeBell key={user.id} userId={user.id} look frame events={upcoming.data ?? NO_EVENTS} /> : null
   const go = (id: string) => { const section = PLAYER_SECTIONS.find(s => s.id === id); if (section) navigate(section.path) }
   const brand = academy?.name || t('nav:trak')
   // TRAK-697 (R7): one offline banner at the top of every page; the page's parts don't say it again.
