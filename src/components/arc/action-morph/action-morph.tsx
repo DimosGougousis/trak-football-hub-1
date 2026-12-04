@@ -2,7 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MutableRefObject, ReactNode } from "react";
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion } from "motion/react";
 import type { Transition, Variants } from "motion/react";
 import { ArrowLeft, X } from "lucide-react";
@@ -69,7 +69,7 @@ function Face({ id, direction, reduced, onSize, className, children }: { id: str
  * button. Escape steps back; a press outside folds it. `anchor` is the corner it grows from: the phone's tab bar
  * (bottom) or a laptop's top bar (top). The view is the caller's, so a form can close it after saving.
  */
-export function ActionMorph({ label, rows, faces, view, onViewChange, onSelect, trigger, anchor = "bottom", lift = 0, className, style }: {
+export function ActionMorph({ label, rows, faces, view, onViewChange, onSelect, trigger, anchor = "bottom", lift = 0, className, style, buttonRef }: {
   /** The menu's title and the button's accessible name. */
   label: string;
   rows: MorphRow[];
@@ -85,11 +85,13 @@ export function ActionMorph({ label, rows, faces, view, onViewChange, onSelect, 
   lift?: number;
   className?: string;
   style?: CSSProperties;
+  /** Trak (TRAK-712): the closed button, for a caller whose pop-up hands focus back to it. */
+  buttonRef?: MutableRefObject<HTMLButtonElement | null>;
 }) {
   const reduced = !!useReducedMotion();
   const uid = useId();
   const rootRef = useRef<HTMLDivElement>(null);
-  const fabRef = useRef<HTMLButtonElement>(null);
+  const fabRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [direction, setDirection] = useState(0);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -166,7 +168,8 @@ export function ActionMorph({ label, rows, faces, view, onViewChange, onSelect, 
     // After the new face mounts: twice, as the leaving face still holds the first frame.
     const frame = requestAnimationFrame(() => requestAnimationFrame(() => {
       const root = rootRef.current;
-      if (target === FAB) fabRef.current?.focus({ preventScroll: true });
+      // Trak (TRAK-712): unless focus has moved on to something else since, such as a pop-up the face opened in.
+      if (target === FAB) { const active = document.activeElement; if (!active || active === document.body || root?.contains(active)) fabRef.current?.focus({ preventScroll: true }); }
       else if (target === MENU) menuRef.current?.querySelector<HTMLElement>("[role='menuitem']")?.focus({ preventScroll: true });
       else root?.querySelector<HTMLElement>(`[data-face="${target}"] input, [data-face="${target}"] button[aria-pressed], [data-face="${target}"] [role="radio"]`)?.focus({ preventScroll: true });
     }));
@@ -233,7 +236,7 @@ export function ActionMorph({ label, rows, faces, view, onViewChange, onSelect, 
     <motion.div ref={shapeRef} className={styles.shape} style={{ width, height, borderRadius: radius, scale: press, y: opened ? -lift : 0 }}>
       <AnimatePresence initial={false} custom={direction}>
         {shown === FAB && <Face key={FAB} id={FAB} direction={direction} reduced={reduced} onSize={onSize} className={styles.fabFace}>
-          <button ref={fabRef} type="button" className={styles.fab} aria-label={label} aria-haspopup="menu" aria-expanded={false}
+          <button ref={node => { fabRef.current = node; if (buttonRef) buttonRef.current = node; }} type="button" className={styles.fab} aria-label={label} aria-haspopup="menu" aria-expanded={false}
             onClick={() => onViewChange(MENU)} onPointerDown={event => { if (event.button === 0) pressIn(); }} onPointerUp={pressOut} onPointerLeave={pressOut} onPointerCancel={pressOut}>
             {trigger}
           </button>

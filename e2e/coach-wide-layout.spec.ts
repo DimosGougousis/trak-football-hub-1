@@ -405,10 +405,16 @@ test('the "+" grows into its menu with a close button, and Escape folds it back'
     await page.waitForTimeout(500)
     await page.screenshot({ path: testInfo.outputPath(`coach-create-${width}.png`) })
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('menu', { name })).toBeVisible()
-    // Focus comes back to the first row two frames after the form folds; on a slow runner a key pressed sooner lands on the page.
-    await expect(page.getByRole('menu', { name }).getByRole('menuitem').first()).toBeFocused()
-    await page.keyboard.press('Escape')
+    if (name === 'Create') {
+      // TRAK-712: on a laptop New event is a centred pop-up; Escape shuts it and focus goes back to Create.
+      await expect(form).toHaveCount(0)
+      await expect(page.getByRole('button', { name, exact: true })).toBeFocused()
+    } else {
+      await expect(page.getByRole('menu', { name })).toBeVisible()
+      // Focus comes back to the first row two frames after the form folds; on a slow runner a key pressed sooner lands on the page.
+      await expect(page.getByRole('menu', { name }).getByRole('menuitem').first()).toBeFocused()
+      await page.keyboard.press('Escape')
+    }
     await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
     await expect(page.getByRole('menu', { name })).toHaveCount(0)
     expect(unexpected).toEqual([])

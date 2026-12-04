@@ -37,6 +37,10 @@ export interface BottomSheetProps {
   returnFocusTo?: RefObject<HTMLElement | null>;
   /** Trak (TRAK-696): focus goes to the title when it opens, as a detail at its own link does (R6), not to the whole sheet. */
   focusTitle?: boolean;
+  /** Trak (TRAK-712): for a short form with a date or time picker. On a laptop the card sits near the top of the screen,
+   *  still centred across, and clips nothing, so a picker opens below its field, over the card's edge. A phone's sheet
+   *  doesn't change. */
+  roomForPickers?: boolean;
   children: ReactNode;
 }
 
@@ -47,6 +51,11 @@ const giveFocusBack = (returnFocusTo?: RefObject<HTMLElement | null>) =>
 /** On open, focus goes to the sheet or card itself, or with `focusTitle` (TRAK-696) to its title. */
 const takeFocus = (box: RefObject<HTMLElement | null>, title: RefObject<HTMLElement | null>, focusTitle?: boolean) =>
   (event: Event) => { event.preventDefault(); (focusTitle ? title : box).current?.focus({ preventScroll: true }); };
+
+/** Trak (TRAK-712): Escape inside a date or time picker's panel closes that panel only, not the pop-up around it. */
+const pickerTakesEscape = (event: globalThis.KeyboardEvent) => {
+  if ((event.target as Element | null)?.closest?.('[role="listbox"], [role="dialog"]:not([data-card]), [aria-haspopup][aria-expanded="true"]')) event.preventDefault();
+};
 
 type Stop = number | "closed";
 type Drag = { startY: number; origin: number; from: number; moved: boolean; samples: { t: number; y: number }[] };
@@ -105,7 +114,7 @@ export function BottomSheet({ trigger, open: openProp, defaultOpen = false, onOp
 type CardProps = Omit<BottomSheetProps, "trigger" | "open" | "defaultOpen" | "onOpenChange" | "detents" | "initialDetent" | "onDetentChange">;
 
 /** Trak (TRAK-450): the laptop's pop-up. Escape and Close shut it; focus goes back to whatever opened it (Radix). */
-function Card({ title, description, aside, closeLabel = "Close", className, wide = false, returnFocusTo, focusTitle, children }: CardProps) {
+function Card({ title, description, aside, closeLabel = "Close", className, wide = false, returnFocusTo, focusTitle, roomForPickers = false, children }: CardProps) {
   const reduced = useReducedMotion() ?? false;
   const cardRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -124,13 +133,14 @@ function Card({ title, description, aside, closeLabel = "Close", className, wide
     <DialogPrimitive.Overlay asChild forceMount>
       <motion.div className={styles.overlay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} />
     </DialogPrimitive.Overlay>
-    <div className={styles.cardFrame}>
+    <div className={styles.cardFrame} data-room-for-pickers={roomForPickers || undefined}>
       <DialogPrimitive.Content
         asChild
         forceMount
         {...(description ? {} : { "aria-describedby": undefined })}
         onOpenAutoFocus={takeFocus(cardRef, titleRef, focusTitle)}
         onCloseAutoFocus={giveFocusBack(returnFocusTo)}
+        onEscapeKeyDown={pickerTakesEscape}
       >
         <motion.div ref={cardRef} className={[styles.card, wide ? styles.wide : undefined, className].filter(Boolean).join(" ")}
           initial={small} animate={grow} exit={small} transition={reduced ? fade : settle} data-card="">
