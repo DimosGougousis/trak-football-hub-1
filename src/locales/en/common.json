@@ -232,5 +232,7 @@
   "cardBack": "Your card, back",
   "yourCardUpdated": "Your card was updated",
   "seeMyCard": "See my card",
-  "readReportBehind": "Read the report behind it"
+  "readReportBehind": "Read the report behind it",
+  "stepOf": "step {{n}} of {{total}}",
+  "fromStep": "from {{step}}"
 }

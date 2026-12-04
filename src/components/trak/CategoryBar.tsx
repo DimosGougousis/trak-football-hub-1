@@ -1,14 +1,22 @@
-import { BANDS } from '@/lib/types'
+import { ArrowDown, ArrowUp } from 'lucide-react'
+import { BANDS, PINE_BANDS } from '@/lib/types'
 import { scoreColor, scoreToBand } from '@/lib/rating-engine'
+import { useFeature } from '@/components/trak/parked'
+import { useTranslation } from '@/lib/i18n'
 
 interface CategoryBarProps {
   label: string
   /** TRAK-501: none yet draws the empty bar, with no band word. */
   score?: number
+  /** TRAK-725 (player look): the band as five steps with its word, no number. */
+  steps?: boolean
+  /** With steps: the band moved up (1) or down (-1) since the report before. */
+  move?: -1 | 0 | 1
 }
 
-export function CategoryBar({ label, score }: CategoryBarProps) {
+export function CategoryBar({ label, score, steps, move = 0 }: CategoryBarProps) {
   const config = score == null ? null : BANDS.find(b => b.word.toLowerCase() === scoreToBand(score))!
+  if (steps) return <BandSteps label={label} band={config} move={move} />
 
   return (
     <div className="space-y-1">
@@ -27,6 +35,32 @@ export function CategoryBar({ label, score }: CategoryBarProps) {
           className="h-full rounded-full"
           style={{ width: `${(score / 10) * 100}%`, backgroundColor: scoreColor(score) }}
         />}
+      </div>
+    </div>
+  )
+}
+
+/** Difficult fills one step, Exceptional all five, in the band's colour (the look's own where player_look is on). A
+ *  screen reader hears "Work rate: Good, up", not the boxes. Only the player frame draws it, so only it reads the switch. */
+function BandSteps({ label, band, move }: { label: string; band: (typeof BANDS)[number] | null; move: -1 | 0 | 1 }) {
+  const { t } = useTranslation()
+  const pine = useFeature('player_look')
+  const filled = band ? BANDS.length - BANDS.indexOf(band) : 0
+  const colour = band && (pine ? PINE_BANDS[band.word as keyof typeof PINE_BANDS].color : band.color)
+  const moved = move === 1 ? t('coachSquad:up') : move === -1 ? t('coachSquad:down') : null
+  const Arrow = move === 1 ? ArrowUp : ArrowDown
+  return (
+    <div role="img" aria-label={band ? [`${label}: ${band.word}`, moved].filter(Boolean).join(', ') : label} className="space-y-1.5">
+      <div aria-hidden="true" className="flex justify-between items-center min-h-4 gap-3">
+        <span className="text-sm font-medium text-ink-3">{label}</span>
+        {band && <span className="inline-flex items-center gap-1 text-sm text-ink">
+          {moved && <Arrow size={14} strokeWidth={2.2} />}{band.word}
+        </span>}
+      </div>
+      <div aria-hidden="true" className="grid grid-cols-5 gap-1">
+        {BANDS.map((_, i) => i < filled
+          ? <div key={i} data-filled="" className="h-1.5 rounded-full" style={{ backgroundColor: colour! }} />
+          : <div key={i} className="h-1.5 rounded-full bg-line" />)}
       </div>
     </div>
   )
