@@ -34,3 +34,21 @@ export function sideWithRoom(field: HTMLElement | null, room: number): 'top' | '
 export function revealPanel(panel: HTMLElement | null) {
   panel?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
 }
+
+/**
+ * TRAK-713 (Send a task in Create's laptop pop-up): when neither side of the field has room for the whole panel, the
+ * panel slides along until all of it is on screen, over its own field if it must, instead of running off an edge.
+ * Measured from the layout, not the box, so an opening animation's scale and offset don't count.
+ */
+export function fitPanel(panel: HTMLElement | null, margin = 8) {
+  if (!panel) return
+  panel.style.translate = ''
+  const parent = panel.offsetParent
+  if (!parent) return
+  const bounds = visibleBounds(panel)
+  const top = parent.getBoundingClientRect().top + panel.offsetTop
+  const bottom = top + panel.offsetHeight
+  // The top edge wins when the panel is taller than the room: its month and arrows stay in reach.
+  const shift = top < bounds.top + margin ? bounds.top + margin - top : bottom > bounds.bottom - margin ? Math.max(bounds.bottom - margin - bottom, bounds.top + margin - top) : 0
+  if (shift) panel.style.translate = `0 ${Math.round(shift)}px`
+}

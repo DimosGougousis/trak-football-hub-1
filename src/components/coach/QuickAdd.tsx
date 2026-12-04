@@ -43,7 +43,8 @@ type View = 'fab' | 'menu' | 'event' | 'task' | 'announcement'
 
 /* TRAK-711 (Imad, 3 Dec): on a laptop, each of Create's actions opens in a pop-up in the middle of the screen, the
    page dimmed behind it. A face listed here does; the others still grow out of the button. A phone doesn't change. */
-const DIALOG_FACES: ReadonlySet<string> = new Set<View>(['event', 'announcement'])
+// TRAK-713: Send a task too.
+const DIALOG_FACES: ReadonlySet<string> = new Set<View>(['event', 'task', 'announcement'])
 
 const field = 'w-full rounded-xl border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-primary'
 

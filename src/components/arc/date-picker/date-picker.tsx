@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ButtonHTMLAttributes, FocusEvent, KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { Variants } from "motion/react";
 import { CalendarDays, ChevronDown } from "lucide-react";
 import { Calendar, type CalendarDateMatcher } from "../calendar/calendar";
 import { motionTokens } from "../lib/motion-tokens";
-import { revealPanel, sideWithRoom } from "../lib/side-with-room";
+import { fitPanel, revealPanel, sideWithRoom } from "../lib/side-with-room";
 import styles from "./date-picker.module.css";
 
 export interface DatePickerProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "value" | "onChange"> {
@@ -78,6 +78,9 @@ export function DatePicker({ label, value, onChange, description, placeholder = 
   }, []);
 
   /** Opening moves focus to the day that owns the tab stop, so arrows work at once; a pointer open shows no ring. */
+  // Trak (TRAK-713): with no room on either side, the calendar slides until it is all on screen; a month of 5 or 6
+  // weeks changes its height, so it fits again.
+  useLayoutEffect(() => { if (open) fitPanel(popoverRef.current); }, [open, side, month]);
   useEffect(() => {
     if (open) popoverRef.current?.querySelector<HTMLButtonElement>("[data-present] [data-date][tabindex=\"0\"]")?.focus({ preventScroll: true });
   }, [open]);
