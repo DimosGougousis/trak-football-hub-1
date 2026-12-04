@@ -50,12 +50,12 @@ export function SeasonSoFarTiles({ data, to }: { data: Awaited<ReturnType<typeof
   // A link can't sit inside a <dl>, so linked tiles are a list, each tile one link ("Matches 0").
   if (to) return <ul className={`${cols} m-0 list-none p-0`}>{stats.map(([label, value]) => <li key={label}>
     <Link to={to} className={`${tile} hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
-      <span className={name}>{label}</span><span className={number}>{value}</span>
+      <span className={name}>{label}</span><span data-figure="" className={number}>{value}</span>
     </Link>
   </li>)}</ul>
   return <dl className={cols}>{stats.map(([label, value]) => <div key={label} className={tile}>
     <dt className={name}>{label}</dt>
-    <dd className={number}>{value}</dd>
+    <dd data-figure="" className={number}>{value}</dd>
   </div>)}</dl>
 }
 

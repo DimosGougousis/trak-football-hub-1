@@ -10,7 +10,7 @@ export function SectionLabel({ as: Heading = 'h2', id, action, children }: {
   action?: ReactNode
   children: ReactNode
 }) {
-  const label = <Heading id={id} className={SECTION_LABEL}>{children}</Heading>
+  const label = <Heading id={id} data-section-label="" className={SECTION_LABEL}>{children}</Heading>
   if (!action) return label
   return <div className="flex items-center justify-between gap-4">{label}{action}</div>
 }

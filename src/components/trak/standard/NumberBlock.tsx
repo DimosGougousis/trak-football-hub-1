@@ -14,7 +14,7 @@ export function NumberBlock({ value, caption, progress, tone = 'neutral' }: {
   const share = progress == null ? null : Math.min(1, Math.max(0, progress))
   return <div className="grid gap-3">
     <p className="flex flex-wrap items-baseline gap-x-2.5">
-      <span className="text-4xl font-extrabold tracking-tight text-ink tabular-nums">{value}</span>
+      <span data-figure="" className="text-4xl font-extrabold tracking-tight text-ink tabular-nums">{value}</span>
       <span className="text-[15px] font-medium text-ink-3">{caption}</span>
     </p>
     {share != null && <div role="progressbar" aria-label={caption} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}
