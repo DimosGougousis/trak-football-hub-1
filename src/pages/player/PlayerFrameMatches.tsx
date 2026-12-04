@@ -1,6 +1,5 @@
 import { useId, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
-import { format, parseISO } from 'date-fns'
 import { ChevronRight } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { MobileShell, LoadError } from '@/components/trak'
@@ -12,8 +11,8 @@ import { DetailLink, DetailOverList } from '@/components/player/DetailOverList'
 import { useMarkOpened, wasOpened } from '@/lib/games/news'
 import { matchOutcome } from '@/lib/games/results'
 import type { Against, DidJob } from '@/lib/games/evaluation'
-import { againstOf, didJobOf, matchCounts, usePlayerMatches, type PlayerMatch } from '@/lib/player-matches'
-import { dateLocale, useTranslation } from '@/lib/i18n'
+import { againstOf, didJobOf, matchCounts, matchDay, matchTitle, usePlayerMatches, type PlayerMatch } from '@/lib/player-matches'
+import { useTranslation } from '@/lib/i18n'
 
 /* TRAK-702 (Player frame 9/14, index TRAK-690; Imad, 2 Dec): Matches in the player frame, from games.js (gamesPage,
    matchRow, matchModal). This season: matches played of the squad's, jobs done (and how many partly), and the matches
@@ -29,9 +28,6 @@ const EVER = new Date(0).toISOString()
 const card = 'rounded-2xl border border-line bg-surface'
 const JOB_TONE: Record<DidJob, BadgeTone> = { yes: 'success', partly: 'warning', not_yet: 'neutral' }
 const AGAINST_TONE: Record<Against, BadgeTone> = { above: 'success', met: 'info', below: 'warning' }
-
-const matchTitle = (m: PlayerMatch) => (m.opponent ? `${m.home_away === 'away' ? 'at' : 'vs'} ${m.opponent}` : m.title)
-const matchDay = (m: PlayerMatch, pattern: string) => format(parseISO(m.event_date ?? m.starts_at), pattern, { locale: dateLocale() })
 
 /** One labelled part of the pop-up. */
 function Part({ label, children }: { label: string; children: ReactNode }) {
