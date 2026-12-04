@@ -184,7 +184,7 @@ export function nextDateLine(due: EvaluationDue, today: string): string {
 }
 
 /** The academy's calendar day for an instant, as YYYY-MM-DD (watch-first's dayIn, kept here so this file stands alone). */
-const dayInZone = (timeZone: string, instant: Date) =>
+export const dayInZone = (timeZone: string, instant: Date) =>
   new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(instant)
 
 /** A shared plan's evaluation at `now`, every day counted in the academy's `zone`: from the day it was first shared,

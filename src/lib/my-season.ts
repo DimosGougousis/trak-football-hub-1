@@ -17,6 +17,8 @@ export type MyObjective = {
   /** The latest published evaluation's word; null before the first. */
   current: Progress | null
   supports: string | null
+  /** When the coach first shared it (TRAK-721). Missing from a backend without that migration, e.g. a PR preview. */
+  shared_at?: string
   /** One entry per published evaluation, oldest first. */
   history: { due_on: string; status: Progress }[]
 }

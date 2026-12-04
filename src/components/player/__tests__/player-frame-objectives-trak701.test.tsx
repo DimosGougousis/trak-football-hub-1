@@ -1,8 +1,8 @@
 /**
  * TRAK-701 (Player frame 8/14, index TRAK-690): with the player_frame switch on, Development › Objectives shows the
  * player's open objectives under Your objectives, the met ones under Done this season (only when there is one), and the
- * squad's one line each. An objective's pop-up has its own link: its word, the day it was met, and its latest check-in
- * from a sent report. With the switch off, the route opens today's Home. Test people are footballers.
+ * squad's one line each. An objective's pop-up has its own link: its word, the day it was set (TRAK-721) or met, and its
+ * latest check-in from a sent report. With the switch off, the route opens today's Home. Test people are footballers.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, within } from '@testing-library/react'
@@ -16,10 +16,11 @@ const report = (report_day: string, objectives: ReportObjective[]): PlayerReport
   squad_player_id: 'sq-701', player_name: 'Angelos Charisteas', squad: 'U18', season_starts_on: '2026-08-01', period_from: '2026-08-01',
   report_day, last_report_day: null, before_season: null, matches: [], objectives, trainings: { attended: 0, total: 0 }, assessments: [],
 })
+// First shared at 01:30 on Mon 2 Nov in Dubai, still Sun 1 Nov in UTC: its Set on is the academy's day.
 const OPEN = { id: 'po-open', slot: 1, title: 'Attacks the near post on every cross', status: 'open', current: 'some_progress', supports: null,
-  history: [{ due_on: '2026-10-25', status: 'some_progress' }] }
+  shared_at: '2026-11-01T21:30:00Z', history: [{ due_on: '2026-10-25', status: 'some_progress' }] }
 const MET = { id: 'po-met', slot: 2, title: 'Runs in behind', status: 'met', current: 'met', supports: null,
-  history: [{ due_on: '2026-10-25', status: 'on_track' }, { due_on: '2026-11-29', status: 'met' }] }
+  shared_at: '2026-10-01T08:00:00Z', history: [{ due_on: '2026-10-25', status: 'on_track' }, { due_on: '2026-11-29', status: 'met' }] }
 
 let frameOn = true
 let objectives: unknown[] = []
@@ -87,19 +88,21 @@ describe('TRAK-701: Development › Objectives in the player frame', () => {
     expect(screen.queryByRole('region', { name: 'Done this season' })).toBeNull()
   }, 20_000)
 
-  it("an objective's pop-up from its own link: its word, the day it was met, its latest check-in", async () => {
+  it("an objective's pop-up from its own link: its word, the day it was set or met, its latest check-in", async () => {
     renderApp('/player/development/objectives/po-met')
     const met = await screen.findByRole('dialog', { name: 'Runs in behind' }, { timeout: 8000 })
     expect(within(met).getByText('Met on').nextElementSibling).toHaveTextContent('Sun 29 Nov 2026')
+    expect(within(met).queryByText('Set on')).toBeNull()
     const checkIn = await within(met).findByRole('region', { name: 'Latest check-in' })
     expect(checkIn).toHaveTextContent('Report, 29 Nov')
     expect(within(checkIn).getByText('Met')).toBeInTheDocument()
     cleanup()
 
-    // An open one: no met day, and its latest check-in skips the report that didn't answer it.
+    // An open one: the day it was set, no met day, and its latest check-in skips the report that didn't answer it.
     renderApp('/player/development/objectives/po-open')
     const open = await screen.findByRole('dialog', { name: OPEN.title }, { timeout: 8000 })
     expect(within(open).getByText('Some progress')).toBeInTheDocument()
+    expect(within(open).getByText('Set on').nextElementSibling).toHaveTextContent('Mon 2 Nov 2026')
     expect(within(open).queryByText('Met on')).toBeNull()
     const openCheckIn = await within(open).findByRole('region', { name: 'Latest check-in' })
     expect(openCheckIn).toHaveTextContent('Report, 25 Oct')

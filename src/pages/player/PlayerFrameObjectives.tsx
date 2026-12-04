@@ -12,16 +12,16 @@ import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import { objectiveWord, useMySeason, type MyObjective } from '@/lib/my-season'
 import { reportDate, useFamilyReports, type FamilyReport } from '@/lib/player-report'
 import { progressLabel } from '@/lib/objective-progress'
-import { evalDay } from '@/lib/evaluation'
+import { dayInZone, evalDay } from '@/lib/evaluation'
 import { useTranslation } from '@/lib/i18n'
 
 /* TRAK-701 (Player frame 8/14, index TRAK-690; Imad, 2 Dec): Development › Objectives in the player frame, from
    development.js (objectivesPage, objectiveRow, objectiveModal). Your objectives (the open ones, with their word), the
    squad's season objectives one line each, and Done this season (the met ones, only when there is one). An objective
-   opens over the list at /player/development/objectives/<id> (TRAK-696): its word, the day it was met, and its latest
-   check-in from a sent report. Today's reads (season_plan_for_player, report_for_player); structure only (R1).
-   Left out: New and Got it (TRAK-694), Your plan (TRAK-693), and the day an objective was set, which the player's read
-   doesn't carry (R3). The Reports | Objectives sub-tabs are slice 7's (TRAK-700). Switch off: this route opens Home. */
+   opens over the list at /player/development/objectives/<id> (TRAK-696): its word, the day it was set (first shared;
+   TRAK-721 adds it to season_plan_for_player) or met, and its latest check-in from a sent report. Structure only (R1).
+   Left out: New and Got it (TRAK-694) and Your plan (TRAK-693). The Reports | Objectives sub-tabs are slice 7's
+   (TRAK-700). Switch off: this route opens Home. */
 
 const LIST = '/player/development/objectives'
 const rows = 'm-0 list-none divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface p-0'
@@ -67,10 +67,12 @@ function LatestCheckIn({ id, childId }: { id: string; childId: string }) {
   </Section>
 }
 
-function ObjectiveDetail({ objective, childId }: { objective: MyObjective; childId: string }) {
+function ObjectiveDetail({ objective, childId, zone }: { objective: MyObjective; childId: string; zone: string }) {
   const { t } = useTranslation()
   const word = objectiveWord(objective)
   const met = objective.status === 'met' ? metOn(objective) : null
+  // TRAK-721: an open one says when it was set, in the academy's calendar day.
+  const set = !met && objective.shared_at ? dayInZone(zone, new Date(objective.shared_at)) : null
   // Its terms look like the check-in's Section label below them.
   const term = SECTION_LABEL
   return <div className="grid gap-5 pb-6">
@@ -79,9 +81,9 @@ function ObjectiveDetail({ objective, childId }: { objective: MyObjective; child
         <dt className={term}>{t('common:objectiveStatus')}</dt>
         <dd className="m-0">{word ? <ObjectiveStatusChip status={word} /> : <span className="text-[15px] text-ink-2">{progressLabel('unrated')}</span>}</dd>
       </div>
-      {met && <div className="grid gap-3">
-        <dt className={term}>{t('common:metOn')}</dt>
-        <dd className="m-0 text-[15px] text-ink">{evalDay(met, true)}</dd>
+      {(met ?? set) && <div className="grid gap-3">
+        <dt className={term}>{t(met ? 'common:metOn' : 'common:setOn')}</dt>
+        <dd className="m-0 text-[15px] text-ink">{evalDay((met ?? set)!, true)}</dd>
       </div>}
     </dl>
     <LatestCheckIn id={objective.id} childId={childId} />
@@ -117,7 +119,7 @@ export default function PlayerFrameObjectives() {
       </Section>
     </div>
     <DetailOverList list={LIST} title={shown?.title ?? t('common:yourObjectives')}>
-      {shown ? <ObjectiveDetail objective={shown} childId={user.id} />
+      {shown ? <ObjectiveDetail objective={shown} childId={user.id} zone={plan!.time_zone} />
         : season.isError ? <LoadError what={t('common:yourSeason')} onRetry={() => { void season.refetch() }} retrying={season.isFetching} />
           : plan === undefined ? <Skeleton loading lines={3} label={t('common:loading')}>{null}</Skeleton>
             : <p className="m-0 pb-6 text-[15px] text-ink-2">{t('common:objectiveGone')}</p>}

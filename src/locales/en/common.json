@@ -94,6 +94,7 @@
   "doneThisSeason": "Done this season",
   "objectiveStatus": "Status",
   "metOn": "Met on",
+  "setOn": "Set on",
   "latestCheckIn": "Latest check-in",
   "reportDay": "Report, {{date}}",
   "objectiveGone": "This objective isn’t on your plan any more.",
