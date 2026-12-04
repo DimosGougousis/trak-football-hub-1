@@ -52,11 +52,13 @@ function OldGamesLink() {
 }
 
 const PlayerHome = lazy(() => import("./pages/player/PlayerHome"));
+const PlayerFrameHome = lazy(() => import("./pages/player/PlayerFrameHome"));
 const PlayerMatches = lazy(() => import("./pages/player/PlayerMatches"));
 const PlayerMatchDetail = lazy(() => import("./pages/player/PlayerMatchDetail"));
 const PlayerEvent = lazy(() => import("./pages/player/PlayerEvent"));
 const PlayerCalendar = lazy(() => import("./pages/player/PlayerCalendar"));
 const PlayerProfilePage = lazy(() => import("./pages/player/PlayerProfilePage"));
+const PlayerFrameProfile = lazy(() => import("./pages/player/PlayerFrameProfile"));
 const PlayerFeedback = lazy(() => import("./pages/player/PlayerFeedback"));
 const FamilyReport = lazy(() => import("./pages/FamilyReport"));
 const PlayerSeason = lazy(() => import("./pages/player/PlayerSeason"));
@@ -169,7 +171,7 @@ const App = () => (
             <Route element={<FamilyFrame />}>
             {/* TRAK-695: with the academy's player_frame switch on, a section's route is the new frame's section (PlayerSection);
                 off, Home, Matches and Profile are today's pages, and the new sections open Home. */}
-            <Route path="/player/home" element={<RouteGuard allowedRole="player"><PlayerSection><PlayerHome /></PlayerSection></RouteGuard>} />
+            <Route path="/player/home" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameHome />}><PlayerHome /></PlayerSection></RouteGuard>} />
             <Route path="/player/events" element={<RouteGuard allowedRole="player"><PlayerSection /></RouteGuard>} />
             <Route path="/player/development" element={<RouteGuard allowedRole="player"><PlayerSection /></RouteGuard>} />
             <Route path="/player/development/objectives/:id?" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameObjectives />} /></RouteGuard>} />
@@ -179,7 +181,7 @@ const App = () => (
             <Route path="/player/match/:id" element={<RouteGuard allowedRole="player"><PlayerMatchDetail /></RouteGuard>} />
             <Route path="/player/event/:id" element={<RouteGuard allowedRole="player"><PlayerEvent /></RouteGuard>} />
             <Route path="/player/calendar" element={<RouteGuard allowedRole="player"><PlayerCalendar /></RouteGuard>} />
-            <Route path="/player/profile" element={<RouteGuard allowedRole="player"><PlayerSection><PlayerProfilePage /></PlayerSection></RouteGuard>} />
+            <Route path="/player/profile" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameProfile />}><PlayerProfilePage /></PlayerSection></RouteGuard>} />
             {/* TRAK-398: the player's My season page, opened from the Home card. */}
             <Route path="/player/season" element={<RouteGuard allowedRole="player"><PlayerSeason /></RouteGuard>} />
             {/* TRAK-696: a test list for the detail-over-list spec, until slice 6 (TRAK-704) moves it onto Events. */}
