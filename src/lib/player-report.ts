@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { format, parseISO } from 'date-fns'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/integrations/supabase/client'
@@ -8,7 +9,8 @@ import { evaluationDates, rhythmOf, type EvaluationDue } from '@/lib/evaluation'
 import type { Progress } from '@/lib/objective-progress'
 import { ATTRIBUTES, type AttributeKey } from '@/lib/squad/attributes'
 import { fetchCoachNames } from '@/lib/parent-assessments'
-import { wasOpened } from '@/lib/games/news'
+import { markOpened, wasOpened } from '@/lib/games/news'
+import { trackEvent } from '@/lib/telemetry'
 
 /* TRAK-527 (Reports 4/10, Imad 21 Nov): one player's report for one report day, for the coach. Report days cut the
    season into periods: the season plan's evaluation dates (evaluation.ts), the first period from the season's first
@@ -84,6 +86,21 @@ export function reportAlert(report: FamilyReport, readerId: string, childId: str
     month: reportMonth(report.report.report_day), path: `/${as}/report/${encodeURIComponent(report.evaluation_id)}`,
     read: wasOpened(readerId, childId, 'report', report.evaluation_id, report.sent_at),
   }
+}
+
+/** A sent report showing (its page, or TRAK-700's pop-up): it's opened on this device for "New", marked no earlier than
+ *  its sending so a phone whose clock runs slow still clears it, and the open counts for the pilot (J7, TRAK-530), by
+ *  the report day's assessment. */
+export function useReportShown(one: SentReport | undefined, readerId: string, childId: string, as: 'player' | 'parent') {
+  useEffect(() => {
+    if (one) markOpened(readerId, childId, 'report', one.evaluation_id, Math.max(Date.now(), Date.parse(one.sent_at)))
+  }, [one, readerId, childId])
+  const shownId = one?.evaluation_id
+  useEffect(() => {
+    if (!one) return
+    void trackEvent(as === 'player' ? 'feedback_opened' : 'assessment_viewed', {
+      assessment_id: one.report.assessments.find(a => a.day === one.report.report_day)?.id ?? null, evaluation_id: one.evaluation_id })
+  }, [shownId]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** Home's Latest report and the report's page share one read. */
