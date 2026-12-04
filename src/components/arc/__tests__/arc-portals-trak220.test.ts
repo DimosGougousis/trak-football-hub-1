@@ -48,6 +48,7 @@ describe('TRAK-220: every Arc panel opened into <body> carries the arc class', (
       'src/components/coach/DraftsReview.tsx', // TRAK-154: Events' drafts to publish.
       'src/components/coach/EventLogistics.tsx', // TRAK-689: one group of an event's details, on a phone.
       'src/components/coach/EventTodo.tsx', // TRAK-622: an Other event's Add to To-do.
+      'src/components/coach/QuickAdd.tsx', // TRAK-712: Create's actions on a laptop.
       'src/components/coach/games/LineUpAndJobs.tsx',
       'src/components/coach/season-plan/PlayerObjectivesSheet.tsx', 'src/components/coach/season-plan/StuckSheet.tsx',
       'src/components/coach/squad/PlayerAvatarEditor.tsx', // TRAK-617: a player's avatar.

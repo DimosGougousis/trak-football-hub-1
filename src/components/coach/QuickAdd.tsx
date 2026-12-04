@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useNavigate, type NavigateOptions } from 'react-router-dom'
 import { NEW_EVENT, createDay } from '@/lib/create-day'
 import { ClipboardPen, Plus, CalendarPlus, ListChecks, Megaphone } from 'lucide-react'
@@ -14,7 +14,9 @@ import { Button } from '@/components/arc/button/button'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 import { DatePicker } from '@/components/arc/date-picker/date-picker'
 import { TimePicker } from '@/components/arc/time-picker/time-picker'
-import { ActionMorph, type MorphRow } from '@/components/arc/action-morph/action-morph'
+import { ActionMorph, type MorphFace, type MorphRow } from '@/components/arc/action-morph/action-morph'
+import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
+import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import { useCoachSquad } from '@/lib/coach-squad'
 import { useCreateSaved } from './coach-frame-context'
 import { CoachTaskCompose } from '@/pages/coach/CoachTaskCompose'
@@ -36,6 +38,10 @@ import { currentLanguage, useTranslation } from '@/lib/i18n'
    already held is saved published and opened on its evaluation or its register, as that form did (TRAK-288, TRAK-426). */
 type Kind = 'training' | 'match' | 'other'
 type View = 'fab' | 'menu' | 'event' | 'task'
+
+/* TRAK-711 (Imad, 3 Dec): on a laptop, each of Create's actions opens in a pop-up in the middle of the screen, the
+   page dimmed behind it. A face listed here does; the others still grow out of the button. A phone doesn't change. */
+const DIALOG_FACES: ReadonlySet<string> = new Set<View>(['event'])
 
 const field = 'w-full rounded-xl border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-primary'
 
@@ -94,6 +100,11 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
   const { comingSoon } = useParked()
   const [view, setView] = useState<View>('fab')
   const bar = placement === 'bar'
+  // The same test as the pop-up's own card (TRAK-450), so the two can't disagree.
+  const laptop = useSideMenuScreen()
+  const createButton = useRef<HTMLButtonElement | null>(null)
+  // Whatever opened a face: Create's menu row, or a page's Add match or Add training.
+  const opener = useRef<HTMLElement | null>(null)
 
   // New event: the fields a valid draft needs.
   const [kind, setKind] = useState<Kind>('training')
@@ -110,7 +121,12 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
   const squad = squadPick === undefined ? coachSquad.squad : squadPick
 
   // TRAK-424: New event opens on the day picked in Schedule's calendar, else today.
-  const show = useCallback((next: string) => { setError(null); if (next === 'event') setDate(createDay() ?? localTodayISO()); setView(next as View) }, [])
+  const show = useCallback((next: string) => {
+    setError(null)
+    if (next === 'event') setDate(createDay() ?? localTodayISO())
+    if (next !== 'fab' && next !== 'menu') opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setView(next as View)
+  }, [])
   const close = () => show('fab')
   // TRAK-689: Matches' Add match and Training's Add training open New event here, with their type.
   useEffect(() => {
@@ -211,14 +227,40 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
 
   // TRAK-406: "+ Create" is as wide as its word in the language showing ("+ Δημιουργία" is wider), at least 104 px.
   const topWidth = useTopButtonWidth(t('nav:create'))
-  return <ActionMorph label={bar ? t('nav:quickAdd') : t('nav:create')} anchor={bar ? 'bottom' : 'top'} lift={bar ? keyboard : 0}
-    // At the top the root needs a size of its own: in the bar the slot gives it one.
-    className={bar ? undefined : 'arc'} style={bar ? undefined : { width: topWidth, height: 44 }} rows={rows} view={view} onViewChange={show} onSelect={choose}
-    faces={[{ id: 'event', title: t('coachSchedule:newEvent'), content: eventFace },
-      { id: 'task', title: t('coachTasks:sendTask'), content: <CoachTaskCompose className={pickers} onSent={close} /> }]}
-    trigger={bar
-      ? <Plus size={22} strokeWidth={2.2} aria-hidden="true" className="text-brand" />
-      : <><Plus size={16} strokeWidth={2.2} aria-hidden="true" className="text-on-brand" />{t('nav:create')}</>} />
+  const faces: MorphFace[] = [{ id: 'event', title: t('coachSchedule:newEvent'), content: eventFace },
+    { id: 'task', title: t('coachTasks:sendTask'), content: <CoachTaskCompose className={pickers} onSent={close} /> }]
+  const inDialog = (id: string) => laptop && DIALOG_FACES.has(id)
+  // While a face is in the pop-up, the button stays closed behind it.
+  const dialogFace = faces.find(face => face.id === view && inDialog(face.id))
+  const returnFocus = useReturnFocus(opener, createButton)
+  return <>
+    <ActionMorph label={bar ? t('nav:quickAdd') : t('nav:create')} anchor={bar ? 'bottom' : 'top'} lift={bar ? keyboard : 0}
+      // At the top the root needs a size of its own: in the bar the slot gives it one.
+      className={bar ? undefined : 'arc'} style={bar ? undefined : { width: topWidth, height: 44 }} rows={rows}
+      view={dialogFace ? 'fab' : view} onViewChange={show} onSelect={choose} buttonRef={createButton}
+      faces={faces.filter(face => !inDialog(face.id))}
+      trigger={bar
+        ? <Plus size={22} strokeWidth={2.2} aria-hidden="true" className="text-brand" />
+        : <><Plus size={16} strokeWidth={2.2} aria-hidden="true" className="text-on-brand" />{t('nav:create')}</>} />
+    <CreateDialog face={dialogFace} onClose={close} returnFocusTo={returnFocus} />
+  </>
+}
+
+/** TRAK-711: Create's pop-up on a laptop, filled with one of its faces. Escape, Close and a press outside shut it,
+ *  keeping what was typed, as the button's own Close does. Its forms are short: it sits near the top and clips
+ *  nothing, so a date or time picker opens below its field, over the pop-up's edge instead of being cut off by it,
+ *  as on a phone (Imad, 23 Oct). */
+function CreateDialog({ face, onClose, returnFocusTo }: { face?: MorphFace; onClose: () => void; returnFocusTo: RefObject<HTMLElement | null> }) {
+  return <BottomSheet className="arc" roomForPickers open={!!face} onOpenChange={open => { if (!open) onClose() }} title={face?.title ?? ''} returnFocusTo={returnFocusTo}>
+    {face?.content}
+  </BottomSheet>
+}
+
+/** Closing hands focus back to what opened the face (a page's Add match), or to Create when that has gone (its menu row). */
+function useReturnFocus(opener: RefObject<HTMLElement | null>, createButton: RefObject<HTMLButtonElement | null>) {
+  return useMemo<RefObject<HTMLElement | null>>(() => ({
+    get current() { const from = opener.current; return from?.isConnected && from !== document.body ? from : createButton.current },
+  }), [opener, createButton])
 }
 
 /** The laptop's "+ Create" needs a size of its own (ActionMorph morphs from it): its word, plus the "+" and padding. */
