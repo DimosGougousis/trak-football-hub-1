@@ -1,8 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
-import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import { MobileShell } from '@/components/trak'
 import { Button } from '@/components/arc/button/button'
@@ -16,8 +14,8 @@ import { markOpened, openedAt } from '@/lib/games/news'
 import { seasonYears, useMySeason } from '@/lib/my-season'
 import { againstOf, matchDay, matchTitle, seasonTotals, usePlayerMatches, type PlayerMatch } from '@/lib/player-matches'
 import { bandChange, overallOf, ratingsOn, useFamilyReports, type FamilyReport } from '@/lib/player-report'
-import { rosterSquad } from '@/lib/roster-squad'
 import { useTranslation } from '@/lib/i18n'
+import { usePlayerShirt } from '@/lib/player-shirt'
 
 /* TRAK-706 (Player frame 11/14, index TRAK-690; Imad, 2 Dec, bringing back the Card tab parked on 23 Sep): My card in the
    player frame, from card.js (cardFront, cardBackFace, cardPage, the reveal). The front: the academy and season; the
@@ -117,15 +115,8 @@ export default function PlayerFrameCard() {
   const training = useTrainingAttendance(user?.id)
   const academy = useFamilyAcademy('player')
   const plan = useMySeason().data
-  const roster = useQuery({
-    queryKey: ['player-card', 'roster', user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      const { data, error } = await supabase.from('squad_players').select('age_group, status, shirt_number').eq('linked_player_id', user!.id)
-      if (error) throw error
-      return { squad: rosterSquad(data), shirt: data.find(row => row.status === 'active' && row.shirt_number != null)?.shirt_number ?? null }
-    },
-  })
+  // TRAK-726: the same number as the frame's badge: the roster's, else the one given at sign-up.
+  const roster = usePlayerShirt(user?.id)
   if (!user) return null
 
   // One section over three reads: the card shows once all are in, and its Retry reads them all again.

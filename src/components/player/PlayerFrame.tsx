@@ -16,6 +16,10 @@ import { OfflineBanner, PageSaysOffline } from '@/components/player/OfflineBanne
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import { useUpcomingEvents, type PlayerEvent } from '@/lib/player-events'
 import { useTranslation } from '@/lib/i18n'
+import { usePlayerShirt } from '@/lib/player-shirt'
+import { bandOfScore, overallOf, ratingsOn, useFamilyReports } from '@/lib/player-report'
+import { useMySeason } from '@/lib/my-season'
+import { ShirtBadge } from '@/components/player/ShirtBadge'
 
 /* TRAK-695 (Player frame 1/14, index TRAK-690; Imad, 2 Dec): the player app's seven sections in one frame, from
    shell.js in player_app_proposal_gold.html, behind the academy's player_frame switch. Structure only: today's look,
@@ -110,14 +114,21 @@ export function PlayerFrame() {
     return () => { delete root.dataset.layout }
   }, [wide])
   // TRAK-724: the academy's player_look switch turns the frame dark Pine (.trak-pine in src/index.css). On <html>, so
-  // sheets, dialogs and toasts portalled to <body> take it too; gone when the frame closes.
+  // sheets, dialogs and toasts portalled to <body> take it too; gone when the frame closes. TRAK-726: data-theme="dark"
+  // gives Arc's own materials (the tab bar's glass, scrims, badges) their dark set; Tailwind's dark: needs .dark, untouched.
   const look = useFeature('player_look')
   useLayoutEffect(() => {
     if (!look) return
     const root = document.documentElement
     root.classList.add('trak-pine')
-    return () => root.classList.remove('trak-pine')
+    root.dataset.theme = 'dark'
+    return () => { root.classList.remove('trak-pine'); delete root.dataset.theme }
   }, [look])
+  // TRAK-726: in the look the frame carries the player: his shirt number (the badge), squad and academy, and in More his
+  // latest level and position. Read only where the look is on.
+  const shirt = usePlayerShirt(look ? user?.id : undefined).data
+  const latest = useFamilyReports(look ? user?.id : undefined, true).data?.[0]
+  const position = useMySeason(undefined, look).data?.position
   const setRail = useCallback((width: number) => document.documentElement.style.setProperty('--rail-w', `${width}px`), [])
   useEffect(() => { if (!wide) document.documentElement.style.removeProperty('--rail-w') }, [wide])
   useEffect(() => () => { document.documentElement.style.removeProperty('--rail-w') }, [])
@@ -125,6 +136,12 @@ export function PlayerFrame() {
   useEffect(() => setMore(false), [pathname])
 
   const name = profile?.full_name ?? ''
+  const where = [shirt?.squad, academy?.name].filter(Boolean).join(', ')
+  const badge = (small?: boolean) => <ShirtBadge shirt={shirt?.shirt} name={name} small={small} />
+  const toCard = <Link to="/player/card" aria-label={t('nav:myCard')} className="grid min-h-11 min-w-11 flex-none place-items-center rounded-xl">{badge()}</Link>
+  const rated = latest ? ratingsOn(latest.report, latest.report.report_day) : null
+  const band = rated ? bandOfScore(overallOf(rated)).word : null
+  const cardLine = band ? [band, position?.toLowerCase()].filter(Boolean).join(', ') : position
   const label = (section: Section) => t(`nav:${section.word}`)
   const active = page?.under ? sectionOf(page.under) : sectionOf(pathname)
   const current = PLAYER_SECTIONS.find(section => section.id === active)!
@@ -147,7 +164,9 @@ export function PlayerFrame() {
         trail={page ? [<Link key={current.id} to={current.path}>{label(current)}</Link>] : undefined}
         brand={{ name: brand, logo: <Avatar name={brand} src={academy?.logo_url ?? undefined} size="sm" /> }}
         items={items.slice(0, -1)} footerItem={items[items.length - 1]}
-        profile={{ name, detail: t('nav:player'), avatar: <Avatar name={name} size="sm" /> }}
+        profile={look
+          ? { name, detail: where || t('nav:player'), avatar: badge(true) }
+          : { name, detail: t('nav:player'), avatar: <Avatar name={name} size="sm" /> }}
         active={active} onSelect={go} actions={<div className="flex items-center gap-2">{bell}</div>}>
         {/* The top bar shows the title; the page still has its one heading. */}
         <h1 className="sr-only">{title}</h1>
@@ -158,18 +177,34 @@ export function PlayerFrame() {
 
   const inMore = !PORTRAIT_TABS.includes(active)
   const tabs = PLAYER_SECTIONS.filter(section => PORTRAIT_TABS.includes(section.id))
-  const rest = PLAYER_SECTIONS.filter(section => !PORTRAIT_TABS.includes(section.id))
+  const behind = PLAYER_SECTIONS.filter(section => !PORTRAIT_TABS.includes(section.id))
+  // TRAK-726: in the look, My card leads More.
+  const rest = look ? [...behind.filter(section => section.id === 'card'), ...behind.filter(section => section.id !== 'card')] : behind
+  // TRAK-726: in the look, Home's top bar is the player (badge, first name, squad and academy) with the bell; every other
+  // section has its title and the badge, and My card and Profile only their title.
+  const lookHome = look && active === 'home' && !page
+  const right = !look ? bell : active === 'card' || active === 'profile' ? null : toCard
   return <InPlayerFrame.Provider value={true}><FamilyFramed.Provider value={true}><FamilyLook.Provider value={context}>
     <div className="min-h-screen bg-ground pb-28">
-      <header className="arc mx-auto flex trak-page items-end justify-between gap-3 px-5 pb-4 pt-3">
+      {lookHome ? <header className="arc mx-auto flex trak-page items-center justify-between gap-3 px-5 pb-4 pt-3">
+        <h1 className="sr-only">{title}</h1>
+        <div className="flex min-w-0 items-center gap-3">
+          {toCard}
+          <div className="min-w-0">
+            <p className="truncate text-[17px] font-semibold text-ink">{name.trim().split(/\s+/)[0]}</p>
+            {where && <p className="truncate text-sm text-ink-2">{where}</p>}
+          </div>
+        </div>
+        <div className="flex flex-none items-center">{bell}</div>
+      </header> : <header className="arc mx-auto flex trak-page items-end justify-between gap-3 px-5 pb-4 pt-3">
         <div className="min-w-0">
           {page && <Link to={current.path} className="mb-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-ink-2 hover:text-ink">
             <ChevronLeft size={18} aria-hidden="true" />{label(current)}
           </Link>}
           <PageTitle>{title}</PageTitle>
         </div>
-        <div className="flex flex-none items-center">{bell}</div>
-      </header>
+        {right && <div className="flex flex-none items-center">{right}</div>}
+      </header>}
       {body}
     </div>
     <div className="arc fixed inset-x-0 z-50 px-3 pointer-events-none" style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
@@ -189,8 +224,13 @@ export function PlayerFrame() {
         {rest.map(section => <li key={section.id}>
           <Link to={section.path} aria-current={section.id === active ? 'page' : undefined} onClick={() => setMore(false)}
             className="flex min-h-[52px] w-full items-center gap-3 px-5 py-3 text-left text-[15px] text-ink hover:bg-raised focus-visible:bg-raised">
-            <section.Icon size={22} aria-hidden="true" className="flex-none" />
-            <span className="flex-1">{label(section)}</span>
+            {look && section.id === 'card' ? <>
+              {badge()}
+              <span className="flex-1"><span className="block">{label(section)}</span>{cardLine && <span className="block text-sm text-ink-2">{cardLine}</span>}</span>
+            </> : <>
+              <section.Icon size={22} aria-hidden="true" className="flex-none" />
+              <span className="flex-1">{label(section)}</span>
+            </>}
             <ChevronRight size={16} aria-hidden="true" className="flex-none text-ink-3" />
           </Link>
         </li>)}
