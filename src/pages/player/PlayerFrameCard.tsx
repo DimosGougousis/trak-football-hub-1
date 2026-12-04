@@ -86,14 +86,14 @@ function Back({ matches, training }: { matches: PlayerMatch[]; training: Attenda
 }
 
 /** TRAK-727 (player look 4/15): the card as the back of the shirt, then Your game (the latest report's six parts in
- *  steps; its name opens it) and Best match, under it on a phone and beside it on a laptop. No flip; trainings are in
+ *  steps; its name opens it) and Best match, under it on every screen (TRAK-752). No flip; trainings are in
  *  Stats. Before the first report: the card with no level, and Best match. */
 function LookCard({ who, latest, matches }: { who: Who; latest?: FamilyReport; matches: PlayerMatch[] }) {
   const { t } = useTranslation()
   const { now, before } = latest ? reportSummary(latest.report) : { now: null, before: null }
   const best = matches.find(m => againstOf(m) === 'above')
   const c = seasonTotals(matches)
-  return <div className="grid grid-cols-[minmax(0,1fr)] gap-6 laptop:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] laptop:items-start">
+  return <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
     <ShirtCard name={who.name} academy={who.academy} squad={who.squad} shirt={who.shirt} position={who.position}
       level={now ? overallOf(now) : undefined} counts={{ matches: c.played, goals: c.goals, assists: c.assists }} />
     {(now || best) && <div className="grid gap-6">
@@ -169,7 +169,7 @@ export default function PlayerFrameCard() {
   const who: Who = { name: profile?.full_name ?? '', academy: academy?.name, season: plan ? seasonYears(plan) : null,
     position: plan?.position, ...roster.data }
 
-  // TRAK-727: in the look, a laptop's two columns take the frame's wide page, as Home's do.
+  // TRAK-727: in the look, a laptop's one column takes the frame's wide page, as Home's does.
   return <MobileShell width={look && wide ? 'wide' : 'page'}>
     <div className="arc grid pb-4">
       {/* TRAK-727: in the look the card shows before the first report too. */}
