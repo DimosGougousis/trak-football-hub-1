@@ -1,7 +1,7 @@
 /**
  * TRAK-707 (Player frame 13/14, index TRAK-690): in the player frame, each alert in the bell opens its place there: an
  * event or a training plan its pop-up in Events, a report its pop-up in Development, a match's evaluation
- * today's event page, which shows it (until Matches has its pop-up, TRAK-702), a task from "+" Home (it names no event). A task's Got it is AnswerButton, so it waits while offline (Kostas, 3 Dec).
+ * its match's pop-up in Matches (TRAK-702), a task from "+" Home (it names no event). A task's Got it is AnswerButton, so it waits while offline (Kostas, 3 Dec).
  * Opening an alert closes the panel. Switch off: as today. Test people are footballers.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -80,9 +80,9 @@ describe('TRAK-707: the bell in the player frame', () => {
     expect((await opens(/New report from Coach Otto Rehhagel/, /^Open report$/)).at).toBe('/player/development/reports/rep-1')
   })
 
-  it("a match's evaluation opens today's event page, which shows it; a shared game plan its event's pop-up", async () => {
+  it("a match's evaluation opens its match in Matches; a shared game plan its event's pop-up", async () => {
     bell(true)
-    expect((await opens(/Coach Otto Rehhagel evaluated your match/, /^Read evaluation$/)).at).toBe('/player/event/m-1')
+    expect((await opens(/Coach Otto Rehhagel evaluated your match/, /^Read evaluation$/)).at).toBe('/player/matches/m-1')
     expect((await opens(/Your game plan is in/, /^Open game plan$/)).at).toBe('/player/events/m-2')
   })
 
