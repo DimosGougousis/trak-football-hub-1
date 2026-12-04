@@ -8,20 +8,19 @@ import { useAuth } from '@/contexts/AuthContext'
 import { MobileShell } from '@/components/trak'
 import { Badge } from '@/components/arc/badge/badge'
 import { Calendar } from '@/components/arc/calendar/calendar'
-import { DayEvents, LoadedWeekStrip, type StripEvent } from '@/components/trak/WeekStrip'
+import { DayEvents, type StripEvent } from '@/components/trak/WeekStrip'
 import { updatedWords } from '@/components/trak/UpdatedBadge'
 import { Section } from '@/components/player/Section'
 import { DetailLink, FROM_LIST } from '@/components/player/DetailOverList'
 import { changedEventZones, useMyTasks } from '@/lib/tasks'
-import { usePlansReady } from '@/lib/player-plans'
 import { CANCELLED_COLOR, EVENT_COLOR } from '@/lib/coach-events'
 import { eventDay, eventHeading, eventTime, toPlayerEvent, useUpcomingEvents, type PlayerEvent } from '@/lib/player-events'
 import { venueName } from '@/lib/venue-link'
 import { useTranslation } from '@/lib/i18n'
 
 /* TRAK-699 (Player frame 5/14, index TRAK-690; Imad, 2 Dec): Events in the player frame, from schedule.js
-   (schedulePage, monthGrid): one column of three parts. This week is Home's week picker (a dot per event, the legend,
-   the chosen day's events). Coming up is the next 5 events from today, cancelled ones left out, a changed one marked
+   (schedulePage, monthGrid): one column. TRAK-740 (Kostas, 4 Dec): two parts, not three. This week stays on Home only:
+   with Coming up and the month it showed the same events three times. Coming up is the next 5 events from today, cancelled ones left out, a changed one marked
    Updated. Month is today's calendar (TRAK-171): Monday first, today marked, a dot per event in its day and the chosen
    day's events under it, a cancelled one struck through. Every event opens /player/events/<id>, the pop-up slice 6
    (TRAK-704) builds. Structure only (R1). Switch off: this route opens Home; Trainings, Matches and the calendar stay. */
@@ -95,18 +94,12 @@ function Month({ childId, open }: { childId: string; open: (event: StripEvent) =
 export default function PlayerFrameEvents() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  // TRAK-580, TRAK-601: the week's "Updated" and "Plan ready", as on Home.
+  // TRAK-580: Coming up's "Updated", as on Home.
   const changed = changedEventZones(useMyTasks().data)
-  const planned = usePlansReady().data?.events
   if (!user) return null
   const open = (event: { id: string }) => navigate(eventPath(event), { state: FROM_LIST })
   return <MobileShell>
     <div className="grid gap-6 pb-4 laptop:gap-8">
-      {/* The week picker titles itself "This week". */}
-      <LoadedWeekStrip key={user.id} loadKey={user.id} absentFor={user.id} picker changed={changed} planned={planned}
-        renderSheet={(event, trigger) => cloneElement(trigger, { onClick: () => open(event) })}
-        load={(from, to) => supabase.rpc('child_events', { p_child: user.id })
-          .gte('event_date', from).lte('event_date', to).order('event_date', { ascending: true })} />
       <ComingUp childId={user.id} changed={changed} />
       <Month childId={user.id} open={open} />
     </div>
