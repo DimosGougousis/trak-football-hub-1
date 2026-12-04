@@ -54,9 +54,13 @@ export function markOpened(readerId: string, childId: string, what: Opened, even
   noteSeenWrite(storeKey(readerId))
 }
 
+/** TRAK-700: when this reader's device last showed this thing, if it ever did. */
+export const openedAt = (readerId: string, childId: string, what: Opened, id: string): number | undefined =>
+  readOpened(readerId)[openedKey(childId, what, id)]
+
 /** TRAK-441: this reader's device has shown this thing since `at` (an evaluation's page, for Home's "New"). */
 export function wasOpened(readerId: string, childId: string, what: Opened, id: string, at: string): boolean {
-  return readOpened(readerId)[openedKey(childId, what, id)] >= Date.parse(at)
+  return (openedAt(readerId, childId, what, id) ?? -Infinity) >= Date.parse(at)
 }
 
 export function unopened<T extends News>(readerId: string, childId: string, news: T[]): T[] {

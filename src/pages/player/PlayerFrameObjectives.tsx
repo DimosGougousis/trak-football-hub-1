@@ -8,6 +8,7 @@ import { SECTION_LABEL } from '@/components/trak/standard/SectionLabel'
 import { Section } from '@/components/player/Section'
 import { DetailLink, DetailOverList } from '@/components/player/DetailOverList'
 import { ObjectiveStatusChip } from '@/components/player/ObjectiveStatusChip'
+import { DevelopmentTabs } from '@/components/player/DevelopmentTabs'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import { objectiveWord, useMySeason, type MyObjective } from '@/lib/my-season'
 import { reportDate, useFamilyReports, type FamilyReport } from '@/lib/player-report'
@@ -20,8 +21,8 @@ import { useTranslation } from '@/lib/i18n'
    squad's season objectives one line each, and Done this season (the met ones, only when there is one). An objective
    opens over the list at /player/development/objectives/<id> (TRAK-696): its word, the day it was set (first shared;
    TRAK-721 adds it to season_plan_for_player) or met, and its latest check-in from a sent report. Structure only (R1).
-   Left out: New and Got it (TRAK-694) and Your plan (TRAK-693). The Reports | Objectives sub-tabs are slice 7's
-   (TRAK-700). Switch off: this route opens Home. */
+   Left out: New and Got it (TRAK-694) and Your plan (TRAK-693). The Reports | Objectives sub-tabs are TRAK-700's
+   DevelopmentTabs. Switch off: this route opens Home. */
 
 const LIST = '/player/development/objectives'
 const rows = 'm-0 list-none divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface p-0'
@@ -103,20 +104,23 @@ export default function PlayerFrameObjectives() {
   if (!user) return null
 
   return <MobileShell width={wide ? 'wide' : 'page'}>
-    <div className={`arc pb-4 ${familyColumns}`}>
-      <div className={familyStack}>
-        <Section label={t('common:yourObjectives')} read={season} what={t('common:yourSeason')}
-          empty={plan === null ? t('common:seasonNotShared') : t('common:noOpenObjectives')} isEmpty={() => !open.length}>
-          {() => <ObjectiveRows objectives={open} />}
+    <div className="arc grid gap-6 pb-4">
+      <DevelopmentTabs active="objectives" />
+      <div className={familyColumns}>
+        <div className={familyStack}>
+          <Section label={t('common:yourObjectives')} read={season} what={t('common:yourSeason')}
+            empty={plan === null ? t('common:seasonNotShared') : t('common:noOpenObjectives')} isEmpty={() => !open.length}>
+            {() => <ObjectiveRows objectives={open} />}
+          </Section>
+          {done.length > 0 && <Section label={t('common:doneThisSeason')} read={season} empty="">
+            {() => <ObjectiveRows objectives={done} />}
+          </Section>}
+        </div>
+        <Section label={t('common:squadObjectives')} read={season} what={t('common:yourSeason')}
+          empty={t('common:noSquadObjectives')} isEmpty={p => !p?.season_objectives.length}>
+          {p => <ul className={rows}>{p!.season_objectives.map(o => <li key={o.id} className={row}>{o.title}</li>)}</ul>}
         </Section>
-        {done.length > 0 && <Section label={t('common:doneThisSeason')} read={season} empty="">
-          {() => <ObjectiveRows objectives={done} />}
-        </Section>}
       </div>
-      <Section label={t('common:squadObjectives')} read={season} what={t('common:yourSeason')}
-        empty={t('common:noSquadObjectives')} isEmpty={p => !p?.season_objectives.length}>
-        {p => <ul className={rows}>{p!.season_objectives.map(o => <li key={o.id} className={row}>{o.title}</li>)}</ul>}
-      </Section>
     </div>
     <DetailOverList list={LIST} title={shown?.title ?? t('common:yourObjectives')}>
       {shown ? <ObjectiveDetail objective={shown} childId={user.id} zone={plan!.time_zone} />
