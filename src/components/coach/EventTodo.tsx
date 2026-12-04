@@ -9,9 +9,9 @@ import { venueParts } from '@/lib/venue-link'
 import { dayIn } from '@/lib/watch-first'
 import { useAcademyTimeZone } from './season-plan/useWatching'
 import { useTranslation } from '@/lib/i18n'
-import { EVENT_TODO_ACTIONS, EVENT_TODO_WHENS, dueOn, firstWhen, openEventTodos, whenOffered, wordsMax,
-  type EventTodoAction, type EventTodoWhen } from '@/lib/event-todo'
-import { useAddTodo, useOwnTodos } from './home/useOwnTodos'
+import { EVENT_TODO_ACTIONS, EVENT_TODO_WHENS, dueOn, eventTodoStates, firstWhen, whenOffered, wordsMax,
+  type EventTodoAction, type EventTodoState, type EventTodoWhen } from '@/lib/event-todo'
+import { useAddTodo, useLinkedTodos } from './home/useOwnTodos'
 
 /* TRAK-622 (Other events → To-do 2/6, spec TRAK-620; Kostas's 28 Nov mockup): Add to To-do on an "Other" event. One
    pop-up asks what to do (Invite the team, Be there, Bring or buy something, or the coach's own words) and when it shows
@@ -22,12 +22,13 @@ import { useAddTodo, useOwnTodos } from './home/useOwnTodos'
 export type TodoEvent = { id: string; title: string; day: string; time: string | null; venue: string | null }
 
 
-/** TRAK-623: whether an event offers Add to To-do: an "Other" event of the coach's own, not cancelled and not over (its
- *  end has passed, or, with no end, its day has). Trainings and matches reach the To-do with their own steps. */
-export function offersEventTodo(row: Pick<EventRow, 'event_type' | 'status' | 'starts_at' | 'ends_at' | 'event_date'> & { coach_user_id?: string },
+/** TRAK-623: whether an event offers Add to To-do: an "Other" event of the coach's own, published, not cancelled and not
+ *  over (its end has passed, or, with no end, its day has). Trainings and matches reach the To-do with their own steps.
+ *  TRAK-749 (Kostas, 4 Dec): not a draft; "Invite the team" makes no sense before the players can see the event. */
+export function offersEventTodo(row: Pick<EventRow, 'event_type' | 'status' | 'starts_at' | 'ends_at' | 'event_date' | 'published'> & { coach_user_id?: string },
   coachId: string | undefined, zone: string, now = Date.now()): boolean {
   // The screens read only the coach's own events; a row that says whose it is must be theirs (TRAK-621's rule).
-  if (row.event_type !== 'other' || isCancelled(row) || !coachId || (row.coach_user_id && row.coach_user_id !== coachId) || !row.starts_at) return false
+  if (row.event_type !== 'other' || !row.published || isCancelled(row) || !coachId || (row.coach_user_id && row.coach_user_id !== coachId) || !row.starts_at) return false
   return row.ends_at ? Date.parse(row.ends_at) > now : eventDay(row, zone) >= dayIn(zone, new Date(now))
 }
 
@@ -40,10 +41,10 @@ function todoEventOf(row: Pick<EventRow, 'id' | 'title' | 'starts_at' | 'event_d
     venue: row.venue ? venueParts(row.venue).text || null : null }
 }
 
-/** The coach's events already In To-do, and the day each shows from. */
+/** The coach's events with a to-do: In To-do (and the day it shows from) while it's open, ✓ Done once ticked (TRAK-749). */
 export function useEventTodos(coachId: string | undefined) {
-  const own = useOwnTodos(coachId)
-  return useMemo(() => openEventTodos(own.data ?? []), [own.data])
+  const linked = useLinkedTodos(coachId)
+  return useMemo(() => eventTodoStates(linked.data ?? []), [linked.data])
 }
 
 /** TRAK-623: Add to To-do for an event row, where it's offered (an "Other" event of the coach's, not cancelled or over),
@@ -139,17 +140,18 @@ function InTodoChip({ dueOn: day, today }: { dueOn: string; today: string }) {
   </span>
 }
 
-/** Add to To-do for one event, or "In To-do" once it's added. */
+/** Add to To-do for one event, "In To-do" once it's added, "✓ Done" once its to-do is ticked (TRAK-749: one per event). */
 export function EventTodoButton({ event, today, inTodo, variant = 'secondary', size = 'sm' }: {
   event: TodoEvent
   today: string
-  /** This event's open to-do (useEventTodos), if it has one. */
-  inTodo: { dueOn: string } | undefined
+  /** This event's to-do (useEventTodos), if it has one; `done` once ticked. */
+  inTodo: Pick<EventTodoState, 'dueOn'> & { done?: boolean } | undefined
   variant?: ButtonVariant
   size?: ButtonSize
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  if (inTodo?.done) return <span className="whitespace-nowrap rounded-full bg-success/10 px-2.5 py-1 text-[13px] font-medium text-success">{t('coachHome:todoDoneShort')}</span>
   if (inTodo) return <InTodoChip dueOn={inTodo.dueOn} today={today} />
   return <>
     <Button type="button" variant={variant} size={size} aria-label={t('coachHome:eventTodoAddNamed', { event: event.title })}

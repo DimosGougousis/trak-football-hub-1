@@ -184,6 +184,8 @@
   "todoDoneShort": "✓ Done",
   "todoAddFailed": "Couldn't add the to-do. Try again.",
   "todoTickFailed": "Couldn't tick it. Try again.",
+  "todoUndo": "Undo",
+  "todoUndoFailed": "Couldn't undo it. Try again.",
   "todoShareTraining": "Share {{day}}'s training",
   "orderChange": "Change order",
   "orderDone": "Done",

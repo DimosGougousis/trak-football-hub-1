@@ -28,6 +28,8 @@ const row = (over: Record<string, unknown> & { id: string }) => ({
 const DRINKS = row({ id: 'ev-drinks', title: 'Drinks' })
 const TRAINING = row({ id: 'ev-train', title: 'Technical training', event_type: 'training', starts_at: toAcademyInstant(TODAY, '20:30'), start_time: '20:30:00' })
 const PHOTO = row({ id: 'ev-photo', title: 'Team photo', status: 'cancelled', cancel_reason: 'Rain' })
+// TRAK-749: a draft the players can't see yet.
+const QUIZ = row({ id: 'ev-quiz', title: 'Quiz night', published: false })
 const BREAKFAST = row({ id: 'ev-breakfast', title: 'Breakfast', starts_at: toAcademyInstant(TODAY, '10:00'), start_time: '10:00:00', ends_at: toAcademyInstant(TODAY, '11:00') })
 
 type Todo = { id: string; title: string; due_on: string; urgent: boolean; done_at: string | null; created_at: string; calendar_event_id: string | null }
@@ -44,7 +46,7 @@ beforeEach(() => {
   server.use(
     table('profiles', [{ id: 'p', user_id: COACH.id, role: 'coach', full_name: 'Coach', invite_code: 'ABCD' }]),
     http.get(`${SUPABASE_URL}/rest/v1/coach_calendar_events`, ({ request }) => {
-      const all = [DRINKS, TRAINING, PHOTO, BREAKFAST].map(e => ({ ...e, coach_user_id: COACH.id }))
+      const all = [DRINKS, TRAINING, PHOTO, BREAKFAST, QUIZ].map(e => ({ ...e, coach_user_id: COACH.id }))
       const id = new URL(request.url).searchParams.get('id')?.replace(/^eq\./, '')
       return HttpResponse.json(id ? all.filter(e => e.id === id) : all)
     }),
@@ -107,6 +109,22 @@ describe('TRAK-623: Add to To-do on an "Other" event in Events', { timeout: 20_0
     todos = [{ id: 'old', title: 'Invite the team · Drinks', due_on: TODAY, urgent: false, done_at: null, created_at: '2026-11-28T05:00:00Z', calendar_event_id: 'ev-drinks' }]
     renderApp('/coach/schedule')
     expect(await within(await waitFor(() => card('Drinks'), { timeout: 8000 })).findByText('In To-do', {}, { timeout: 8000 })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add Drinks to To-do' })).toBeNull()
+  })
+
+  it("TRAK-749: a draft doesn't offer it, on its card or in its sheet", async () => {
+    renderApp('/coach/schedule')
+    await screen.findByRole('button', { name: 'Add Drinks to To-do' }, { timeout: 8000 })
+    expect(within(card('Quiz night')).queryByRole('button', { name: /to To-do/ })).toBeNull()
+    await userEvent.click(within(card('Quiz night')).getByRole('button', { name: 'Quiz night' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Quiz night' })
+    expect(within(sheet).queryByRole('button', { name: /to To-do/ })).toBeNull()
+  })
+
+  it('TRAK-749: once its to-do is ticked, the event says ✓ Done and never offers Add to To-do again', async () => {
+    todos = [{ id: 'old', title: 'Invite the team · Drinks', due_on: '2026-11-20', urgent: false, done_at: '2026-11-20T18:00:00Z', created_at: '2026-11-20T05:00:00Z', calendar_event_id: 'ev-drinks' }]
+    renderApp('/coach/schedule')
+    expect(await within(await waitFor(() => card('Drinks'), { timeout: 8000 })).findByText('✓ Done', {}, { timeout: 8000 })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add Drinks to To-do' })).toBeNull()
   })
 })

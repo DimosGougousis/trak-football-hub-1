@@ -114,11 +114,13 @@ const other = (id: string, title: string, starts: string, over: Record<string, u
 const otherCard = async () => screen.findByRole('region', { name: 'Other' }, { timeout: 5000 })
 
 describe("TRAK-625: Upcoming's Other card", { timeout: 20_000 }, () => {
-  it("lists the Other events from today, with Add to To-do; not a cancelled one, nor trainings", async () => {
+  it("lists the Other events from today, with Add to To-do; not a cancelled one, a draft (TRAK-749), nor trainings", async () => {
     home({ events: [
       other('ev-drinks', 'Drinks', '2026-11-04T19:00'),
       other('ev-photo', 'Team photo', '2026-11-07T17:00'),
       other('ev-gone', 'Kit handout', '2026-11-05T17:00', { status: 'cancelled' }),
+      // TRAK-749: a draft the players can't see yet isn't offered.
+      other('ev-quiz', 'Quiz night', '2026-11-06T20:00', { published: false }),
       event('t1', 'training', '2026-11-05T16:00'),
     ] })
     ownTodos()
@@ -128,6 +130,7 @@ describe("TRAK-625: Upcoming's Other card", { timeout: 20_000 }, () => {
     expect(rows.map(r => r.textContent)).toEqual([expect.stringContaining('DrinksToday · 19:00'), expect.stringContaining('Team photoSat 7 Nov · 17:00')])
     expect(within(card).getByRole('button', { name: 'Add Drinks to To-do' })).toBeInTheDocument()
     expect(within(card).queryByText('Kit handout')).toBeNull()
+    expect(within(card).queryByText('Quiz night')).toBeNull()
     expect(within(card).queryByText('Training t1')).toBeNull()
   })
 
