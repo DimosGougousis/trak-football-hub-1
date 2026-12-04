@@ -1,0 +1,10 @@
+import { PlayerFace } from '@/components/trak/PlayerFace'
+import { cn } from '@/lib/utils'
+
+/** TRAK-726 (player look 3/15): the player's shirt number in kit lettering on an orange square ("you"); his face when
+ *  he has no number. Drawn only, never a link itself: the frame wraps it where it opens My card. */
+export function ShirtBadge({ shirt, name, small }: { shirt: number | null | undefined; name: string; small?: boolean }) {
+  if (shirt == null) return <PlayerFace name={name} size={small ? 'sm' : 'lg'} />
+  return <span aria-hidden="true" data-shirt={shirt} className={cn('grid flex-none place-items-center bg-you text-on-you font-kit leading-none',
+    small ? 'size-7 rounded-md text-[17px]' : 'size-11 rounded-xl text-[26px]')}>{shirt}</span>
+}

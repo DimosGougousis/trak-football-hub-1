@@ -101,8 +101,11 @@ describe('TRAK-724: the player_look switch', () => {
     const { unmount } = renderApp('/player/home')
     await screen.findByRole('tablist', { name: 'Player' }, { timeout: 5000 })
     await waitFor(() => expect(html().contains('trak-pine')).toBe(true))
+    // TRAK-726: Arc's materials (the tab bar's glass) take their dark set with it.
+    expect(document.documentElement.dataset.theme).toBe('dark')
     unmount()
     expect(html().contains('trak-pine')).toBe(false)
+    expect(document.documentElement.dataset.theme).toBeUndefined()
   }, 15_000)
 
   it('player_look off: the frame keeps today\'s look', async () => {
@@ -111,6 +114,7 @@ describe('TRAK-724: the player_look switch', () => {
     await screen.findByRole('tablist', { name: 'Player' }, { timeout: 5000 })
     await new Promise(resolve => setTimeout(resolve, 300))
     expect(html().contains('trak-pine')).toBe(false)
+    expect(document.documentElement.dataset.theme).toBeUndefined()
   }, 15_000)
 
   it('player_frame off: no frame, so no look, even with player_look on', async () => {
