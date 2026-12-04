@@ -91,6 +91,8 @@ async function coachBackend(context: BrowserContext, unexpected: string[], withM
       'game_plans', 'game_shares', 'game_evaluations', 'game_evaluation_players', 'game_evaluation_notes', 'game_for_family', 'game_for_player', 'game_review_for_family', 'game_review_for_player', 'training_plans', 'training_plan_practices', 'training_notes',
       // TRAK-653: the new coach Home (TRAK-606) reads the coach's own to-dos and their order.
       'coach_todos', 'coach_home_order'].some(t => path === `/rest/v1/${t}`)) return json([])
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (path === '/rest/v1/user_seen_marks') return route.fulfill(req.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${req.method()} ${path}`)
     return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Unmocked request blocked"}' })
   })

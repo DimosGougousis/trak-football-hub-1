@@ -49,6 +49,8 @@ async function signedInCoach(page: Page) {
     if (url.pathname === '/rest/v1/rpc/my_session_is_live') return json(true)
     // Read-only screens: the rest of the reads (GET) are empty lists.
     if (request.method() === 'GET') return json([])
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (url.pathname === '/rest/v1/user_seen_marks') return route.fulfill(request.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${request.method()} ${url.pathname}`)
     return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Unmocked request blocked"}' })
   })

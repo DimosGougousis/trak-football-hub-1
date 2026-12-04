@@ -88,6 +88,8 @@ async function consentFixture(page: Page, context: BrowserContext, replies: Repl
       if (holdFirstGrant && grants.length === 1) await heldGrant
       return json(consentId)
     }
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (url.pathname === '/rest/v1/user_seen_marks') return route.fulfill(observed.method === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${observed.method} ${url.pathname}${url.search}`)
     return json({ message: 'Unmodelled request blocked' }, 500)
   })

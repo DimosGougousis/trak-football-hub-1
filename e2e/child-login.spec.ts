@@ -66,6 +66,8 @@ async function loginFixture(page: Page, context: BrowserContext, role: 'parent' 
     if (url.pathname === '/rest/v1/rpc/child_training_plan') return json([]) // TRAK-601: no plans
     if (url.pathname === '/rest/v1/telemetry_events') return json(null, 201)
     if (request.method() === 'GET' && url.pathname.startsWith('/rest/v1/')) return json([])
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (url.pathname === '/rest/v1/user_seen_marks') return route.fulfill(request.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${request.method()} ${url.pathname}`)
     return json({ message: 'Unmodelled synthetic request blocked' }, 500)
   })

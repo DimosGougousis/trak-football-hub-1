@@ -47,6 +47,8 @@ async function backend(context: BrowserContext, unexpected: string[], state: { f
     }
     // Every other read is empty: this is about the assessment, not the rest of Home.
     if (path.startsWith('/rest/v1/') && (req.method() === 'GET' || path.startsWith('/rest/v1/rpc/'))) return rows([])
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (path === '/rest/v1/user_seen_marks') return route.fulfill(req.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${req.method()} ${path}`)
     return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Unmocked request blocked"}' })
   })
