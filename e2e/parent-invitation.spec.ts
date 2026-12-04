@@ -117,6 +117,8 @@ async function invitationsFixture(page: Page, context: BrowserContext, initialAc
       }
     }
     // Includes all credential/profile changes, provisioning, emails and consent writes.
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (url.pathname === '/rest/v1/user_seen_marks') return route.fulfill(request.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${request.method()} ${url.pathname}`);
     return json({ message: 'Unmocked request blocked' }, 500);
   });
@@ -232,6 +234,8 @@ async function secondChildFixture(page: Page, context: BrowserContext) {
     }
     const json = (data: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
     const reject = () => {
+      // TRAK-741: what the person has already seen, saved on their account; none here.
+      if (url.pathname === '/rest/v1/user_seen_marks') return route.fulfill(request.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
       unexpected.push(`${request.method()} ${url.pathname}${url.search}`);
       return json({ message: 'Unexpected request blocked' }, 500);
     };

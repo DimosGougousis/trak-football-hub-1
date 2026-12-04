@@ -71,6 +71,8 @@ async function backend(context: BrowserContext, unexpected: string[]) {
     if (path === '/rest/v1/session_attendance' && get) return json(attendance)
     // Every other read is empty: this is about watching, not the rest of the app.
     if (path.startsWith('/rest/v1/') && (get || path.startsWith('/rest/v1/rpc/'))) return json([])
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (path === '/rest/v1/user_seen_marks') return route.fulfill(req.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${req.method()} ${path}`)
     return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Unmocked request blocked"}' })
   })

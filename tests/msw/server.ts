@@ -1,5 +1,6 @@
 import { setupServer } from 'msw/node'
-import { authHandlers, consentBatchFromSingle, rpc, table } from './supabase'
+import { http, HttpResponse } from 'msw'
+import { authHandlers, consentBatchFromSingle, rpc, table, SUPABASE_URL } from './supabase'
 
 // TRAK-312: the roster-wide consent check is answered from each test's single-child answers.
 // TRAK-528: a player's page lists his sent reports; none unless a test says so. TRAK-529: so do the family's Homes.
@@ -9,4 +10,6 @@ export const server = setupServer(...authHandlers(), consentBatchFromSingle(), t
   // TRAK-603: and the bell for announcements; none either.
   rpc('my_announcements', () => []),
   // TRAK-638: Training › Drills asks for the academy's club drills; none unless a test says so.
-  table('club_drills', []))
+  table('club_drills', []),
+  // TRAK-681 fix 11: every signed-in page reads what the person has seen from their account (none), and saves marks.
+  table('user_seen_marks', []), http.post(`${SUPABASE_URL}/rest/v1/user_seen_marks`, () => new HttpResponse(null, { status: 201 })))
