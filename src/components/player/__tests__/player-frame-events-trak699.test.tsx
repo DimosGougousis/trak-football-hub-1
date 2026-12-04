@@ -1,6 +1,6 @@
 /**
- * TRAK-699 (Player frame 5/14, index TRAK-690): with the player_frame switch on, Events is one column of three parts:
- * This week, Coming up (the next 5 from today, cancelled ones left out, a changed one marked Updated) and Month (today's
+ * TRAK-699 (Player frame 5/14, index TRAK-690): with the player_frame switch on, Events is one column of two parts
+ * (TRAK-740, Kostas 4 Dec: This week stays on Home only): Coming up (the next 5 from today, cancelled ones left out, a changed one marked Updated) and Month (today's
  * calendar, the chosen day's events under it, a cancelled one struck through). Every event opens /player/events/<id>.
  * With the switch off, the route opens Home. Test people are footballers.
  */
@@ -59,11 +59,13 @@ const region = (name: string) => screen.findByRole('region', { name }, { timeout
 const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 describe('TRAK-699: Events in the player frame', () => {
-  it('switch on: This week, Coming up and Month in one column, in that order', async () => {
+  it('switch on: Coming up, then Month, in one column; no week picker (TRAK-740)', async () => {
     renderApp('/player/events')
-    const [week, coming, month] = [await region('This week'), await region('Coming up'), await region('Month')]
-    expect(before(week, coming) && before(coming, month)).toBe(true)
+    const [coming, month] = [await region('Coming up'), await region('Month')]
+    expect(before(coming, month)).toBe(true)
     expect(within(month).getByRole('grid')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'This week' })).toBeNull()
+    expect(screen.queryByText('This week')).toBeNull()
   }, 20_000)
 
   it('Coming up: the next 5 from today, cancelled ones left out, each opening its own link, a changed one Updated', async () => {
