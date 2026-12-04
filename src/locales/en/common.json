@@ -267,5 +267,13 @@
   "atOpponent": "at {{opponent}}",
   "sideMeet": "{{side}}, meet {{time}}",
   "eventKey": "Key",
-  "undoAnswer": "Undo"
+  "undoAnswer": "Undo",
+  "tomorrow": "Tomorrow",
+  "inDays_one": "in {{count}} day",
+  "inDays_other": "in {{count}} days",
+  "dayWhen": "{{day}}, {{when}}",
+  "ends": "Ends",
+  "eventTop": "When",
+  "eventFacts": "Event details",
+  "yourCoach": "Your coach"
 }

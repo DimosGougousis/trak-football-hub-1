@@ -267,5 +267,13 @@
   "atOpponent": "στην έδρα: {{opponent}}",
   "sideMeet": "{{side}}, συνάντηση {{time}}",
   "eventKey": "Υπόμνημα",
-  "undoAnswer": "Αναίρεση"
+  "undoAnswer": "Αναίρεση",
+  "tomorrow": "Αύριο",
+  "inDays_one": "σε {{count}} ημέρα",
+  "inDays_other": "σε {{count}} ημέρες",
+  "dayWhen": "{{day}}, {{when}}",
+  "ends": "Λήξη",
+  "eventTop": "Πότε",
+  "eventFacts": "Στοιχεία δραστηριότητας",
+  "yourCoach": "Ο προπονητής σου"
 }

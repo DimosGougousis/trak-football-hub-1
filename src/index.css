@@ -489,6 +489,12 @@
 :root.trak-nextgen .min-h-screen.bg-ground {
   background-color: transparent;
 }
+/* TRAK-729: an event's photo (data-event-photo) darkened from the look's ground so the text over it reads: 35% at the
+   top, 55% in the middle, 96% at the foot where the time and the opponent sit. */
+:root.trak-nextgen [data-event-photo]::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(180deg, rgb(var(--t-ground) / 0.35) 0%, rgb(var(--t-ground) / 0.55) 45%, rgb(var(--t-ground) / 0.96) 100%);
+}
 
 @layer base {
   * {
