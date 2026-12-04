@@ -26,6 +26,19 @@ async function fetchSeasonSoFar(childId: string, signal: AbortSignal) {
 export const useSeasonSoFar = (childId: string) =>
   useQuery({ queryKey: ['season-so-far', childId], queryFn: ({ signal }) => fetchSeasonSoFar(childId, signal) })
 
+export type Attendance = { attended: number; total: number } | null
+
+/** TRAK-705/706: trainings attended of the counted ones alone (Stats and My card); null while the read has no row. */
+export const useTrainingAttendance = (childId: string | undefined) => useQuery({
+  queryKey: ['player-training-attendance', childId],
+  queryFn: async ({ signal }): Promise<Attendance> => {
+    const { data, error } = await supabase.rpc('child_training_attendance', { p_child: childId! }).abortSignal(signal)
+    if (error) throw error
+    return data?.[0] ?? null
+  },
+  enabled: !!childId,
+})
+
 /** The tiles. TRAK-698: with `to`, each tile is a link there (the player frame's Home, to Stats). */
 export function SeasonSoFarTiles({ data, to }: { data: Awaited<ReturnType<typeof fetchSeasonSoFar>>; to?: string }) {
   const stats: [string, number | string][] = [['Matches', data.matches], ['Starts', data.starts]]

@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
-import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import { MobileShell } from '@/components/trak'
 import { familyColumns, familyStack } from '@/components/trak/FamilyPage'
 import { Section } from '@/components/player/Section'
 import { BandLadder } from '@/components/player/BandLadder'
+import { useTrainingAttendance, type Attendance } from '@/components/player/SeasonSoFar'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import { didJobOf, matchDay, matchTitle, seasonTotals, usePlayerMatches, type PlayerMatch } from '@/lib/player-matches'
 import { ratingsOn, useFamilyReports } from '@/lib/player-report'
@@ -21,8 +20,6 @@ import { useTranslation } from '@/lib/i18n'
 
 const card = 'rounded-2xl border border-line bg-surface'
 const link = 'rounded-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
-
-type Attendance = { attended: number; total: number } | null
 
 function SeasonTiles({ matches, training }: { matches: PlayerMatch[]; training: Attendance }) {
   const { t } = useTranslation()
@@ -78,15 +75,7 @@ export default function PlayerFrameStats() {
   const { user } = useAuth()
   const wide = useSideMenuScreen()
   const matches = usePlayerMatches(user?.id)
-  const training = useQuery({
-    queryKey: ['player-training-attendance', user?.id],
-    queryFn: async ({ signal }) => {
-      const { data, error } = await supabase.rpc('child_training_attendance', { p_child: user!.id }).abortSignal(signal)
-      if (error) throw error
-      return (data?.[0] ?? null) as Attendance
-    },
-    enabled: !!user,
-  })
+  const training = useTrainingAttendance(user?.id)
   const reports = useFamilyReports(user?.id, true)
   if (!user) return null
 
