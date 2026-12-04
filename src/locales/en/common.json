@@ -235,5 +235,8 @@
   "seeMyCard": "See my card",
   "readReportBehind": "Read the report behind it",
   "stepOf": "step {{n}} of {{total}}",
-  "fromStep": "from {{step}}"
+  "fromStep": "from {{step}}",
+  "themeIs": "Theme: {{theme}}",
+  "themeDark": "Dark",
+  "themeLight": "Light"
 }
