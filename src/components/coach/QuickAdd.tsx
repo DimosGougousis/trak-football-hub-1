@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useNavigate, type NavigateOptions } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { NEW_EVENT, createDay } from '@/lib/create-day'
@@ -22,6 +22,7 @@ import { useCoachSquad } from '@/lib/coach-squad'
 import { useCreateSaved } from './coach-frame-context'
 import { CoachTaskCompose } from '@/pages/coach/CoachTaskCompose'
 import { AnnouncementForm } from './AnnouncementForm'
+import { LoadingSkeleton } from '@/components/trak/LoadingSkeleton'
 import { currentLanguage, useTranslation } from '@/lib/i18n'
 
 /* TRAK-182 part 8 (Imad, 15 Oct): the coach's "+" opens a menu, then the
@@ -39,12 +40,16 @@ import { currentLanguage, useTranslation } from '@/lib/i18n'
    page, where the rest is filled in a group at a time; the 4-step form is gone. A match already played or a training
    already held is saved published and opened on its evaluation or its register, as that form did (TRAK-288, TRAK-426). */
 type Kind = 'training' | 'match' | 'other'
-type View = 'fab' | 'menu' | 'event' | 'task' | 'announcement'
+type View = 'fab' | 'menu' | 'event' | 'task' | 'announcement' | 'assess'
 
 /* TRAK-711 (Imad, 3 Dec): on a laptop, each of Create's actions opens in a pop-up in the middle of the screen, the
    page dimmed behind it. A face listed here does; the others still grow out of the button. A phone doesn't change. */
 // TRAK-713: Send a task too.
-const DIALOG_FACES: ReadonlySet<string> = new Set<View>(['event', 'task', 'announcement'])
+const DIALOG_FACES: ReadonlySet<string> = new Set<View>(['event', 'task', 'announcement', 'assess'])
+// TRAK-715: Assess player is three long steps: its pop-up stays in the middle and scrolls inside, buttons in view.
+const TALL_FACES: ReadonlySet<string> = new Set<View>(['assess'])
+// The assessment's code loads when it's first opened, as its page does.
+const AssessmentForm = lazy(() => import('@/pages/coach/CoachAssessPage').then(page => ({ default: page.AssessmentForm })))
 
 const field = 'w-full rounded-xl border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-primary'
 
@@ -179,7 +184,8 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
 
   const choose = (id: string) => {
     setError(null)
-    if (id === 'assess') go('/coach/assess')
+    // TRAK-715: on a laptop it opens in the pop-up over the page; a phone still goes to the Assessment page.
+    if (id === 'assess') { if (laptop) show('assess'); else go('/coach/assess') }
     else if (id === 'event') { if (eventsOn) show('event'); else { close(); comingSoon() } }
     else if (id === 'task') show('task')
     // TRAK-670: from "+", the page stays on its form; its menu row opens it at what was posted.
@@ -236,7 +242,11 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
     { id: 'task', title: t('coachTasks:sendTask'), content: <CoachTaskCompose className={pickers} onSent={close} /> },
     // Posted: the pop-up closes, and Announcements reads its list again when it next shows.
     ...(laptop ? [{ id: 'announcement', title: t('coachTasks:newAnnouncement'), content: <AnnouncementForm inPopup squads={coachSquad.squads}
-      picked={coachSquad.squad} known={coachSquad.ready} onPosted={() => { close(); void queryClient.invalidateQueries({ queryKey: ['coach-announcements'] }) }} /> }] : [])]
+      picked={coachSquad.squad} known={coachSquad.ready} onPosted={() => { close(); void queryClient.invalidateQueries({ queryKey: ['coach-announcements'] }) }} /> }] : []),
+    // Saved: the pop-up closes, and the page behind reads its assessments again.
+    ...(laptop ? [{ id: 'assess', title: t('coachSchedule:assessPlayer'), content: <Suspense fallback={<LoadingSkeleton label={t('coachAssess:loadingAssessment')} rows={2} />}>
+      <AssessmentForm onDone={() => { close(); onSaved?.(); void queryClient.invalidateQueries({ queryKey: ['coach'] }) }} />
+    </Suspense> }] : [])]
   const inDialog = (id: string) => laptop && DIALOG_FACES.has(id)
   // While a face is in the pop-up, the button stays closed behind it.
   const dialogFace = faces.find(face => face.id === view && inDialog(face.id))
@@ -255,11 +265,11 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
 }
 
 /** TRAK-711: Create's pop-up on a laptop, filled with one of its faces. Escape, Close and a press outside shut it,
- *  keeping what was typed, as the button's own Close does. Its forms are short: it sits near the top and clips
- *  nothing, so a date or time picker opens below its field, over the pop-up's edge instead of being cut off by it,
- *  as on a phone (Imad, 23 Oct). */
+ *  keeping what was typed, as the button's own Close does. A short form sits near the top and clips nothing, so a
+ *  date or time picker opens below its field, over the pop-up's edge instead of being cut off by it, as on a phone
+ *  (Imad, 23 Oct). A tall one (TRAK-715) sits in the middle and scrolls inside. */
 function CreateDialog({ face, onClose, returnFocusTo }: { face?: MorphFace; onClose: () => void; returnFocusTo: RefObject<HTMLElement | null> }) {
-  return <BottomSheet className="arc" roomForPickers open={!!face} onOpenChange={open => { if (!open) onClose() }} title={face?.title ?? ''} returnFocusTo={returnFocusTo}>
+  return <BottomSheet className="arc" roomForPickers={!face || !TALL_FACES.has(face.id)} open={!!face} onOpenChange={open => { if (!open) onClose() }} title={face?.title ?? ''} returnFocusTo={returnFocusTo}>
     {face?.content}
   </BottomSheet>
 }

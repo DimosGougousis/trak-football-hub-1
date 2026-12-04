@@ -52,17 +52,28 @@ function bandConfig(band: BandType) {
 /* ========== main page ========== */
 
 export default function CoachAssessPage() {
+  const location = useLocation()
+  return <AssessmentForm preselectedPlayerId={(location.state as any)?.preselectedPlayerId || ''}
+    openId={new URLSearchParams(location.search).get('assessment')} />
+}
+
+/** TRAK-715 (Imad, 3 Dec): the 3 steps, on their page or, on a laptop, in Create's pop-up (`onDone`), where the coach
+ *  stays on the page they were on. The pop-up starts with no player and no saved row; saving closes it (`onDone`)
+ *  where the page goes Home. Every other way in (Home, a player's page, Feedback, after a match, Edit) is the page. */
+export function AssessmentForm(props: AssessmentFormProps) {
   const { user } = useAuth()
   // A different signed-in coach must never render the previous account's
   // roster or draft, even during the render before effects clean up.
-  return <CoachAssessmentForm key={user?.id ?? 'signed-out'} />
+  return <CoachAssessmentForm key={user?.id ?? 'signed-out'} {...props} />
 }
 
-function CoachAssessmentForm() {
+type AssessmentFormProps = { preselectedPlayerId?: string; openId?: string | null; onDone?: () => void }
+
+function CoachAssessmentForm({ preselectedPlayerId = '', openId = null, onDone }: AssessmentFormProps) {
   const { t } = useTranslation()
   const { user, profile } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
+  const inPopup = !!onDone
   const userId = user?.id
   // TRAK-176/305: the picker offers the squad picked at the top, or All (a player already chosen stays).
   const { inSquad } = useCoachSquad(userId)
@@ -72,12 +83,11 @@ function CoachAssessmentForm() {
   const [choicesLoading, setChoicesLoading] = useState(true)
   const [choicesError, setChoicesError] = useState(false)
   const rosterAccount = useRef(userId)
-  const [playerId, setPlayerId] = useState((location.state as any)?.preselectedPlayerId || '')
+  const [playerId, setPlayerId] = useState(preselectedPlayerId)
   /* TRAK-500 (Imad, 19 Nov): Assess player asks for no session; each one is a
      new assessment with none. TRAK-69: /coach/assess?assessment=<id> opens that
      exact saved row, loaded by id while its player stays selected, and saving
      edits it in place, keeping any session or Started/Sub it was saved with. */
-  const openId = new URLSearchParams(location.search).get('assessment')
   const [opened, setOpened] = useState<{ id: string; playerId: string; createdAt: string; session: any | null } | null>(null)
   const [openState, setOpenState] = useState<'idle' | 'loading' | 'missing' | 'error'>(openId ? 'loading' : 'idle')
   // Shown on Review for an opened row saved with one; never asked any more (TRAK-500).
@@ -517,7 +527,9 @@ function CoachAssessmentForm() {
         has_note: note.trim().length > 0,
         duration_ms: timerRef.current?.() ?? null,
       })
-      navigate('/coach/home')
+      // TRAK-715: in Create's pop-up, saving closes it and the coach stays where they were.
+      if (onDone) onDone()
+      else navigate('/coach/home')
     } catch (error) {
       if (isCurrent()) {
         console.error('Assessment save interrupted:', error)
@@ -576,18 +588,19 @@ function CoachAssessmentForm() {
   /* ---- render ---- */
   // TRAK-425: the page width every coach page uses (a laptop filled, not a 640 px column); a phone is unchanged.
   return (
-    <div className="flex flex-col mx-auto w-full trak-wide bg-ground h-dvh">
+    // TRAK-715: in the pop-up its title is the heading and its body scrolls; the trail, menus and page height are the page's.
+    <div className={inPopup ? 'flex flex-col' : 'flex flex-col mx-auto w-full trak-wide bg-ground h-dvh'}>
       {/* ---- header: always visible, never scrolls ---- */}
-      <div className="flex items-center gap-3 px-5 py-3 shrink-0"
+      {!inPopup && <div className="flex items-center gap-3 px-5 py-3 shrink-0"
         style={{ borderBottom: '1px solid rgb(var(--t-line))' }}>
         {/* TRAK-334: the trail, in place of TRAK-179's Back: the screens the coach came through (Squad, the player,
             Home); opened from a link, Home. */}
         <CoachTrail current={t('coachAssess:assessment')} />
         <h1 className="sr-only">{t('coachAssess:assessment')}</h1>
-      </div>
+      </div>}
 
       {/* ---- scrollable content ---- */}
-      <div className="flex-1 overflow-y-auto px-5 pb-6 space-y-5 pt-4">
+      <div className={inPopup ? 'space-y-5 pb-4' : 'flex-1 overflow-y-auto px-5 pb-6 space-y-5 pt-4'}>
         <div className="arc pb-2">
           <Stepper label={t('coachAssess:assessmentSteps')} steps={steps} current={step} onStepSelect={setStep} jumpAhead={playerReady} />
         </div>
@@ -846,8 +859,10 @@ function CoachAssessmentForm() {
 
       {/* TRAK-425: on a phone this page has its own Back and Next bar and the glass tab bar steps aside (BARLESS), as on Add
           session: one bar at the bottom, not two stacked. It clears the home indicator's inset. */}
-      {nextWaits && <p id="assess-next-waits" className="shrink-0 px-5 pt-2 text-sm text-warning">{t('coachAssess:answerEachObjective')}</p>}
-      <div className="arc flex gap-2 px-5 pb-3 pt-2 mb-[env(safe-area-inset-bottom)] shrink-0 border-t border-line">
+      {/* TRAK-715: in the pop-up the buttons stay in view at its bottom edge while a long step scrolls above them. */}
+      <div className={inPopup ? 'sticky -bottom-6 z-10 -mx-6 -mb-6 bg-raised px-6 pb-6' : 'contents'}>
+      {nextWaits && <p id="assess-next-waits" className={inPopup ? 'pt-2 text-sm text-warning' : 'shrink-0 px-5 pt-2 text-sm text-warning'}>{t('coachAssess:answerEachObjective')}</p>}
+      <div className={inPopup ? 'arc flex gap-2 pt-3 border-t border-line' : 'arc flex gap-2 px-5 pb-3 pt-2 mb-[env(safe-area-inset-bottom)] shrink-0 border-t border-line'}>
         {step === steps.length - 1 ? <>
           {/* Review: the decision sits where the thumb is; Back shrinks to an icon. */}
           <Button size="lg" variant="secondary" aria-label={t('coachSchedule:backTo', { step: steps[step - 1].label })} onClick={() => setStep(step - 1)}><ChevronLeft size={18} aria-hidden="true" /></Button>
@@ -874,11 +889,14 @@ function CoachAssessmentForm() {
             onClick={() => setStep(step + 1)}>{t('coachSchedule:next')}</Button>
         </>}
       </div>
+      </div>
 
       {/* ---- 10. bottom nav ---- */}
       {/* TRAK-254: "+ Create" in the side menu on a laptop; no "+" here on a phone. */}
-      <QuickAdd sideMenuOnly />
-      <NavBar role="coach" activeTab="/coach/assess" onNavigate={p => navigate(p)} />
+      {!inPopup && <>
+        <QuickAdd sideMenuOnly />
+        <NavBar role="coach" activeTab="/coach/assess" onNavigate={p => navigate(p)} />
+      </>}
     </div>
   )
 }
