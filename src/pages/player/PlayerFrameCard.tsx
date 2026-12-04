@@ -24,7 +24,7 @@ import { useTranslation } from '@/lib/i18n'
    player's face, name, position, shirt number and squad; Level, the latest report's overall band, and its six
    categories. The back: the best match (the latest the coach rated Above), goals and assists this season, and trainings
    attended. Flip turns it over. "Your card was updated" shows once, the first visit after a new report changes the
-   level; this device remembers it. Below: the report behind it. No numbers, comparisons, tiers, character values,
+   level; the opened marks remember it, on the account since TRAK-681, so it shows once across devices. Below: the report behind it. No numbers, comparisons, tiers, character values,
    streak or badges (TRAK-691; R1). Switch off: no Card tab (PlayerSection opens Home); /player/passport stays parked. */
 
 const card = 'rounded-2xl border border-line bg-surface p-5 laptop:p-6'
@@ -34,7 +34,7 @@ const link = 'rounded-md font-medium focus-visible:outline-none focus-visible:ri
  *  (the roster), the academy. Each shows when it's there; none holds up the card. */
 type Who = { name: string; academy?: string; season?: string | null; position?: string | null; shirt?: number | null; squad?: string | null }
 
-/** A new report changed the level, and this device hasn't shown that yet. */
+/** A new report changed the level, and the player hasn't been shown that yet. */
 function cardUpdateDue(readerId: string, latest: FamilyReport) {
   const way = bandChange(latest.report)?.way
   return (way === 'up' || way === 'down') && openedAt(readerId, readerId, 'card', latest.evaluation_id) === undefined
