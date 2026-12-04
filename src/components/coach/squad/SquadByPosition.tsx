@@ -6,7 +6,7 @@ import { useTranslation } from '@/lib/i18n'
 
 type Player = { id: string; player_name: string; position: string | null; shirt_number: number | null }
 
-const CLUSTER = {
+export const CLUSTER = {
   GK: { word: 'coachSquad:groupGK', bar: 'bg-attention' },
   DEF: { word: 'coachSquad:groupDEF', bar: 'bg-info' },
   MID: { word: 'coachSquad:groupMID', bar: 'bg-pitch' },
