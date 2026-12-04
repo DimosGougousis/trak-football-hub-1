@@ -317,6 +317,14 @@ for (const [width, height] of [[390, 844], [1440, 900]] as const) {
     // TRAK-328: the lock says who sees how strong they are. Arc's tooltip also holds a hidden copy it measures, so the
     // check is what a screen reader hears: the lock's description.
     const lock = page.getByRole('button', { name: 'Who sees how strong they are' })
+    // TRAK-605: it says so with the bubble closed too.
+    await expect(lock).toHaveAccessibleDescription('Only you can see this')
+    // A person clicks once the page has stopped moving. At 1440 px (since #776's 44 px controls) Playwright scrolls just
+    // before its click, as the lock sits under the top bar; the browser reports that scroll a frame later, just after
+    // the bubble opens, and the bubble closes on a scroll, as it should. So the lock goes to the middle of the screen
+    // first, and the click waits until that scroll has been reported.
+    await lock.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
     await lock.click()
     await expect(page.getByRole('tooltip')).toBeAttached()
     await expect(lock).toHaveAccessibleDescription('Only you can see this')
