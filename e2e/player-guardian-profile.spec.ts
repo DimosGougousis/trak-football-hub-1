@@ -45,6 +45,8 @@ async function profileFixture(page: Page, context: BrowserContext, state: State,
     }
     const json = (data: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
     const reject = () => {
+      // TRAK-741: what the person has already seen, saved on their account; none here.
+      if (url.pathname === '/rest/v1/user_seen_marks') return route.fulfill(request.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
       unexpected.push(`${request.method()} ${url.pathname}${url.search}`)
       return json({ message: 'Unexpected synthetic request blocked' }, 500)
     }

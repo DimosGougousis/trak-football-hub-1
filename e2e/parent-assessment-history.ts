@@ -65,6 +65,8 @@ test.describe('TRAK-172 parent assessment history', () => {
       if (url.pathname === '/rest/v1/rpc/family_feature_on') return json(false) // TRAK-441: family_look off
       if (['child_events', 'season_plan_for_player', 'get_children_awaiting_consent', 'get_roster_children_awaiting_consent', 'get_my_child_logins', 'get_my_approved_children_awaiting_signup'].some(name => url.pathname === `/rest/v1/rpc/${name}`)) return json([])
       if (url.pathname === '/rest/v1/telemetry_events') return route.fulfill({ status: 201, body: '' })
+      // TRAK-741: what the person has already seen, saved on their account; none here.
+      if (url.pathname === '/rest/v1/user_seen_marks') return route.fulfill(req.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
       unexpected.push(`${req.method()} ${url.pathname}`)
       return route.fulfill({ status: 500, body: '{"message":"Unexpected synthetic request"}', contentType: 'application/json' })
     })

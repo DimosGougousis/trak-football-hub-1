@@ -20,6 +20,7 @@ import { progressLabel } from '@/lib/objective-progress'
 import { bandChange, overallOf, ratingsOn, reportDate, reportMonth, useFamilyReports, useReportShown, type FamilyReport } from '@/lib/player-report'
 import { BANDS } from '@/lib/types'
 import { useTranslation } from '@/lib/i18n'
+import { useSeenMarks } from '@/lib/seen-marks'
 
 /* TRAK-700 (Player frame 7/14, index TRAK-690; Imad, 2 Dec): Development › Reports in the player frame, from
    development.js (subtabs, assessmentsPage, assessmentModal, bandLadder). Development opens here, with the Reports |
@@ -42,6 +43,8 @@ function tagOf(readerId: string, r: FamilyReport): 'new' | 'updated' | null {
 }
 
 function ReportRows({ reports, readerId }: { reports: FamilyReport[]; readerId: string }) {
+  // TRAK-681 fix 11: draw again when what was seen arrives from the account.
+  useSeenMarks()
   const { t } = useTranslation()
   return <ul className={rows}>
     {reports.map(r => {

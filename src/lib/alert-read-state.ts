@@ -1,4 +1,5 @@
 import { format } from 'date-fns'
+import { noteSeenWrite } from '@/lib/seen-marks'
 
 /**
  * TRAK-163: the bell's read state (parent and player) on this device.
@@ -11,7 +12,8 @@ import { format } from 'date-fns'
  *
  * An alert is identified with its date, so an event the coach changes later
  * comes back as unread. Without storage (private mode) everything simply
- * reads as unread, as before.
+ * reads as unread, as before. TRAK-681 fix 11: the read and dismissed marks are also
+ * saved on the account (seen-marks.ts), so another device shows the same.
  */
 export interface DatedAlert { id: string; date: string | null }
 
@@ -32,6 +34,8 @@ function readJson<T>(key: string, fallback: T): T {
 }
 function write(key: string, value: string) {
   try { localStorage.setItem(key, value) } catch { /* storage unavailable */ }
+  // TRAK-681 fix 11: and to the account.
+  noteSeenWrite(key)
 }
 
 export function readBellState(key: string): BellState {

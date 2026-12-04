@@ -59,6 +59,8 @@ await context.route('**/*',async route=>{
    if(failMatches) return json({message:'Synthetic network error'},503);
    return json([{id:'match-'+u.searchParams.get('user_id'),match_date:'2026-09-01',created_at:'2026-09-18T12:00:00Z',opponent:u.searchParams.get('user_id')===`eq.${zara}`?'Zara Opposition':'Alex Opposition',team_score:0,opponent_score:0,computed_rating:0,competition:'Synthetic League',venue:'Test Pitch'}]);
  }
+ // TRAK-741: what the person has already seen, saved on their account; none here.
+ if(u.pathname==='/rest/v1/user_seen_marks') return route.fulfill(req.method()==='GET'?{contentType:'application/json',body:'[]'}:{status:201,body:''});
  unexpected.push(req.method()+' '+u.pathname); return json({message:'Unmocked request blocked'},500);
 });
  await page.goto('http://127.0.0.1:4189/parent/home');
@@ -113,7 +115,7 @@ await context.route('**/*',async route=>{
  await page.screenshot({path:testInfo.outputPath('connections-mobile.png'),fullPage:true});
  expect(errors).toEqual([]);
  expect(unexpected).toEqual([]);
- expect(writes.every(write => ['/rest/v1/telemetry_events', '/rest/v1/rpc/get_children_awaiting_consent', '/rest/v1/rpc/get_roster_children_awaiting_consent', '/rest/v1/rpc/get_my_child_logins', '/rest/v1/rpc/get_my_child_credentials', '/rest/v1/rpc/get_my_approved_children_awaiting_signup', '/rest/v1/rpc/family_training_history', '/rest/v1/rpc/child_events', '/rest/v1/rpc/season_plan_for_player', '/rest/v1/rpc/family_feature_on', '/rest/v1/rpc/guardian_consent_applies', '/auth/v1/logout'].includes(write.path))).toBe(true);
+ expect(writes.every(write => ['/rest/v1/telemetry_events', '/rest/v1/rpc/get_children_awaiting_consent', '/rest/v1/rpc/get_roster_children_awaiting_consent', '/rest/v1/rpc/get_my_child_logins', '/rest/v1/rpc/get_my_child_credentials', '/rest/v1/rpc/get_my_approved_children_awaiting_signup', '/rest/v1/rpc/family_training_history', '/rest/v1/rpc/child_events', '/rest/v1/rpc/season_plan_for_player', '/rest/v1/rpc/family_feature_on', '/rest/v1/rpc/guardian_consent_applies', '/auth/v1/logout', '/rest/v1/user_seen_marks'].includes(write.path))).toBe(true);
 });
 
 // TRAK-182: Arc's sheet springs in from JavaScript, so getAnimations() doesn't
@@ -200,6 +202,8 @@ test.describe('TRAK-171 Home follow-ups', () => {
           'coach_todos', 'coach_home_order',
           // TRAK-617: the players' drawn faces (the squad's chosen hair); none chosen.
           'squad_player_profiles'].some(name => url.pathname === `/rest/v1/${name}`)) return json([])
+        // TRAK-741: what the person has already seen, saved on their account; none here.
+        if (url.pathname === '/rest/v1/user_seen_marks') return route.fulfill(req.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
         unexpected.push(`${req.method()} ${url.pathname}`)
         return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Unmocked request blocked"}' })
       })
@@ -297,7 +301,8 @@ test.describe('TRAK-171 Home follow-ups', () => {
       }
       expect(errors).toEqual([])
       expect(unexpected).toEqual([])
-      expect(writes.every(path => path === '/rest/v1/telemetry_events' || path.startsWith('/rest/v1/rpc/'))).toBe(true)
+      // TRAK-741: the only other save is what the person has already seen, on their account.
+      expect(writes.every(path => path === '/rest/v1/telemetry_events' || path === '/rest/v1/user_seen_marks' || path.startsWith('/rest/v1/rpc/'))).toBe(true)
     })
   }
 })

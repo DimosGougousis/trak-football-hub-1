@@ -44,6 +44,8 @@ async function backend(context: BrowserContext, unexpected: string[], state: { i
     if (path === '/rest/v1/rpc/mark_season_plan_seen') { state.seen += 1; state.isNew = false; return json(null) }
     // Every other read is empty: this is about the card, not the rest of Home.
     if (path.startsWith('/rest/v1/') && (req.method() === 'GET' || path.startsWith('/rest/v1/rpc/'))) return rows([])
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (path === '/rest/v1/user_seen_marks') return route.fulfill(req.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${req.method()} ${path}`)
     return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Unmocked request blocked"}' })
   })

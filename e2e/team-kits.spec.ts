@@ -67,6 +67,8 @@ test('coach saves squad kits, publishes a kit event and reopens its announcement
     // so whether it lands before the test ends is timing; expect it either way.
     if (path === '/functions/v1/send-event-emails') return json({ accepted: true })
     if (path.startsWith('/rest/v1/rpc/')) return json([])
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (path === '/rest/v1/user_seen_marks') return route.fulfill(request.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${request.method()} ${path}`)
     return route.fulfill({ status: 500, body: 'Unmocked request blocked' })
   })

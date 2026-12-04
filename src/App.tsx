@@ -10,6 +10,7 @@ import { ParentChildrenProvider } from "@/contexts/ParentChildrenContext";
 import { RouteGuard } from "@/components/layout/RouteGuard";
 import { PlayerConsentWatcher } from "@/components/player/PlayerConsentWatcher";
 import { PlayerSessionWatcher } from "@/components/player/PlayerSessionWatcher";
+import { SeenMarksSync } from "@/components/trak/SeenMarksSync";
 import { ParentConsentWatcher } from "@/components/parent/ParentConsentWatcher";
 import { CoachLayout } from "@/components/coach/CoachLayout";
 import { FamilyFrame } from "@/components/trak/FamilyFrame";
@@ -152,6 +153,8 @@ const App = () => (
           {/* TRAK-104: signs out an open app whose session a password reset ended. */}
           <PlayerSessionWatcher />
           <ParentConsentWatcher />
+          {/* TRAK-681 fix 11: what this person has seen comes with their account to every device. */}
+          <SeenMarksSync />
           {/* TRAK-199: a coach's screens use a tablet's or laptop's width. */}
           <CoachLayout />
           {DevSwitcher && <DevSwitcher />}
