@@ -20,7 +20,7 @@ import { changedEventZones, useMyTasks } from '@/lib/tasks'
 import { usePlansReady } from '@/lib/player-plans'
 import { objectiveWord, useMySeason, type MySeason } from '@/lib/my-season'
 import { bandChange, overallOf, ratingsOn, reportDate, useFamilyReports } from '@/lib/player-report'
-import { eventDay, eventHeading, eventTime, toPlayerEvent, upcomingEventsFilter, type PlayerEvent } from '@/lib/player-events'
+import { eventDay, eventHeading, eventTime, useUpcomingEvents, type PlayerEvent } from '@/lib/player-events'
 import { KIT_SLOT_LABELS } from '@/lib/kit-templates'
 import { localTodayISO } from '@/lib/event-time'
 import { rosterSquad } from '@/lib/roster-squad'
@@ -38,20 +38,6 @@ const card = 'rounded-2xl border border-line bg-surface p-5 laptop:p-6'
 const textLink = 'inline-flex min-h-11 items-center gap-1 justify-self-start rounded-md text-sm font-medium text-brand focus-visible:ring-2 focus-visible:ring-primary'
 const eventPath = (event: { id: string }) => `/player/events/${encodeURIComponent(event.id)}`
 const openObjectives = (plan: MySeason | null) => plan?.objectives.filter(o => o.status !== 'met') ?? []
-
-/** From today on, as today's Home reads them: today's line and the next match. */
-function useUpcoming(childId: string) {
-  return useQuery({
-    queryKey: ['player-home', 'upcoming', childId],
-    enabled: !!childId,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('child_events', { p_child: childId }).or(upcomingEventsFilter())
-        .order('event_date', { ascending: true, nullsFirst: false }).order('starts_at', { ascending: true }).limit(20)
-      if (error) throw error
-      return (data ?? []).map(row => toPlayerEvent(row as Record<string, unknown>)).filter((e): e is PlayerEvent => e !== null)
-    },
-  })
-}
 
 /** The squad the coach put the player in (TRAK-674), never the sign-up copy. */
 function useSquad(childId: string) {
@@ -118,7 +104,7 @@ function together(...reads: SectionRead<unknown>[]): SectionRead<true> {
   }
 }
 
-function ThisSeason({ childId, name, upcoming }: { childId: string; name: string; upcoming: ReturnType<typeof useUpcoming> }) {
+function ThisSeason({ childId, name, upcoming }: { childId: string; name: string; upcoming: ReturnType<typeof useUpcomingEvents> }) {
   const { t } = useTranslation()
   const reports = useFamilyReports(childId, true)
   const squad = useSquad(childId)
@@ -217,7 +203,7 @@ export default function PlayerFrameHome() {
   const changedEvents = changedEventZones(useMyTasks().data)
   const plansReady = usePlansReady().data?.events
   const childId = user?.id ?? ''
-  const upcoming = useUpcoming(childId)
+  const upcoming = useUpcomingEvents(childId)
   if (!user) return null
   return <MobileShell width={wide ? 'wide' : 'page'}>
     <div className="grid gap-6 pb-4 laptop:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] laptop:items-start">

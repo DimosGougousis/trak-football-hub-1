@@ -9,7 +9,7 @@ import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
    the 92% sheet (BottomSheet, TRAK-450/566). The bell panel and More are layers of their own, so Escape shuts the top one
    first. What each pop-up shows is slices 6–9. */
 
-const FROM_LIST = { overList: true }
+export const FROM_LIST = { overList: true }
 
 /** A row that opens its detail over this list. Closing then steps Back, so Back never reopens the pop-up. */
 export function DetailLink(props: Omit<LinkProps, 'state'>) {
