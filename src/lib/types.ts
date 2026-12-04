@@ -44,6 +44,16 @@ export const BANDS: BandConfig[] = [
   { word: 'Difficult',   color: '#DC2626', text: '#B91C1C', bg: '#FEE2E2', border: '#991B1B', ink: '#FFFFFF', minScore: 0 },
 ]
 
+/** TRAK-724: the five bands in the player frame's dark Pine look. `color` fills a pill or marks a bar (3:1 or more on
+ *  the page and on a card), with black words on it; `text` is the word written in colour (4.5:1 or more on both). */
+export const PINE_BANDS: Record<'Exceptional' | 'Good' | 'Steady' | 'Developing' | 'Difficult', { color: string; text: string }> = {
+  Exceptional: { color: '#A78BFA', text: '#C4B5FD' },
+  Good:        { color: '#3CCB6C', text: '#3CCB6C' },
+  Steady:      { color: '#F2B81C', text: '#F2B81C' },
+  Developing:  { color: '#FB923C', text: '#FDBA74' },
+  Difficult:   { color: '#F26D6D', text: '#FCA5A5' },
+}
+
 /** TRAK-189: each band's colour by name, from BANDS, for the few places that
  *  name a band directly. Every band keeps its own colour so they tell apart. */
 export const BAND_COLOR = Object.fromEntries(BANDS.map(b => [b.word, b.color])) as

@@ -10,6 +10,7 @@ import { PitchIcon } from '@/components/icons/PitchIcon'
 import { PageTitle } from '@/components/coach/PageTop'
 import { PlayerHomeBell } from '@/components/player/PlayerAlertsBell'
 import { FamilyLook, useFamilyAcademy, type FramePage } from '@/components/trak/FamilyFrame'
+import { useFeature } from '@/components/trak/parked'
 import { FamilyFramed } from '@/components/trak/NavBar'
 import { OfflineBanner, PageSaysOffline } from '@/components/player/OfflineBanner'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
@@ -108,6 +109,15 @@ export function PlayerFrame() {
     root.dataset.layout = 'coach'
     return () => { delete root.dataset.layout }
   }, [wide])
+  // TRAK-724: the academy's player_look switch turns the frame dark Pine (.trak-pine in src/index.css). On <html>, so
+  // sheets, dialogs and toasts portalled to <body> take it too; gone when the frame closes.
+  const look = useFeature('player_look')
+  useLayoutEffect(() => {
+    if (!look) return
+    const root = document.documentElement
+    root.classList.add('trak-pine')
+    return () => root.classList.remove('trak-pine')
+  }, [look])
   const setRail = useCallback((width: number) => document.documentElement.style.setProperty('--rail-w', `${width}px`), [])
   useEffect(() => { if (!wide) document.documentElement.style.removeProperty('--rail-w') }, [wide])
   useEffect(() => () => { document.documentElement.style.removeProperty('--rail-w') }, [])
