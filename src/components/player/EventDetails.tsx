@@ -33,7 +33,7 @@ export function EventDetails({ event: e, changes = [], bare = false, heading = t
   // Imad, 23 Oct: "20:00 (19:00 Athens time)": this phone's clock, with the academy's only when they differ.
   const academy = academyLine(e)
   const rows: [string, string][] = [
-    ...(bare ? [] : [['Date', eventDay(e)], ['Time', `${eventTime(e)}${academy && e.time ? ` (${academy})` : ''}`]] as [string, string][]),
+    ...(bare ? [] : [['Date', eventDay(e)], ['Time', `${eventTime(e)}${e.time && e.endTime ? `–${e.endTime}` : ''}${academy && e.time ? ` (${academy})` : ''}`]] as [string, string][]),
     ...(e.meetTime ? [['Meet', meetText(e, e.meetTime)] as [string, string]] : []),
     ...(venue && !bare ? [['Venue', venue] as [string, string]] : []),
     ...(e.kit && !e.kitSnapshot ? [['Kit', e.kit] as [string, string]] : []),
