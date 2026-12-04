@@ -15,6 +15,7 @@ import { ParentConsentWatcher } from "@/components/parent/ParentConsentWatcher";
 import { CoachLayout } from "@/components/coach/CoachLayout";
 import { FamilyFrame } from "@/components/trak/FamilyFrame";
 import { PlayerSection } from "@/components/player/PlayerFrame";
+import { OldEventLink, OldPlayerLink } from "@/components/player/OldPlayerLink";
 import { CoachFrame } from "@/components/coach/CoachFrame";
 import { OldLog } from "@/components/coach/OldLog";
 import { COACH_HOW_PATH } from "@/lib/coach-places";
@@ -187,19 +188,20 @@ const App = () => (
             <Route path="/player/card" element={<RouteGuard allowedRole="player"><PlayerSection /></RouteGuard>} />
             <Route path="/player/matches/:id?" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameMatches />}><PlayerMatches /></PlayerSection></RouteGuard>} />
             <Route path="/player/match/:id" element={<RouteGuard allowedRole="player"><PlayerMatchDetail /></RouteGuard>} />
-            <Route path="/player/event/:id" element={<RouteGuard allowedRole="player"><PlayerEvent /></RouteGuard>} />
-            <Route path="/player/calendar" element={<RouteGuard allowedRole="player"><PlayerCalendar /></RouteGuard>} />
+            {/* TRAK-708: with the player_frame switch on, the old addresses below land in their new place (OldPlayerLink). */}
+            <Route path="/player/event/:id" element={<RouteGuard allowedRole="player"><OldEventLink><PlayerEvent /></OldEventLink></RouteGuard>} />
+            <Route path="/player/calendar" element={<RouteGuard allowedRole="player"><OldPlayerLink to="/player/events"><PlayerCalendar /></OldPlayerLink></RouteGuard>} />
             <Route path="/player/profile" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameProfile />}><PlayerProfilePage /></PlayerSection></RouteGuard>} />
             {/* TRAK-398: the player's My season page, opened from the Home card. */}
-            <Route path="/player/season" element={<RouteGuard allowedRole="player"><PlayerSeason /></RouteGuard>} />
+            <Route path="/player/season" element={<RouteGuard allowedRole="player"><OldPlayerLink to="/player/development/objectives"><PlayerSeason /></OldPlayerLink></RouteGuard>} />
             {/* TRAK-696: a test list for the detail-over-list spec, until slice 6 (TRAK-704) moves it onto Events. */}
             <Route path="/player/detail-check/:id?" element={<RouteGuard allowedRole="player"><DetailOverListCheck /></RouteGuard>} />
             <Route path="/player/passport" element={<RouteGuard allowedRole="player"><ParkedScreen><PlayerPassport /></ParkedScreen></RouteGuard>} />
             {/* TRAK-440 (Imad, 11 Nov): Card left the bar; it becomes part of Profile (TRAK-441, slice 6). The parked card (TRAK-30) has no address. */}
             <Route path="/player/evolution" element={<Navigate to="/player/profile" replace />} />
             <Route path="/player/feedback/:assessmentId" element={<RouteGuard allowedRole="player"><PlayerFeedback /></RouteGuard>} />
-            <Route path="/player/report/:evaluationId" element={<RouteGuard allowedRole="player"><FamilyReport as="player" /></RouteGuard>} />
-            <Route path="/player/trainings" element={<RouteGuard allowedRole="player"><TrainingsPage role="player" /></RouteGuard>} />
+            <Route path="/player/report/:evaluationId" element={<RouteGuard allowedRole="player"><OldPlayerLink to={p => `/player/development/reports/${encodeURIComponent(p.evaluationId ?? '')}`}><FamilyReport as="player" /></OldPlayerLink></RouteGuard>} />
+            <Route path="/player/trainings" element={<RouteGuard allowedRole="player"><OldPlayerLink to="/player/events"><TrainingsPage role="player" /></OldPlayerLink></RouteGuard>} />
             </Route>
 
             {/* Coach routes. TRAK-259: inside the coach's frame (the sidebar on a laptop, the glass tab bar on a phone).
@@ -286,8 +288,8 @@ const App = () => (
             <Route path="/club/radar" element={<RouteGuard allowedRole="club"><ParkedScreen><ClubRadar /></ParkedScreen></RouteGuard>} />
 
             {/* Legacy redirects */}
-            <Route path="/dashboard" element={<RouteGuard allowedRole="player"><PlayerHome /></RouteGuard>} />
-            <Route path="/profile" element={<RouteGuard allowedRole="player"><PlayerProfilePage /></RouteGuard>} />
+            <Route path="/dashboard" element={<RouteGuard allowedRole="player"><OldPlayerLink to="/player/home"><PlayerHome /></OldPlayerLink></RouteGuard>} />
+            <Route path="/profile" element={<RouteGuard allowedRole="player"><OldPlayerLink to="/player/profile"><PlayerProfilePage /></OldPlayerLink></RouteGuard>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>
