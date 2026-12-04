@@ -30,16 +30,20 @@ export const useSeasonSoFar = (childId: string) =>
 export function SeasonSoFarTiles({ data, to }: { data: Awaited<ReturnType<typeof fetchSeasonSoFar>>; to?: string }) {
   const stats: [string, number | string][] = [['Matches', data.matches], ['Starts', data.starts]]
   if (data.training) stats.push(['Training', data.training])
+  const cols = `grid gap-3 ${stats.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`
   const tile = 'block rounded-2xl border border-line bg-surface p-5 laptop:p-6'
-  return <dl className={`grid gap-3 ${stats.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>{stats.map(([label, value]) => {
-    const body = <>
-      <dt className="text-sm text-ink-3">{label}</dt>
-      <dd className="mt-1 text-[22px] font-medium leading-tight tracking-[-0.01em] text-ink tabular-nums">{value}</dd>
-    </>
-    return to
-      ? <Link key={label} to={to} className={`${tile} hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>{body}</Link>
-      : <div key={label} className={tile}>{body}</div>
-  })}</dl>
+  const name = 'block text-sm text-ink-3'
+  const number = 'mt-1 block text-[22px] font-medium leading-tight tracking-[-0.01em] text-ink tabular-nums'
+  // A link can't sit inside a <dl>, so linked tiles are a list, each tile one link ("Matches 0").
+  if (to) return <ul className={`${cols} m-0 list-none p-0`}>{stats.map(([label, value]) => <li key={label}>
+    <Link to={to} className={`${tile} hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
+      <span className={name}>{label}</span><span className={number}>{value}</span>
+    </Link>
+  </li>)}</ul>
+  return <dl className={cols}>{stats.map(([label, value]) => <div key={label} className={tile}>
+    <dt className={name}>{label}</dt>
+    <dd className={number}>{value}</dd>
+  </div>)}</dl>
 }
 
 /**
