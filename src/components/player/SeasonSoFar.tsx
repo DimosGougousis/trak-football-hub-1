@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/integrations/supabase/client'
 import { rosterRows } from '@/lib/games/shared-plans'
@@ -22,20 +23,38 @@ async function fetchSeasonSoFar(childId: string, signal: AbortSignal) {
   }
 }
 
+export const useSeasonSoFar = (childId: string) =>
+  useQuery({ queryKey: ['season-so-far', childId], queryFn: ({ signal }) => fetchSeasonSoFar(childId, signal) })
+
+/** The tiles. TRAK-698: with `to`, each tile is a link there (the player frame's Home, to Stats). */
+export function SeasonSoFarTiles({ data, to }: { data: Awaited<ReturnType<typeof fetchSeasonSoFar>>; to?: string }) {
+  const stats: [string, number | string][] = [['Matches', data.matches], ['Starts', data.starts]]
+  if (data.training) stats.push(['Training', data.training])
+  const cols = `grid gap-3 ${stats.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`
+  const tile = 'block rounded-2xl border border-line bg-surface p-5 laptop:p-6'
+  const name = 'block text-sm text-ink-3'
+  const number = 'mt-1 block text-[22px] font-medium leading-tight tracking-[-0.01em] text-ink tabular-nums'
+  // A link can't sit inside a <dl>, so linked tiles are a list, each tile one link ("Matches 0").
+  if (to) return <ul className={`${cols} m-0 list-none p-0`}>{stats.map(([label, value]) => <li key={label}>
+    <Link to={to} className={`${tile} hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>
+      <span className={name}>{label}</span><span className={number}>{value}</span>
+    </Link>
+  </li>)}</ul>
+  return <dl className={cols}>{stats.map(([label, value]) => <div key={label} className={tile}>
+    <dt className={name}>{label}</dt>
+    <dd className={number}>{value}</dd>
+  </div>)}</dl>
+}
+
 /**
  * TRAK-441 slice 2.5b (mockup, 12 Nov): the family Home's Season so far, as tiles. Counts, never a rating. A failed read
  * shows nothing rather than a zero that isn't true.
  */
 export function SeasonSoFar({ childId }: { childId: string }) {
-  const { data } = useQuery({ queryKey: ['season-so-far', childId], queryFn: ({ signal }) => fetchSeasonSoFar(childId, signal) })
+  const { data } = useSeasonSoFar(childId)
   if (!data) return null
-  const stats: [string, number | string][] = [['Matches', data.matches], ['Starts', data.starts]]
-  if (data.training) stats.push(['Training', data.training])
   return <section aria-labelledby="season-so-far">
     <h2 id="season-so-far" className="mb-2 text-lg font-medium text-ink">Season so far</h2>
-    <dl className={`grid gap-3 ${stats.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>{stats.map(([label, value]) => <div key={label} className="rounded-2xl border border-line bg-surface p-5 laptop:p-6">
-      <dt className="text-sm text-ink-3">{label}</dt>
-      <dd className="mt-1 text-[22px] font-medium leading-tight tracking-[-0.01em] text-ink tabular-nums">{value}</dd>
-    </div>)}</dl>
+    <SeasonSoFarTiles data={data} />
   </section>
 }

@@ -155,6 +155,15 @@ export function reportSummary(report: PlayerReport) {
   }
 }
 
+/** TRAK-698: the overall band against the report before ("Up from Steady in October"): its way, that report's band and
+ *  month. Null at the first report. */
+export function bandChange(report: PlayerReport): { way: 'up' | 'down' | 'same'; before: BandConfig; month: string } | null {
+  const { overall, overallBefore } = reportSummary(report)
+  if (!overall || !overallBefore || !report.last_report_day) return null
+  const way = overall.minScore > overallBefore.minScore ? 'up' : overall.minScore < overallBefore.minScore ? 'down' : 'same'
+  return { way, before: overallBefore, month: reportMonth(report.last_report_day) }
+}
+
 /** The month a report is named for (the report day's), and a day as the report shows it ("29 Nov"). */
 export const reportMonth = (day: string) => format(parseISO(day), 'LLLL', { locale: dateLocale() })
 export const reportDate = (day: string) => format(parseISO(day), 'd MMM', { locale: dateLocale() })
