@@ -184,6 +184,8 @@
   "todoDoneShort": "✓ Έγινε",
   "todoAddFailed": "Δεν προστέθηκε. Δοκίμασε ξανά.",
   "todoTickFailed": "Δεν σημειώθηκε. Δοκίμασε ξανά.",
+  "todoUndo": "Αναίρεση",
+  "todoUndoFailed": "Δεν έγινε η αναίρεση. Δοκίμασε ξανά.",
   "todoShareTraining": "Μοιράσου την προπόνηση ({{day}})",
   "orderChange": "Άλλαξε σειρά",
   "orderDone": "Έτοιμο",

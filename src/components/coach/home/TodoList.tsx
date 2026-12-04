@@ -21,7 +21,7 @@ import { dateLocale, useTranslation } from '@/lib/i18n'
 import { isCancelled, type EventRow } from '@/lib/coach-events'
 import type { HomeTodoEvent } from './useHomeTodos'
 import { TodoPreview, type PreviewKind } from './TodoPreview'
-import { useAddTodo, useTickTodo } from './useOwnTodos'
+import { useAddTodo, useTickTodo, useUntickTodo } from './useOwnTodos'
 
 /* TRAK-608 (New Home 2/8, spec TRAK-606): Home's To-do. One numbered list in homeTodos()'s order (TRAK-607): an urgent
    to-do has a yellow number, a done one a green tick, and a button that can't be used yet is greyed and says when it
@@ -148,6 +148,15 @@ function TickButton({ id }: { id: string }) {
   const tick = useTickTodo()
   return <Button size={NEXT_STEP_SIZE} variant="secondary" className={NEXT_STEP_WIDTH} loading={tick.isPending}
     onClick={() => tick.mutate(id, { onError: () => toast.error(t('coachHome:todoTickFailed')) })}>{t('coachHome:todoDone')}</Button>
+}
+
+/** TRAK-749 (Kostas, 4 Dec): Undo on a ticked to-do of the coach's own; it's open again. */
+function UndoButton({ id }: { id: string }) {
+  const { t } = useTranslation()
+  const untick = useUntickTodo()
+  return <Button size="sm" variant="ghost" loading={untick.isPending}
+    onClick={() => untick.mutate(id, { onError: (error: unknown) => toast.error((error as { code?: string } | null)?.code === '23505'
+      ? t('coachHome:eventTodoTaken') : t('coachHome:todoUndoFailed')) })}>{t('coachHome:todoUndo')}</Button>
 }
 
 const addDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
@@ -301,7 +310,10 @@ function action(todo: Todo, row: EventRow | null, { t, coachId, onChanged, onOpe
   const button = (label: string, onClick?: () => void, disabled = false) =>
     <Button size={NEXT_STEP_SIZE} className={NEXT_STEP_WIDTH} disabled={disabled} onClick={onClick}>{label}</Button>
   const pill = (label: string) => <span className="inline-flex rounded-full bg-success/10 px-2.5 py-1 text-sm font-medium text-success">{label}</span>
-  if (todo.kind === 'own') return todo.done ? pill(t('coachHome:todoDoneShort')) : <TickButton id={todo.key.slice('own:'.length)} />
+  // TRAK-749: a ticked one of the coach's own can be undone while it's still on Home (until midnight).
+  if (todo.kind === 'own') return todo.done
+    ? <span className="inline-flex items-center gap-2">{pill(t('coachHome:todoDoneShort'))}<UndoButton id={todo.key.slice('own:'.length)} /></span>
+    : <TickButton id={todo.key.slice('own:'.length)} />
   if (!row && todo.kind !== 'reports') return null
   // Not yet: greyed, saying when it opens.
   if (!todo.done && todo.opensAt) {

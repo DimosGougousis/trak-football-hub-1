@@ -675,8 +675,8 @@ export default function CoachSchedule() {
                 const evaluateState = row && steps.some(item => item.id === 'match' && item.content === t('coachHome:evaluate'))
                   ? (evaluations.data?.get(row.id) ? 'evaluationDraft' as const : 'fullTime' as const) : null
                 // TRAK-272: the card opens the same event sheet as coach Home's week (CoachWeekStrip).
-                // TRAK-623: an "Other" event can go into the coach's To-do from its card.
-                const todoOffered = !!row && row.event_type === 'other' && !cancelled
+                // TRAK-623: an "Other" event can go into the coach's To-do from its card; TRAK-749: once published.
+                const todoOffered = !!row && row.event_type === 'other' && row.published && !cancelled
                 const sheetSource = row ?? { id: `session:${ev.id}`, published: true, title: ev.title, event_date: ev.date, event_type: ev.type, ...(ev.venue && { venue: ev.venue }) }
                 const base = toPlayerEvent(sheetSource as unknown as Record<string, unknown>)
                 const sheetEvent: StripEvent | null = base && { ...base, draft: !!row && !row.published, sessionId: row ? undefined : ev.id }

@@ -41,9 +41,16 @@ export const wordsMax = (eventTitle: string) => Math.max(1, TODO_MAX - ' · '.le
 /** A to-do as Home reads it, with the event it's for (null for one added on Home). */
 export type LinkedTodo = { id: string; dueOn: string; doneAt: string | null; eventId?: string | null }
 
-/** The events already In To-do: each event's to-do that isn't ticked yet. A ticked one frees the event. */
-export function openEventTodos(own: readonly LinkedTodo[]): Map<string, { id: string; dueOn: string }> {
-  const open = new Map<string, { id: string; dueOn: string }>()
-  for (const todo of own) if (todo.eventId && !todo.doneAt) open.set(todo.eventId, { id: todo.id, dueOn: todo.dueOn })
-  return open
+/** An event's to-do as its button shows it: In To-do while open, "✓ Done" once ticked. */
+export type EventTodoState = { id: string; dueOn: string; done: boolean }
+
+/** TRAK-749 (Kostas's live check, 4 Dec): one to-do per event, ever. Each event's to-do: the open one while there is
+ *  one (In To-do), otherwise a ticked one (✓ Done), so a ticked to-do no longer frees its event to be added again. */
+export function eventTodoStates(linked: readonly LinkedTodo[]): Map<string, EventTodoState> {
+  const states = new Map<string, EventTodoState>()
+  for (const todo of linked) {
+    if (!todo.eventId || states.get(todo.eventId)?.done === false) continue
+    states.set(todo.eventId, { id: todo.id, dueOn: todo.dueOn, done: !!todo.doneAt })
+  }
+  return states
 }
