@@ -235,5 +235,8 @@
   "seeMyCard": "See my card",
   "readReportBehind": "Read the report behind it",
   "stepOf": "βήμα {{n}} από {{total}}",
-  "fromStep": "από {{step}}"
+  "fromStep": "από {{step}}",
+  "themeIs": "Θέμα: {{theme}}",
+  "themeDark": "Σκούρο",
+  "themeLight": "Ανοιχτό"
 }
