@@ -34,7 +34,7 @@ type Who = { id: string; name: string }
 const card = 'rounded-2xl border border-line bg-surface p-5 laptop:p-6'
 const h2 = 'text-lg font-medium text-ink'
 const label = 'text-[14px] text-ink-3'
-const split = 'grid grid-cols-[minmax(0,1fr)] gap-4 pt-4 laptop:items-start laptop:gap-6'
+const split = 'grid grid-cols-[minmax(0,1fr)] gap-4 pt-4 laptop:gap-6'
 const col = 'grid grid-cols-[minmax(0,1fr)] gap-4 laptop:gap-6'
 const meta = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const RouterLink = ({ href, ...props }: { href: string; children?: ReactNode }) => <Link to={href} {...props} />
@@ -155,7 +155,7 @@ function Plan({ query, eventId, childId }: { query: ReturnType<typeof useSharedP
   const { plan, coachName, lineUp } = query.data
   const goals = plan.player?.goals ?? []
   const job = plan.player?.job
-  return <div className={`${split} ${lineUp ? 'laptop:grid-cols-2' : ''}`}>
+  return <div className={split}>
     <div className={col}>
       {plan.role === 'not_selected' ? <section className={card}><h2 className={h2}>{t('common:notInSquadThisWeek')}</h2></section>
         : job && <section className="rounded-2xl border border-brand/25 bg-brand/[.06] p-5 laptop:p-6">
@@ -191,7 +191,7 @@ function Evaluation({ query, eventId, child, asPlayer }: { query: UseQueryResult
     <p className={`mt-3 ${label}`}>{t('common:whatWeAsked')}</p>
     <div className="mt-0.5 flex items-start justify-between gap-3"><p className="text-[15px] text-ink">{asked}</p>{against}</div>
   </section></div>
-  return <div className={`${split} ${review.note ? 'laptop:grid-cols-2' : ''}`}>
+  return <div className={split}>
     <div className={col}>
       {review.job && <section className={card}>
         <p className={label}>{t('common:yourJob')}</p>

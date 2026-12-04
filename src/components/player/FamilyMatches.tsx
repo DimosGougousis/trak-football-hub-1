@@ -20,8 +20,8 @@ import { useSeenMarks } from '@/lib/seen-marks'
 
 /* TRAK-441 slice 4 (spec "Matches (was Sessions)", Imad 12 Nov), behind family_look: the player's Matches tab in the
    coach's look. Next match (his place once the plan is shared, the plan a button away, New until he opens it), Coming
-   up, Previous matches. Matches only: no filter chips, and team training is on Trainings (slice 7). Two columns on a
-   laptop. */
+   up, Previous matches. Matches only: no filter chips, and team training is on Trainings (slice 7). One column on every
+   screen (TRAK-752). */
 
 const ROLES = new Set(['starter', 'bench', 'not_selected'])
 const EVER = new Date(0).toISOString()
@@ -63,7 +63,7 @@ export function FamilyMatches() {
           ? <LoadError what={t('coachMatches:matchesWhat')} retrying={events.isFetching || matches.isFetching}
               onRetry={() => { void events.refetch(); void matches.refetch() }} />
           : events.isPending || matches.isPending ? <LoadingSkeleton label={t('coachSquad:fmMatchesLoading')} lines={4} rows={2} />
-          : <div className="arc grid grid-cols-[minmax(0,1fr)] gap-6 laptop:grid-cols-2 laptop:items-start laptop:gap-8">
+          : <div className="arc grid grid-cols-[minmax(0,1fr)] gap-6 laptop:gap-8">
             <div className={column}>
               {next ? <NextMatch event={next} title={title(next)} role={roles.data?.get(next.id)}
                 line={[next.date === format(new Date(), 'yyyy-MM-dd') ? t('coachHome:today') : day(next),

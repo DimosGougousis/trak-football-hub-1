@@ -60,7 +60,7 @@ function TodayLine({ events }: { events: PlayerEvent[] | undefined }) {
   if (!event) return null
   const what = eventHeading(event)
   const kit = event.kit ?? (event.kitSnapshot ? `${KIT_SLOT_LABELS[event.kitSnapshot.slot]} kit` : null)
-  return <p className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-2 laptop:col-span-2">
+  return <p className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink-2">
     <Info size={18} aria-hidden="true" className="flex-none text-brand" />
     <span>{event.time ? t('common:homeToday', { what, time: event.time }) : t('common:homeTodayUntimed', { what })}
       {kit && ` ${t('common:homeBring', { kit })}`}</span>
@@ -209,7 +209,7 @@ export default function PlayerFrameHome() {
   const upcoming = useUpcomingEvents(childId)
   if (!user) return null
   return <MobileShell width={wide ? 'wide' : 'page'}>
-    <div className="grid gap-6 pb-4 laptop:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] laptop:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-4">
       <TodayLine events={upcoming.data} />
       <div className="grid content-start gap-6">
         {/* The week picker titles itself "This week". An event opens its pop-up at its own link (slice 6). */}

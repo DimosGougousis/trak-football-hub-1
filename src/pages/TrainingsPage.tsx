@@ -102,7 +102,7 @@ function FamilyTrainings() {
   return <MobileShell width="wide">
     <div className="arc pt-3 pb-28 laptop:pt-6">
       <FamilyPageTitle title={t('nav:trainings')} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 laptop:grid-cols-2 laptop:items-start laptop:gap-8">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 laptop:gap-8">
         {user && <TeamTraining childId={user.id} />}
         <section aria-labelledby="catalogue">
           <h2 id="catalogue" className="mb-2 text-lg font-medium text-ink">{t('common:catalogue')}</h2>
