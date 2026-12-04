@@ -1,6 +1,6 @@
 /** TRAK-622 (Other events → To-do 2/6): which day a to-do added from an event shows on, and which events are In To-do. */
 import { describe, expect, it } from 'vitest'
-import { dueOn, firstWhen, openEventTodos, whenOffered, wordsMax } from '@/lib/event-todo'
+import { dueOn, firstWhen, eventTodoStates, whenOffered, wordsMax } from '@/lib/event-todo'
 
 const TODAY = '2026-11-28' // a Saturday
 
@@ -34,14 +34,22 @@ describe('TRAK-622: Add to To-do on an event', () => {
     expect(dueOn('onday', '2026-11-20', TODAY)).toBe(TODAY)
   })
 
-  it('an event is In To-do while its to-do is open; a ticked one frees it', () => {
-    const open = openEventTodos([
+  it('TRAK-749: an event is In To-do while its to-do is open, and ✓ Done once ticked: one to-do per event, ever', () => {
+    const states = eventTodoStates([
       { id: 'a', dueOn: TODAY, doneAt: null, eventId: 'drinks' },
       { id: 'b', dueOn: '2026-11-30', doneAt: null, eventId: 'photo' },
       { id: 'c', dueOn: TODAY, doneAt: '2026-11-28T09:00:00Z', eventId: 'kit' },
       { id: 'd', dueOn: TODAY, doneAt: null, eventId: null },
     ])
-    expect([...open]).toEqual([['drinks', { id: 'a', dueOn: TODAY }], ['photo', { id: 'b', dueOn: '2026-11-30' }]])
+    expect([...states]).toEqual([['drinks', { id: 'a', dueOn: TODAY, done: false }], ['photo', { id: 'b', dueOn: '2026-11-30', done: false }],
+      ['kit', { id: 'c', dueOn: TODAY, done: true }]])
+  })
+
+  it("TRAK-749: from before the rule, an event with ticked copies and an open one is In To-do, whatever the order", () => {
+    const ticked = { dueOn: TODAY, doneAt: '2026-12-04T18:39:00Z', eventId: 'drinks' }
+    const open = { id: 'open', dueOn: TODAY, doneAt: null, eventId: 'drinks' }
+    expect(eventTodoStates([{ id: 't1', ...ticked }, open, { id: 't2', ...ticked }]).get('drinks')).toEqual({ id: 'open', dueOn: TODAY, done: false })
+    expect(eventTodoStates([{ id: 't1', ...ticked }, { id: 't2', ...ticked }]).get('drinks')?.done).toBe(true)
   })
 
   it("leaves room for the event's name in a to-do's 120 characters", () => {

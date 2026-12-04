@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import type { HomeOwnTodo } from '@/lib/home-todos'
+import type { LinkedTodo } from '@/lib/event-todo'
 
 /* TRAK-612 (New Home 6/8): the coach's own to-dos (coach_todos; only they read or write them). Home reads the ones not
    ticked and the ones ticked in the last two days (a ticked one stays until the academy's midnight). */
@@ -22,6 +23,21 @@ export function useOwnTodos(coachId: string | undefined) {
       return (data ?? []).map(row => ({ id: row.id, title: row.title, dueOn: row.due_on, urgent: row.urgent, doneAt: row.done_at, createdAt: row.created_at,
         // TRAK-622: the event it's for, when it was added from one.
         eventId: row.calendar_event_id ?? null }))
+    },
+  })
+}
+
+/** TRAK-749: the coach's to-dos linked to an event, ticked ones included however long ago, so an event whose to-do was
+ *  ticked says "✓ Done" and never offers Add to To-do again. Under own-todos' key, so every change here reads it again. */
+export function useLinkedTodos(coachId: string | undefined) {
+  return useQuery({
+    queryKey: [...key(coachId), 'events'],
+    enabled: !!coachId,
+    queryFn: async (): Promise<LinkedTodo[]> => {
+      const { data, error } = await supabase.from('coach_todos').select('id, due_on, done_at, calendar_event_id')
+        .not('calendar_event_id', 'is', null).order('created_at')
+      if (error) throw error
+      return (data ?? []).map(row => ({ id: row.id, dueOn: row.due_on, doneAt: row.done_at, eventId: row.calendar_event_id }))
     },
   })
 }
@@ -47,6 +63,19 @@ export function useTickTodo() {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('coach_todos').update({ done_at: new Date().toISOString() }).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: key(user?.id) }),
+  })
+}
+
+/** TRAK-749: Undo on a ticked to-do: it's open again (and its event In To-do again). */
+export function useUntickTodo() {
+  const { user } = useAuth()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('coach_todos').update({ done_at: null }).eq('id', id)
       if (error) throw error
     },
     onSuccess: () => client.invalidateQueries({ queryKey: key(user?.id) }),
