@@ -54,6 +54,8 @@ export interface PlayerEvent {
   familyNote: string | null
   /** The start instant, where the read has it: the coach's sheet hides pre-event details once it has passed (TRAK-182). */
   startsAt?: string | null
+  /** TRAK-750: HH:MM on the same clock as `time`: the start plus the length the coach set, or null where not known. */
+  endTime?: string | null
 }
 
 export const EVENT_KIND_LABEL: Record<EventKind, string> = {
@@ -66,6 +68,14 @@ export const EVENT_KIND_LABEL: Record<EventKind, string> = {
 const KINDS = new Set<EventKind>(['training', 'match', 'tournament', 'other'])
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
 const clock = (v: unknown): string | null => (typeof v === 'string' && /^\d{2}:\d{2}/.test(v) ? v.slice(0, 5) : null)
+
+/** TRAK-750: the end on the start's own clock, from the event's length (ends_at minus starts_at), under a day long. */
+function endClock(time: string | null, startsAt: unknown, endsAt: unknown): string | null {
+  const length = typeof startsAt === 'string' && typeof endsAt === 'string' ? Math.round((Date.parse(endsAt) - Date.parse(startsAt)) / 60_000) : NaN
+  if (!time || !(length > 0 && length < 1440)) return null
+  const at = (Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + length) % 1440
+  return `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`
+}
 
 export function toPlayerEvent(row: Record<string, unknown>): PlayerEvent | null {
   const when = {
@@ -97,6 +107,7 @@ export function toPlayerEvent(row: Record<string, unknown>): PlayerEvent | null 
     updatedAt: text(row.updated_at),
     familyNote: text(row[EVENT_COLUMNS.familyNote]),
     startsAt: text(row.starts_at),
+    endTime: endClock(shown.time, row.starts_at, row.ends_at),
   }
 }
 
