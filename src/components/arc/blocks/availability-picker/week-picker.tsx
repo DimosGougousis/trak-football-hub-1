@@ -111,7 +111,7 @@ export function WeekPicker({ title, subtitle, days, onPrevWeek, onNextWeek, rend
           const waiting = entry.events.some(item => item.state === "needs-you");
           // The hollow ring is shape and colour only: the day's name also says how many are cancelled (DESIGN.md §8).
           const cancelled = entry.events.filter(item => item.state === "cancelled").length;
-          return <button key={entry.id} type="button" className={styles.day} data-selected={selected || undefined} data-today={entry.today || undefined}
+          return <button key={entry.id} type="button" className={styles.day} data-day="" data-selected={selected || undefined} data-today={entry.today || undefined}
             data-needs-you={waiting || undefined} aria-pressed={selected}
             aria-label={loading ? `${entry.full}${entry.today ? t("coachHome:dayToday") : ""}` : `${entry.full}${entry.today ? t("coachHome:dayToday") : ""}, ${entry.events.length ? t("coachHome:dayEvents", { count: entry.events.length }) : t("coachHome:dayNothing")}${cancelled ? t("coachHome:dayCancelled", { count: cancelled }) : ""}${waiting ? t("coachHome:dayNeedsYou") : ""}`}
             onClick={() => selectDay(index)}>

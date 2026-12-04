@@ -382,6 +382,7 @@
   --accent: 168.1 74.9% 56.3%; --accent-foreground: 167.1 50% 5.5%;
   --destructive: 0 90.7% 70.8%; --destructive-foreground: 217.5 22.2% 7.1%;
   --border: 0 0% 100% / 0.11; --input: 217.1 8.9% 46.1%; --ring: 168.1 74.9% 56.3%;
+  --radius: 6px;
   --t-font: 'Inter', system-ui, sans-serif;
   --t-font-mono: 'Inter', system-ui, sans-serif;
 }
@@ -389,7 +390,8 @@
    look: outside it the class does nothing. A Greek surname falls back to Inter, in bold. */
 :root.trak-nextgen .font-kit { font-family: 'Big Shoulders', var(--t-font); font-weight: 800; }
 /* The next-gen look's finishes, from the proposal. Shared pieces carry a marker everywhere (data-section-label,
-   data-figure, data-variant); only the look styles it. Corners: 8 px for cards, 6 px for boxes and controls. */
+   data-figure, data-variant); only the look styles it. Corners: 8 px for cards, 6 px for boxes and controls
+   (rounded-lg, rounded-md and shadcn pop-ups follow --radius, above). */
 :root.trak-nextgen .arc {
   --radius-control: 6px; --radius-panel: 8px; --radius-surface: 8px;
 }
@@ -398,6 +400,9 @@
 }
 :root.trak-nextgen .rounded-xl {
   border-radius: 6px;
+}
+:root.trak-nextgen .rounded-3xl {
+  border-radius: 8px;
 }
 :root.trak-nextgen [data-section-label] {
   display: inline-flex; align-items: center; gap: 8px;
@@ -408,18 +413,31 @@
 :root.trak-nextgen [data-figure] {
   color: rgb(var(--t-brand));
 }
-:root.trak-nextgen .arc-week button[aria-pressed="true"] {
-  border: 1.5px solid rgb(var(--t-brand)); background: rgb(var(--t-brand) / 0.16);
-  box-shadow: 0 0 18px -8px rgb(var(--t-brand) / 0.30);
+/* The frame's week (WeekPicker, data-day): the chosen day a soft mint fill with ink text and a mint ring drawn inside
+   (so its width never changes) with a soft glow; today keeps a full mint edge when another day is chosen. */
+:root.trak-nextgen [data-day] {
+  --accent: rgb(var(--t-brand) / 0.16); --accent-foreground: rgb(var(--t-ink));
+}
+:root.trak-nextgen [data-day][data-selected] {
+  box-shadow: inset 0 0 0 1.5px rgb(var(--t-brand)), 0 0 18px -8px rgb(var(--t-brand) / 0.30);
+}
+:root.trak-nextgen [data-day][data-today]:not([data-selected]) {
+  border-color: rgb(var(--t-brand));
 }
 :root.trak-nextgen [data-variant="primary"] {
   box-shadow: 0 6px 20px -8px rgb(var(--t-brand) / 0.30);
 }
-:root.trak-nextgen .bg-ground {
+/* The soft gradient canvas: one fixed layer behind the page (its own compositor layer, so scrolling doesn't repaint
+   it), painted over the body's ground. Full-page canvases (min-h-screen bg-ground) let it through; text boxes and
+   bars that use bg-ground keep their fill. */
+:root.trak-nextgen body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-image:
     radial-gradient(55% 45% at 92% 96%, rgb(var(--t-brand) / 0.09), transparent 68%),
     radial-gradient(45% 38% at 6% 4%, rgb(var(--t-info) / 0.05), transparent 65%);
-  background-attachment: fixed;
+}
+:root.trak-nextgen .min-h-screen.bg-ground {
+  background-color: transparent;
 }
 
 @layer base {
