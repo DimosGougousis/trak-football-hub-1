@@ -58,7 +58,7 @@ function backend(reports: unknown[]) {
 }
 
 beforeEach(() => { me = { id: `player-727-${++n}` }; signInAs(me) })
-afterEach(() => { cleanup(); vi.restoreAllMocks(); document.documentElement.classList.remove('trak-pine'); localStorage.clear() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); document.documentElement.classList.remove('trak-nextgen'); localStorage.clear() })
 
 const shirt = () => screen.findByRole('region', { name: 'My card' }, { timeout: 8000 })
 

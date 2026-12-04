@@ -35,7 +35,7 @@ function SeasonTiles({ matches, training }: { matches: PlayerMatch[]; training: 
   // Two columns, never three (Imad, 2 Dec); the layout waits for design.
   return <dl className="m-0 grid grid-cols-2 gap-3">{tiles.map(([label, value]) => <div key={label} className={`${card} p-5 laptop:p-6`}>
     <dt className="text-sm text-ink-3">{label}</dt>
-    <dd className="m-0 mt-1 text-[22px] font-medium leading-tight tracking-[-0.01em] text-ink tabular-nums">{value}</dd>
+    <dd data-figure="" className="m-0 mt-1 text-[22px] font-medium leading-tight tracking-[-0.01em] text-ink tabular-nums">{value}</dd>
   </div>)}</dl>
 }
 
