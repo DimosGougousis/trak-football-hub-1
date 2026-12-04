@@ -228,7 +228,7 @@ SELECT pg_temp.assert_true(
 -- The first version of this tried to null an existing row's organization_id
 -- and silently failed: trg_set_squad_player_org pins the value and refuses
 -- A -> NULL, so the row kept its academy and the assertion was testing nothing.
--- (That refusal is F6, still open and Imad's.) A row must therefore be created
+-- (That refusal is F6, still open.) A row must therefore be created
 -- unattributed, which means a coach who has no academy — the stamp trigger
 -- takes the org from the coach on INSERT.
 RESET ROLE;

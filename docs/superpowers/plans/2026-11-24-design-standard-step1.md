@@ -20,7 +20,7 @@
 - Fonts are served from our origin only (`vercel.json`: `font-src 'self'`). Inter needs Latin, Latin-ext and Greek.
 - `.trak-dark` islands and `src/components/trak/kits/*` keep their own colours: do not edit them.
 - No behaviour, word or route changes in this step.
-- Branch `dimos/design-standard`; one PR titled `TRAK-<n> [design] Design standard step 1: tokens, Inter, shared pieces` (issue number from Dimos). Draft until final; mark ready for the merge gate. **Do not merge before Imad approves the palette.**
+- Branch `dimos/design-standard`; one PR titled `TRAK-<n> [design] Design standard step 1: tokens, Inter, shared pieces` (issue number from Dimos). Draft until final; mark ready for the merge gate.
 
 ## Review Focus
 
@@ -227,4 +227,4 @@ Expected: FAIL.
 
 - [ ] **Step 1:** Run `npx vitest run src` and `npm run build`. Expected: both exit 0.
 - [ ] **Step 2:** Start the dev server (`.claude/launch.json`), sign in with the local dev coach (password from `VITE_DEV_PASSWORD`), and screenshot Home, Squad › Formations and one player page at phone and laptop widths, plus one Greek screen. Attach to the PR.
-- [ ] **Step 3:** Push the branch, open the PR (draft → ready), body: what changed, the Task 3 swap list, updated tests, screenshots, "Do not merge before Imad approves the palette", ending with the Claude Code line.
+- [ ] **Step 3:** Push the branch, open the PR (draft → ready), body: what changed, the Task 3 swap list, updated tests, screenshots, ending with the Claude Code line.

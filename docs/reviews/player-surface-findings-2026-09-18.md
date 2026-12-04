@@ -262,7 +262,7 @@ changed here. The tradeoff:
 Either way the two mechanisms above need separating: the rename and the misdirected
 email are independent bugs and the second is worse.
 
-**Owner:** needs Kostas + Tarek + Imad. Touches `provision_my_profile` (migration),
+**Owner:** needs Kostas + Tarek. Touches `provision_my_profile` (migration),
 `send-parent-invite` (edge function), and `AuthContext`.
 
 ### F-6 · Nothing validates date of birth against the selected age group
