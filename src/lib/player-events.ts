@@ -1,4 +1,6 @@
 import { format, parseISO } from 'date-fns'
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/integrations/supabase/client'
 import { academyClock, displayEventTime, meetLead, phoneClock, phoneEventTime } from './event-time'
 import { readKitSnapshot, type EventKitSnapshot } from './kit-templates'
 
@@ -104,6 +106,20 @@ export function toPlayerEvent(row: Record<string, unknown>): PlayerEvent | null 
  */
 export function upcomingEventsFilter(now: Date = new Date()): string {
   return `event_date.gte.${now.toLocaleDateString('en-CA')},and(event_date.is.null,starts_at.gte.${now.toISOString()})`
+}
+
+/** From today on, soonest first: Home's today line and next match (TRAK-698), Events' Coming up (TRAK-699). */
+export function useUpcomingEvents(childId: string) {
+  return useQuery({
+    queryKey: ['player-home', 'upcoming', childId],
+    enabled: !!childId,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('child_events', { p_child: childId }).or(upcomingEventsFilter())
+        .order('event_date', { ascending: true, nullsFirst: false }).order('starts_at', { ascending: true }).limit(20)
+      if (error) throw error
+      return (data ?? []).map(row => toPlayerEvent(row as Record<string, unknown>)).filter((e): e is PlayerEvent => e !== null)
+    },
+  })
 }
 
 /** "Match vs Rivals FC (away)", the coach's title, or the type. */
