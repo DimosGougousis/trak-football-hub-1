@@ -167,24 +167,8 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* TRAK-725 (player look): the look's two fonts, inside :root.trak-pine only (below). Instrument Sans for its text and
-   Big Shoulders for kit lettering, both SIL Open Font License, Latin and Latin-ext only: Greek falls back to Inter. */
-@font-face {
-  font-family: 'Instrument Sans';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/instrument-sans-normal-variable-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Instrument Sans';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/instrument-sans-normal-variable-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
+/* TRAK-725 (player look): Big Shoulders for the look's kit lettering, inside :root.trak-nextgen .font-kit only (below).
+   SIL Open Font License, Latin and Latin-ext only: Greek falls back to Inter. The look's text is Inter. */
 @font-face {
   font-family: 'Big Shoulders';
   font-style: normal;
@@ -374,36 +358,36 @@
   :root[data-layout="coach"] .text-\[22px\] { font-size: 26px; }
 }
 
-/* TRAK-724 (Player look 1/15, index TRAK-723): the player frame in dark Pine, behind the academy's player_look switch.
-   PlayerFrame sets .trak-pine on <html> while the frame is open, so sheets, dialogs and toasts portalled to <body> take
-   it too; coach and parent screens never have it. :root.trak-pine sits after the coach's laptop rules above so it wins
-   over their grey. Lines are white at 12% (on a card), written as solid colours so Tailwind's /alpha still works.
-   design-standard-tokens.test.ts checks every text's contrast here. */
-:root.trak-pine {
+/* The player look (index TRAK-723): the player frame in the next-gen obsidian and mint-teal, behind the academy's
+   player_look switch. It replaced Pine on 4 Dec 2026 (docs/superpowers/specs/2026-12-04-player-nextgen-look-design.md).
+   PlayerFrame sets .trak-nextgen on <html> while the frame is open, so sheets, dialogs and toasts portalled to <body>
+   take it too; coach and parent screens never have it. :root.trak-nextgen sits after the coach's laptop rules above so
+   it wins over their grey. Lines are white at 11% and 6% on a card, written as solid colours so Tailwind's /alpha still
+   works. design-standard-tokens.test.ts and player-look-trak724.test.tsx check every text's contrast here. */
+:root.trak-nextgen {
   color-scheme: dark;
-  --t-ground: 20 61 48; --t-surface: 28 74 59; --t-raised: 40 89 74; --t-rail: 28 74 59;
-  --t-ink: 243 246 241; --t-ink-2: 168 194 182; --t-ink-3: 184 207 196;
-  --t-line: 55 96 83; --t-line-soft: 46 88 75; --t-line-strong: 130 160 148;
-  --t-brand: 238 242 236; --t-on-brand: 20 61 48;
-  --t-you: 255 107 53; --t-on-you: 15 46 36;
-  --t-danger: 252 165 165; --t-success: 60 203 108; --t-pitch: 14 44 34; --t-info: 147 197 253;
-  --t-warning: 242 184 28; --t-attention: 242 184 28; --t-orange: 253 186 116;
-  --background: 161 50.6% 15.9%; --foreground: 96 21.7% 95.5%;
-  --card: 160.4 45.1% 20%; --card-foreground: 96 21.7% 95.5%;
-  --popover: 160.4 45.1% 20%; --popover-foreground: 96 21.7% 95.5%;
-  --primary: 100 18.7% 93.7%; --primary-foreground: 161 50.6% 15.9%;
-  --secondary: 161.6 38% 25.3%; --secondary-foreground: 96 21.7% 95.5%;
-  --muted: 161.6 38% 25.3%; --muted-foreground: 151.3 19.3% 76.7%;
-  --accent: 100 18.7% 93.7%; --accent-foreground: 161 50.6% 15.9%;
-  --destructive: 0 93.5% 81.8%; --destructive-foreground: 161 50.6% 15.9%;
-  --border: 0 0% 100% / 0.12; --input: 156 13.6% 56.9%; --ring: 100 18.7% 93.7%;
-  /* TRAK-725: the look's text font; Greek letters fall back to Inter. */
-  --t-font: 'Instrument Sans', 'Inter', system-ui, sans-serif;
-  --t-font-mono: 'Instrument Sans', 'Inter', system-ui, sans-serif;
+  --t-ground: 14 17 22; --t-surface: 22 26 34; --t-raised: 29 34 44; --t-rail: 16 19 26;
+  --t-ink: 243 246 250; --t-ink-2: 197 206 219; --t-ink-3: 139 149 165;
+  --t-line: 48 51 58; --t-line-soft: 36 40 47; --t-line-strong: 107 115 128;
+  --t-brand: 60 227 194; --t-on-brand: 7 21 18;
+  --t-you: 242 201 76; --t-on-you: 7 21 18;
+  --t-danger: 248 113 113; --t-success: 52 211 153; --t-pitch: 14 44 34; --t-info: 125 211 252;
+  --t-warning: 242 201 76; --t-attention: 242 201 76; --t-orange: 253 186 116;
+  --background: 217.5 22.2% 7.1%; --foreground: 214.3 41.2% 96.7%;
+  --card: 220 21.4% 11%; --card-foreground: 214.3 41.2% 96.7%;
+  --popover: 220 21.4% 11%; --popover-foreground: 214.3 41.2% 96.7%;
+  --primary: 168.1 74.9% 56.3%; --primary-foreground: 167.1 50% 5.5%;
+  --secondary: 220 20.5% 14.3%; --secondary-foreground: 214.3 41.2% 96.7%;
+  --muted: 220 20.5% 14.3%; --muted-foreground: 216.9 12.6% 59.6%;
+  --accent: 168.1 74.9% 56.3%; --accent-foreground: 167.1 50% 5.5%;
+  --destructive: 0 90.7% 70.8%; --destructive-foreground: 217.5 22.2% 7.1%;
+  --border: 0 0% 100% / 0.11; --input: 217.1 8.9% 46.1%; --ring: 168.1 74.9% 56.3%;
+  --t-font: 'Inter', system-ui, sans-serif;
+  --t-font-mono: 'Inter', system-ui, sans-serif;
 }
 /* TRAK-725: kit lettering (the shirt number, the surname on the card, clock times, scores, big counts). Only in the
-   look: outside it the class does nothing. A Greek surname falls back to the look's text font, then Inter, in bold. */
-:root.trak-pine .font-kit { font-family: 'Big Shoulders', var(--t-font); font-weight: 800; }
+   look: outside it the class does nothing. A Greek surname falls back to Inter, in bold. */
+:root.trak-nextgen .font-kit { font-family: 'Big Shoulders', var(--t-font); font-weight: 800; }
 
 @layer base {
   * {

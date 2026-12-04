@@ -113,16 +113,16 @@ export function PlayerFrame() {
     root.dataset.layout = 'coach'
     return () => { delete root.dataset.layout }
   }, [wide])
-  // TRAK-724: the academy's player_look switch turns the frame dark Pine (.trak-pine in src/index.css). On <html>, so
+  // TRAK-724: the academy's player_look switch turns the frame the next-gen look (.trak-nextgen in src/index.css). On <html>, so
   // sheets, dialogs and toasts portalled to <body> take it too; gone when the frame closes. TRAK-726: data-theme="dark"
   // gives Arc's own materials (the tab bar's glass, scrims, badges) their dark set; Tailwind's dark: needs .dark, untouched.
   const look = useFeature('player_look')
   useLayoutEffect(() => {
     if (!look) return
     const root = document.documentElement
-    root.classList.add('trak-pine')
+    root.classList.add('trak-nextgen')
     root.dataset.theme = 'dark'
-    return () => { root.classList.remove('trak-pine'); delete root.dataset.theme }
+    return () => { root.classList.remove('trak-nextgen'); delete root.dataset.theme }
   }, [look])
   // TRAK-726: in the look the frame carries the player: his shirt number (the badge), squad and academy, and in More his
   // latest level and position. Read only where the look is on.

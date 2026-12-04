@@ -41,7 +41,7 @@ function backend({ roster, signUp }: { roster: number | null; signUp: number | n
 }
 
 beforeEach(() => { me = { id: `player-726-${++n}` }; signInAs(me); lookOn = true })
-afterEach(() => { cleanup(); vi.restoreAllMocks(); document.documentElement.classList.remove('trak-pine'); localStorage.clear() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); document.documentElement.classList.remove('trak-nextgen'); localStorage.clear() })
 
 const toCard = () => screen.findByRole('link', { name: 'My card' }, { timeout: 8000 })
 const shirtIn = (el: HTMLElement) => el.querySelector('[data-shirt]')?.textContent ?? null

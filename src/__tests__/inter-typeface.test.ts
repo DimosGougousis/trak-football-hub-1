@@ -39,13 +39,13 @@ describe('Inter, self-hosted', () => {
     expect(css).toMatch(/--t-font-mono:\s*'Inter'/)
   })
 
-  // TRAK-725: the player look's text font redefines --t-font inside :root.trak-pine; every other font setting is Inter.
-  it('is Inter in every font setting outside the player look', () => {
+  // The next-gen player look keeps Inter for text too; only its kit lettering differs.
+  it('is Inter in every font setting, the player look included', () => {
     const settings = rules.filter(r => /--t-font(-mono)?:/.test(r.body))
     expect(settings.length).toBeGreaterThan(1)
     for (const { selector, body } of settings)
       for (const [, value] of body.matchAll(/--t-font(?:-mono)?:\s*([^;]+);/g))
-        expect([selector, value]).toEqual([selector, selector === ':root.trak-pine' ? "'Instrument Sans', 'Inter', system-ui, sans-serif" : "'Inter', system-ui, sans-serif"])
+        expect([selector, value]).toEqual([selector, "'Inter', system-ui, sans-serif"])
   })
 
   it('loads nothing from Google', () => {
@@ -54,10 +54,10 @@ describe('Inter, self-hosted', () => {
   })
 })
 
-/** TRAK-725 (player look 2/15): Instrument Sans for the look's text and Big Shoulders for kit lettering, self-hosted like
- *  Inter, used inside the look's class and nowhere else. Neither has Greek: Greek falls back to Inter (Imad, 4 Dec). */
-describe("the player look's two fonts", () => {
-  const LOOK = { 'Instrument Sans': ['instrument-sans-normal-variable', 'Instrument-Sans-OFL.txt'], 'Big Shoulders': ['big-shoulders-normal-800', 'Big-Shoulders-OFL.txt'] }
+/** TRAK-725 (player look 2/15): Big Shoulders for the look's kit lettering, self-hosted like
+ *  Inter, used inside the look's class and nowhere else. It has no Greek: Greek falls back to Inter (Imad, 4 Dec). */
+describe("the player look's kit lettering", () => {
+  const LOOK = { 'Big Shoulders': ['big-shoulders-normal-800', 'Big-Shoulders-OFL.txt'] }
 
   it('ships Latin and Latin-ext with the licence, and no Greek', () => {
     for (const [family, [file, licence]] of Object.entries(LOOK)) {
@@ -72,13 +72,18 @@ describe("the player look's two fonts", () => {
     }
   })
 
-  it('is set inside :root.trak-pine only', () => {
-    const using = rules.filter(r => r.selector !== '@font-face' && /Instrument Sans|Big Shoulders/.test(r.body)).map(r => r.selector)
-    expect(using).toEqual([':root.trak-pine', ':root.trak-pine .font-kit'])
+  it('is set inside :root.trak-nextgen only, as kit lettering', () => {
+    const using = rules.filter(r => r.selector !== '@font-face' && /Big Shoulders/.test(r.body)).map(r => r.selector)
+    expect(using).toEqual([':root.trak-nextgen .font-kit'])
+  })
+
+  it('Instrument Sans is gone with Pine', () => {
+    expect(css).not.toContain('Instrument Sans')
+    expect(existsSync(join(ROOT, 'public', 'fonts', 'Instrument-Sans-OFL.txt'))).toBe(false)
   })
 
   it('kit lettering falls back to the look\'s text font, in bold', () => {
-    const kit = rules.find(r => r.selector === ':root.trak-pine .font-kit')!.body
+    const kit = rules.find(r => r.selector === ':root.trak-nextgen .font-kit')!.body
     expect(kit).toMatch(/font-family:\s*'Big Shoulders', var\(--t-font\);/)
     expect(kit).toMatch(/font-weight:\s*800;/)
   })
