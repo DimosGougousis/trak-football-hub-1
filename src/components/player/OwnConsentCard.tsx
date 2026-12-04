@@ -68,6 +68,21 @@ export function OwnConsentCard({ turned, onChange }: { turned: boolean; onChange
   )
 }
 
+/** Under the consent age, until a parent approves. Home's, today's and the player frame's (TRAK-698). */
+export function WaitingForParent() {
+  const font = { fontFamily: 'var(--t-font)' }
+  return (
+    <div className="rounded-xl border border-primary/30 bg-primary/10 p-4 my-4">
+      <p className="text-[13px] text-ink" style={font}>
+        Waiting for your parent
+      </p>
+      <p className="text-[12px] text-ink-2 mt-1 leading-relaxed" style={font}>
+        Your account needs a parent or guardian's approval before your coach can record your progress.
+      </p>
+    </div>
+  )
+}
+
 /* Settings: a player who decides for themselves can withdraw (TRAK-177). The
    open-session watcher then drops coach content, as for a guardian withdrawal. */
 export function OwnConsentSettings({ Section }: { Section: (props: { label: string; children: React.ReactNode }) => JSX.Element }) {

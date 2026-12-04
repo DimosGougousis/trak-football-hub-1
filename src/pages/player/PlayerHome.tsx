@@ -16,7 +16,7 @@ import { CantMakeIt, CantMakeItButton } from '@/components/parent/CantMakeIt'
 import { CalendarHomePrompt } from '@/components/trak/AddToCalendar'
 import { trackEvent } from '@/lib/telemetry'
 import { PlayerParentInviteCard } from '@/components/player/PlayerParentInviteCard'
-import { OwnConsentCard } from '@/components/player/OwnConsentCard'
+import { OwnConsentCard, WaitingForParent } from '@/components/player/OwnConsentCard'
 import { MySeasonCard } from '@/components/player/MySeasonCard'
 import { MyTasks } from '@/components/player/MyTasks'
 import { SeenOnOpen, changedEventZones, useMyTasks } from '@/lib/tasks'
@@ -356,16 +356,7 @@ export default function PlayerHome() {
           <OwnConsentCard turned={!consent?.required && consent?.own_choice == null}
             onChange={() => { setChoseHere(true); setConsentReload(n => n + 1) }} />
         )}
-        {consent?.required && !decidesForSelf && (
-          <div className="rounded-xl border border-primary/30 bg-primary/10 p-4 my-4">
-            <p className="text-[13px] text-ink" style={{ fontFamily: 'var(--t-font)' }}>
-              Waiting for your parent
-            </p>
-            <p className="text-[12px] text-ink-2 mt-1 leading-relaxed" style={{ fontFamily: 'var(--t-font)' }}>
-              Your account needs a parent or guardian's approval before your coach can record your progress.
-            </p>
-          </div>
-        )}
+        {consent?.required && !decidesForSelf && <WaitingForParent />}
 
         {user && <PlayerParentInviteCard playerUserId={user.id} hideWhenLinked />}
 
