@@ -70,6 +70,9 @@ for (const [width, height, label] of [[390, 844, 'phone'], [1440, 900, 'laptop']
     const { unexpected, errors } = await open(page, context, width, height, [...FRAME, 'player_look'])
     await expect.poll(() => look(page)).toEqual({ pine: true, ground: PINE_GROUND })
     expect(PINE).toContain(await paintedBehind(page, 'h1'))
+    // TRAK-725: the look's text font, from our own site, with Inter behind it for Greek.
+    expect(await page.evaluate(async () => (await document.fonts.load("16px 'Instrument Sans'", 'a')).length)).toBeGreaterThan(0)
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('h1')!).fontFamily)).toBe('"Instrument Sans", Inter, system-ui, sans-serif')
     expect(errors).toEqual([])
     expect(unexpected).toEqual([])
   })
@@ -78,6 +81,7 @@ for (const [width, height, label] of [[390, 844, 'phone'], [1440, 900, 'laptop']
     const { unexpected, errors } = await open(page, context, width, height, FRAME)
     await page.waitForTimeout(500)
     expect(await look(page)).toEqual({ pine: false, ground: 'rgb(255, 255, 255)' })
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('h1')!).fontFamily)).toBe('Inter, system-ui, sans-serif')
     expect(errors).toEqual([])
     expect(unexpected).toEqual([])
   })

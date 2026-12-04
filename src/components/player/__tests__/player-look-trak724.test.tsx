@@ -59,7 +59,8 @@ describe('TRAK-724: the dark Pine colours', () => {
   })
 
   it("comes after the coach's laptop grey, so it wins over it", () => {
-    expect(css.indexOf(':root.trak-pine')).toBeGreaterThan(css.indexOf(':root[data-layout="coach"] { --t-ink-3'))
+    // The rule itself, not a comment that names it.
+    expect(css.search(/^:root\.trak-pine \{/m)).toBeGreaterThan(css.indexOf(':root[data-layout="coach"] { --t-ink-3'))
   })
 
   it('today\'s look has "you" too, and Tailwind knows it', () => {
