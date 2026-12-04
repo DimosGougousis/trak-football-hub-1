@@ -8,6 +8,7 @@ import { useTranslation } from '@/lib/i18n'
 import { ratingsOn, reportDate, reportMonth, useFamilyReports } from '@/lib/player-report'
 import { FamilyRows, familyH2 } from '@/components/trak/FamilyPage'
 import type { ParentAssessment } from '@/lib/parent-assessments'
+import { useSeenMarks } from '@/lib/seen-marks'
 
 const CATEGORIES = [['coachAssess:sliderWorkRate', 'work_rate'], ['coachHome:attributeTactical', 'tactical'], ['coachHome:attributeAttitude', 'attitude'],
   ['coachHome:attributeTechnical', 'technical'], ['coachHome:attributePhysical', 'physical'], ['coachAssess:sliderCoachability', 'coachability']] as const
@@ -30,6 +31,8 @@ export function BandBars({ assessment }: { assessment: Pick<ParentAssessment, ty
  * "New" until the report's page has shown on this device. No report yet, no card.
  */
 export function LatestReport({ childId, readerId, as }: { childId: string; readerId: string; as: 'player' | 'parent' }) {
+  // TRAK-681 fix 11: draw again when what was seen arrives from the account.
+  useSeenMarks()
   const { t } = useTranslation()
   const reports = useFamilyReports(childId, as === 'player')
   // A failed read says so, rather than look like "no report yet".

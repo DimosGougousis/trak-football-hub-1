@@ -20,6 +20,7 @@ import { Badge } from '@/components/arc/badge/badge'
 import { LockIcon } from '@/components/icons/LockIcon'
 import { EventDetails } from './EventDetails'
 import { LineUpCard } from './LineUpCard'
+import { useSeenMarks } from '@/lib/seen-marks'
 
 /* TRAK-441 slice 3.3 (Imad, 12 Nov): a match as a player and a parent read it, in the coach's look: his match header
    (the match said once: who, day, kick-off, venue, and a badge) over tabs. A player: Logistics, Game plan, Evaluation.
@@ -55,6 +56,8 @@ export function FamilyMatch({ event, changes, updated, child, as, back, under, c
   /** TRAK-601: under the logistics, a training's plan. */
   children?: ReactNode
 }) {
+  // TRAK-681 fix 11: draw again when what was seen arrives from the account.
+  useSeenMarks()
   const { t } = useTranslation()
   const { user } = useAuth()
   const wide = useSideMenuScreen()

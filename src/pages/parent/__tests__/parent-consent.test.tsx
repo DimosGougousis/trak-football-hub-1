@@ -158,6 +158,11 @@ beforeEach(() => {
       assertAuthenticated(request)
       return new HttpResponse(null, { status: 201 })
     }),
+    // TRAK-681 fix 11: a signed-in page reads what this person has already seen; none here.
+    http.get(endpoint('user_seen_marks'), ({ request }) => {
+      assertAuthenticated(request)
+      return HttpResponse.json([])
+    }),
     http.post(endpoint('rpc/get_roster_children_awaiting_consent'), () => HttpResponse.json([])),
     http.post(endpoint('rpc/get_my_child_logins'), () => HttpResponse.json([])),
     http.post(endpoint('rpc/get_my_approved_children_awaiting_signup'), () => HttpResponse.json([])),

@@ -10,6 +10,7 @@ import { changesSinceSeen, noteEventSnapshots, noteFirstSeen, readFirstSeen, typ
 import { newsAlert, useFamilyNews, type NewsItem } from '@/lib/games/news'
 import { reportAlert, useFamilyReports, type FamilyReport } from '@/lib/player-report'
 import { useTranslation } from '@/lib/i18n'
+import { useSeenMarks } from '@/lib/seen-marks'
 
 /* TRAK-163 (Imad, 12 Oct): players get the parent's bell for their squad's
    events: new, changed (with the new time) and cancelled, counted since the
@@ -44,6 +45,8 @@ type BellProps = {
  *  TRAK-530: in the new look, his latest report in place of the assessment (no family screen opens one any more).
  *  TRAK-603: and his squads' announcements, with My tasks' read and answer, so the two never disagree. */
 export function PlayerHomeBell({ look = false, ...props }: Omit<BellProps, 'news' | 'report' | 'announcements'> & { look?: boolean }) {
+  // TRAK-681 fix 11: draw again when what was seen arrives from the account.
+  useSeenMarks()
   const { t } = useTranslation()
   const news = useFamilyNews(props.userId, true).all
   const reports = useFamilyReports(look ? props.userId : undefined, true)
@@ -60,6 +63,8 @@ export function PlayerHomeBell({ look = false, ...props }: Omit<BellProps, 'news
 }
 
 export function PlayerAlertsBell({ userId, events, news = [], assessment, assessmentLoadFailed, onRetry, report, announcements }: BellProps) {
+  // TRAK-681 fix 11: draw again when what was seen arrives from the account.
+  useSeenMarks()
   const { t } = useTranslation()
   const navigate = useNavigate()
   // Live run, 19 Oct (Tarek): the event page's Back returns where the bell was opened (Home).

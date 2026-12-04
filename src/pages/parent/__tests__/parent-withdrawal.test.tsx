@@ -93,6 +93,8 @@ beforeEach(() => {
     http.post(endpoint('rpc/season_plan_for_player'), () => HttpResponse.json([])), // TRAK-399: Home's Season plan card
     http.post(endpoint('rpc/family_feature_on'), () => HttpResponse.json(false)), // TRAK-441: family_look off, today's Home
     http.post(endpoint('telemetry_events'), () => new HttpResponse(null, { status: 201 })),
+    // TRAK-681 fix 11: a signed-in page reads what this person has already seen; none here.
+    http.get(endpoint('user_seen_marks'), () => HttpResponse.json([])),
     http.all('*', ({ request }) => { unexpected.push(`${request.method} ${request.url}`); return new HttpResponse(null, { status: 500 }) }),
   )
 })

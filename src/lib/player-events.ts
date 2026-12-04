@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/integrations/supabase/client'
 import { academyClock, displayEventTime, meetLead, phoneClock, phoneEventTime } from './event-time'
 import { readKitSnapshot, type EventKitSnapshot } from './kit-templates'
+import { noteSeenWrite } from './seen-marks'
 
 /**
  * What a player sees of their squad's events (J8.7, TRAK-130).
@@ -261,6 +262,8 @@ export function noteFirstSeen(key: string, events: PlayerEvent[]) {
   if (!fresh.length) return
   for (const event of fresh) seen[event.id] = event.sequence
   try { localStorage.setItem(key, JSON.stringify(seen)) } catch { /* storage unavailable */ }
+  // TRAK-681 fix 11: the bell's first-seen list goes to the account too.
+  noteSeenWrite(key)
 }
 
 export function isChanged(event: PlayerEvent, seen: Record<string, number>): boolean {
