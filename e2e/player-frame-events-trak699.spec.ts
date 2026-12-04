@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext } from '@playwright/test'
 
 // TRAK-699 (Player frame 5/14, index TRAK-690): Events in the player frame, in a real browser on a laptop (1440×900)
-// and a phone (390×844): This week, Coming up and Month in one column, in that order; Coming up stops at 5 and leaves
+// and a phone (390×844): Coming up, then Month, in one column, and no week picker (TRAK-740: This week is Home's only); Coming up stops at 5 and leaves
 // out cancelled events; a cancelled event in the month's day list is struck through; the month moves on; an event opens
 // /player/events/<id> and the list stays; nothing scrolls sideways. Production build, synthetic intercepted backend.
 const PLAYER = '97699000-0000-4000-8000-000000000001'
@@ -57,7 +57,7 @@ async function backend(context: BrowserContext, unexpected: string[]) {
 }
 
 for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']] as const) {
-  test(`Events in the player frame, on a ${label}: this week, coming up and the month, in one column`, async ({ page, context }) => {
+  test(`Events in the player frame, on a ${label}: coming up and the month, in one column`, async ({ page, context }) => {
     const unexpected: string[] = [], errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.setViewportSize({ width, height })
@@ -70,13 +70,13 @@ for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']
     await expect(coming.getByText('Team photo')).toHaveCount(0)
     await expect(coming.getByText('Recovery session')).toHaveCount(0)
 
-    // One column: the three parts share a left edge, one under the other.
-    const week = page.getByRole('region', { name: 'This week' }), month = page.getByRole('region', { name: 'Month', exact: true })
+    // One column: the two parts share a left edge, one under the other; the week picker is Home's only (TRAK-740).
+    const month = page.getByRole('region', { name: 'Month', exact: true })
     await expect(month.getByRole('grid')).toBeVisible()
-    const [a, b, c] = await Promise.all([week, coming, month].map(async part => (await part.boundingBox())!))
-    expect(b.y, 'Coming up under This week').toBeGreaterThan(a.y)
+    await expect(page.getByText('This week', { exact: true })).toHaveCount(0)
+    const [b, c] = await Promise.all([coming, month].map(async part => (await part.boundingBox())!))
     expect(c.y, 'Month under Coming up').toBeGreaterThan(b.y)
-    expect(Math.abs(a.x - b.x) + Math.abs(b.x - c.x), 'one left edge').toBeLessThan(2)
+    expect(Math.abs(b.x - c.x), 'one left edge').toBeLessThan(2)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 
     // Today's cancelled event, under the month, struck through.
