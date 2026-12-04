@@ -201,6 +201,9 @@
        its edge and any words beside it stay --t-warning for contrast. */
     --t-attention: 234 179 8; /* TRAK-275: #EAB308 (Tarek, 23 Oct) */
     --t-orange: 156 69 22;
+    /* TRAK-724: "you", the player's own colour (their card, their row), and the words on it. */
+    --t-you: 255 107 53;
+    --t-on-you: 15 46 36;
     --t-font: 'Inter', system-ui, sans-serif;
     --t-font-mono: 'Inter', system-ui, sans-serif;
 
@@ -334,6 +337,31 @@
   :root[data-layout="coach"] .text-\[16px\] { font-size: 18px; }
   :root[data-layout="coach"] .text-\[17px\] { font-size: 19px; }
   :root[data-layout="coach"] .text-\[22px\] { font-size: 26px; }
+}
+
+/* TRAK-724 (Player look 1/15, index TRAK-723): the player frame in dark Pine, behind the academy's player_look switch.
+   PlayerFrame sets .trak-pine on <html> while the frame is open, so sheets, dialogs and toasts portalled to <body> take
+   it too; coach and parent screens never have it. :root.trak-pine sits after the coach's laptop rules above so it wins
+   over their grey. Lines are white at 12% (on a card), written as solid colours so Tailwind's /alpha still works.
+   design-standard-tokens.test.ts checks every text's contrast here. */
+:root.trak-pine {
+  color-scheme: dark;
+  --t-ground: 20 61 48; --t-surface: 28 74 59; --t-raised: 40 89 74; --t-rail: 28 74 59;
+  --t-ink: 243 246 241; --t-ink-2: 168 194 182; --t-ink-3: 184 207 196;
+  --t-line: 55 96 83; --t-line-soft: 46 88 75; --t-line-strong: 130 160 148;
+  --t-brand: 238 242 236; --t-on-brand: 20 61 48;
+  --t-you: 255 107 53; --t-on-you: 15 46 36;
+  --t-danger: 252 165 165; --t-success: 60 203 108; --t-pitch: 14 44 34; --t-info: 147 197 253;
+  --t-warning: 242 184 28; --t-attention: 242 184 28; --t-orange: 253 186 116;
+  --background: 161 50.6% 15.9%; --foreground: 96 21.7% 95.5%;
+  --card: 160.4 45.1% 20%; --card-foreground: 96 21.7% 95.5%;
+  --popover: 160.4 45.1% 20%; --popover-foreground: 96 21.7% 95.5%;
+  --primary: 100 18.7% 93.7%; --primary-foreground: 161 50.6% 15.9%;
+  --secondary: 161.6 38% 25.3%; --secondary-foreground: 96 21.7% 95.5%;
+  --muted: 161.6 38% 25.3%; --muted-foreground: 151.3 19.3% 76.7%;
+  --accent: 100 18.7% 93.7%; --accent-foreground: 161 50.6% 15.9%;
+  --destructive: 0 93.5% 81.8%; --destructive-foreground: 161 50.6% 15.9%;
+  --border: 0 0% 100% / 0.12; --input: 156 13.6% 56.9%; --ring: 100 18.7% 93.7%;
 }
 
 @layer base {

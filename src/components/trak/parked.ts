@@ -28,9 +28,10 @@ export function useParked() {
    the family app in the coach's look, read for a player or parent through
    family_feature_on (feature_on knows only a coach's academy). TRAK-602: announcements, a coach's posts to a squad.
    TRAK-695: player_frame, the player app's seven sections in one frame, read for a player as family_look is.
-   TRAK-716: squad_grid, Squad's players as picture tiles; player_pictures, a coach's pictures of their players. */
+   TRAK-716: squad_grid, Squad's players as picture tiles; player_pictures, a coach's pictures of their players.
+   TRAK-724: player_look, the player frame in dark Pine, read for a player as player_frame is. */
 export type Feature = 'events' | 'games' | 'training' | 'season_plan' | 'family_look' | 'tasks' | 'announcements' | 'player_frame'
-  | 'squad_grid' | 'player_pictures'
+  | 'squad_grid' | 'player_pictures' | 'player_look'
 
 export function useFeature(feature?: Feature): boolean {
   return useFeatureState(feature).on
@@ -43,7 +44,7 @@ export function useFeatureState(feature?: Feature): { on: boolean; known: boolea
   const { data, isSuccess, isError } = useQuery({
     queryKey: ['feature', user?.id, feature],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc(feature === 'family_look' || feature === 'player_frame' ? 'family_feature_on' : 'feature_on', { p_feature: feature! })
+      const { data, error } = await supabase.rpc(feature === 'family_look' || feature === 'player_frame' || feature === 'player_look' ? 'family_feature_on' : 'feature_on', { p_feature: feature! })
       if (error) throw error
       return data === true
     },

@@ -75,6 +75,9 @@ export default {
         "info": "rgb(var(--t-info) / <alpha-value>)",
         "warning": "rgb(var(--t-warning) / <alpha-value>)",
         "accent-orange": "rgb(var(--t-orange) / <alpha-value>)",
+        // TRAK-724: the player's own colour, and the words on it.
+        "you": "rgb(var(--t-you) / <alpha-value>)",
+        "on-you": "rgb(var(--t-on-you) / <alpha-value>)",
         "coach-orange": "hsl(var(--coach-orange))",
         "training-blue": "hsl(var(--training-blue))",
         gold: "hsl(var(--gold))",

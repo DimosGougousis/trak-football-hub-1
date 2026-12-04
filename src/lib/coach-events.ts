@@ -42,6 +42,9 @@ export const EVENT_COLOR: Record<EventKind | 'tournament', string> = {
   other:      '#15C2BF',
   tournament: '#3B5BBD',
 }
+/** TRAK-724: the same three kinds in the player frame's dark Pine look, bright enough to mark on its dark ground
+ *  (3:1 or more on the page and on a card). Still marks only. */
+export const PINE_EVENT_COLOR: Record<EventKind, string> = { training: '#7FD421', match: '#B48CFF', other: '#2DD4D1' }
 export const CANCELLED_COLOR = '#C21517'
 /** "No time set" on a card: a warning, unlike every type colour. */
 export const NO_TIME_COLOR = '#875100'
