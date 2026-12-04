@@ -8,7 +8,7 @@
 | Source | `docs/reviews/player-surface-findings-2026-09-18.md` F-5, from Kostas's manual test |
 | Prepared | 19 September 2026 |
 | Status | **One decision needed, and one experiment that must run first.** |
-| Owner of the decision | Tarek, with Imad on the auth surface |
+| Owner of the decision | Tarek |
 
 Kostas observed two things and they were reported as one mechanism:
 

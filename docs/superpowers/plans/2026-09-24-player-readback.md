@@ -23,7 +23,7 @@
 - Old responses cannot restore old match or coach content after newer loads.
 - Existing permitted match, coach-message, sibling-switch and parent Retry controls stay green.
 - No AuthContext, parent-screen, database, admission, rating/default or production changes.
-- TRAK-6 remains open for the whole journey and deployed two-phone evidence. TRAK-13's immediate other-open-session withdrawal contract remains coordinated with Imad; a focus refresh alone does not close it.
+- TRAK-6 remains open for the whole journey and deployed two-phone evidence. TRAK-13's immediate other-open-session withdrawal contract remains open; a focus refresh alone does not close it.
 
 ## Implemented validation (24 September 2026)
 

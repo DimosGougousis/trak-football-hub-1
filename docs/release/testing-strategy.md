@@ -1,6 +1,6 @@
 # Testing strategy (draft)
 
-Status: working draft for [TRAK-471](https://linear.app/trak-football/issue/TRAK-471), from the 15 Nov team meeting. Makis, Tarek and Imad review.
+Status: working draft for [TRAK-471](https://linear.app/trak-football/issue/TRAK-471), from the 15 Nov team meeting. Makis and Tarek review.
 
 ## Where we are
 

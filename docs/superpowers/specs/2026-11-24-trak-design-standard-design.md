@@ -1,6 +1,6 @@
 # Trak design standard: colours, type, shared pieces and the coach frame
 
-Date: 24 Nov 2026 · Owner: Dimos (PM) · Status: approved in conversation, awaiting Imad's sign-off on the palette
+Date: 24 Nov 2026 · Owner: Dimos (PM) · Status: approved; steps 1–3 merged 24 Nov (#776, #778, #779)
 
 ## Why
 
@@ -182,8 +182,6 @@ Each step is its own TRAK issue and PR, in this order:
 
 ## Open
 
-- **Imad's sign-off on the palette.** The `index.css` note says the light palette replaces today's values once Imad
-  approves it. PR 1 needs his OK before merge.
 - **TRAK issue numbers** for steps 1–3 (Dimos to create or assign).
 
 ## Left to the builder
