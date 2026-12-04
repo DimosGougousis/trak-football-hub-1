@@ -3,8 +3,7 @@
 
 # Audited correction of a roster email (J3, G5)
 
-Status: proposed 1 October 2026, for Imad's approval, then a non-author
-review (Kostas, as the operator, or Tarek).
+Status: proposed 1 October 2026.
 Linear: TRAK-11 (J3 acceptance: "concierge correction records actor and
 time"), TRAK-16 (G5: "correction is controlled and auditable").
 

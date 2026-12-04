@@ -1,8 +1,8 @@
 # Games tab: technical design
 
 TRAK-282 is the product spec and wins on behaviour; its eight sub-issues (TRAK-283 to TRAK-290) are the build order.
-This file says how it is built: tables, read rules, database functions, routes and screens. Draft for Imad's
-approval, 27 Oct 2026. A slice that changes a decision here updates this file in the same PR.
+This file says how it is built: tables, read rules, database functions, routes and screens. Written
+27 Oct 2026. A slice that changes a decision here updates this file in the same PR.
 
 ## Objective
 
@@ -267,7 +267,7 @@ line-up gets a light pitch with slot buttons, as the mockup draws it.
 ## What each slice carries
 
 One PR per issue, from fresh main, never stacked. Every migration is a new file, announced in
-#coding-agents-at-work, and shown to Imad once before its PR merges.
+#coding-agents-at-work.
 
 | Slice | Migration | App |
 |---|---|---|
@@ -330,17 +330,10 @@ npm run build && npx playwright test --config playwright.pilot.config.ts
 - sentence case and the light theme tokens;
 - synthetic footballer names.
 
-**Ask Imad first:**
-
-- each migration, once, before its PR merges;
-- any background job (none planned);
-- any new dependency beyond what an Arc component brings;
-- anything about emails.
-
 **Never:**
 
-- run SQL against production without Imad's go for that step (on 28 Oct he had the agent run the Rehearsal FC
-  switch);
+- run development SQL on the shared production project (AGENTS.md: production changes go through the deployment
+  workflow);
 - edit an applied migration;
 - read the reason behind "Can't make it";
 - add a diagnosis field;

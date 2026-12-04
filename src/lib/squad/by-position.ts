@@ -4,7 +4,7 @@
 export type ClusterKey = 'GK' | 'DEF' | 'MID' | 'ATT' | 'NONE' | 'WAITING'
 
 const LINE: Record<string, ClusterKey> = { Goalkeeper: 'GK', Defender: 'DEF', Midfielder: 'MID', Attacker: 'ATT', Forward: 'ATT' }
-const ORDER: ClusterKey[] = ['GK', 'DEF', 'MID', 'ATT', 'NONE', 'WAITING']
+export const ORDER: ClusterKey[] =['GK', 'DEF', 'MID', 'ATT', 'NONE', 'WAITING']
 
 type Clusterable = { id: string; player_name: string; position: string | null; shirt_number: number | null }
 
