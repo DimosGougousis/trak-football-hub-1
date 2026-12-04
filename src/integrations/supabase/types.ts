@@ -2490,6 +2490,7 @@ export type Database = {
           sequence: number
           updated_at: string
           family_note: string | null
+          ends_at: string | null
         }[]
       }
       child_training_attendance: {

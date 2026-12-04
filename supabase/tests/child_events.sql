@@ -110,6 +110,13 @@ SELECT pg_temp.cecheck(pg_temp.ceseen(22)='602','3 the other child''s events sta
 SELECT pg_temp.cecheck((SELECT updated_at IS NOT NULL FROM public.child_events(pg_temp.ceid(22)) WHERE id = pg_temp.ceid(602)),
   '4 it returns when each event last changed (updated_at), for the parent bell');
 RESET ROLE;
+-- TRAK-750: the end the coach set (start plus the length) reaches families, so an event says "20:00–21:30".
+UPDATE public.coach_calendar_events SET ends_at='2054-11-02 17:30+00' WHERE id=pg_temp.ceid(602);
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.ceactor(30);
+SELECT pg_temp.cecheck((SELECT ends_at = '2054-11-02 17:30+00'::timestamptz FROM public.child_events(pg_temp.ceid(22)) WHERE id = pg_temp.ceid(602)),
+  '4 it returns the event''s end (ends_at)');
+RESET ROLE;
 -- TRAK-164 (J8.11): a cancel reason reaches families only when it names no
 -- child on that coach's squad and holds no link, the rule email, feed and
 -- WhatsApp already apply. Coach B's squad row is "Child C".
@@ -178,7 +185,7 @@ SELECT pg_temp.cecheck(NOT has_function_privilege('anon','public.child_events(uu
 DO $$ DECLARE failures text; n integer; BEGIN
  SELECT string_agg(label||coalesce(': '||detail,''),E'\n') INTO failures FROM pg_temp.ce_results WHERE ok IS DISTINCT FROM true;
  SELECT count(*) INTO n FROM pg_temp.ce_results;
- IF n <> 31 THEN RAISE EXCEPTION 'Child events: % checks ran; expected exactly 31', n; END IF;
+ IF n <> 32 THEN RAISE EXCEPTION 'Child events: % checks ran; expected exactly 32', n; END IF;
  IF failures IS NOT NULL THEN RAISE EXCEPTION USING MESSAGE='Child events failed',DETAIL=failures; END IF;
  RAISE NOTICE 'Child events: % checks passed',n;
 END $$;
