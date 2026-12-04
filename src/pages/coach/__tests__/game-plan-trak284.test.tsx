@@ -185,6 +185,8 @@ describe('TRAK-284, TRAK-328: plan step 1, Tactics & analysis', { timeout: 30_00
     expect(within(card).getByRole('group', { name: 'How strong are Parkview Athletic?' })).toBeInTheDocument()
     const lock = within(card).getByRole('button', { name: 'Who sees how strong they are' })
     expect(screen.queryByRole('tooltip')).toBeNull()
+    // TRAK-605: a screen reader hears who sees it with the bubble closed too.
+    expect(lock).toHaveAccessibleDescription('Only you can see this')
 
     act(() => lock.focus())
     await screen.findByRole('tooltip')
