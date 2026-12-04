@@ -2797,6 +2797,29 @@ export type Database = {
         }[]
       }
       mark_season_plan_seen: { Args: { p_child?: string }; Returns: undefined }
+      matches_for_player: {
+        Args: never
+        Returns: {
+          against_expectation: string | null
+          assists: number
+          coach_name: string | null
+          did_job: string | null
+          event_date: string | null
+          event_id: string
+          goals: number
+          home_away: string | null
+          job: string | null
+          note: string | null
+          opponent: string | null
+          our_score: number
+          played: boolean
+          published_at: string
+          started: boolean
+          starts_at: string
+          their_score: number
+          title: string
+        }[]
+      }
       my_tasks: {
         Args: { p_child?: string }
         Returns: {
