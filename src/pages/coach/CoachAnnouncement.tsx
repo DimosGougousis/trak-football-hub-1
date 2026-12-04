@@ -8,16 +8,12 @@ import type { Database } from '@/integrations/supabase/types'
 import { NavBar, WIDE_COLUMN } from '@/components/trak'
 import { LoadError } from '@/components/trak/LoadError'
 import { LoadingSkeleton } from '@/components/trak/LoadingSkeleton'
-import { useFeature } from '@/components/trak/parked'
 import { PageTop } from '@/components/coach/PageTop'
 import { WhoAnswered } from '@/components/coach/WhoAnswered'
+import { AnnouncementForm } from '@/components/coach/AnnouncementForm'
 import { Button } from '@/components/arc/button/button'
-import { Checkbox } from '@/components/arc/checkbox/checkbox'
-import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
-import { DatePicker } from '@/components/arc/date-picker/date-picker'
 import { useCoachSquad } from '@/lib/coach-squad'
-import { localTodayISO } from '@/lib/event-time'
-import { dateAsDay, dayAsDate } from '@/lib/coach-events'
+import { dayAsDate } from '@/lib/coach-events'
 import { currentLanguage, useTranslation } from '@/lib/i18n'
 
 /* TRAK-602 (coach–player P16, Makis's PR list of 23 Nov): the coach posts a short announcement to one of their squads,
@@ -31,8 +27,6 @@ import { currentLanguage, useTranslation } from '@/lib/i18n'
 
 type Posted = Database['public']['Functions']['coach_announcements']['Returns'][number]
 
-const MAX = 500
-const field = 'w-full rounded-xl border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-primary'
 const locale = () => (currentLanguage() === 'en' ? 'en-GB' : currentLanguage())
 const shortDay = (date: Date) => date.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' })
 
@@ -77,7 +71,7 @@ export default function CoachAnnouncement() {
         {/* TRAK-670: a menu page now, as Matches: no trail of its own. */}
         <PageTop title={title} />
         <div className="grid gap-6">
-          <PostForm squads={coachSquad.squads} picked={coachSquad.squad} known={coachSquad.ready} onPosted={() => void posted.refetch()} />
+          <AnnouncementForm squads={coachSquad.squads} picked={coachSquad.squad} known={coachSquad.ready} onPosted={() => void posted.refetch()} />
           <section aria-labelledby="posted-announcements" className="grid scroll-mt-5 gap-3 laptop:scroll-mt-[84px]">
             <h2 id="posted-announcements" className="text-lg font-medium text-ink">{t('coachTasks:posted')}</h2>
             {list}
@@ -86,70 +80,6 @@ export default function CoachAnnouncement() {
       </div>
       <NavBar role="coach" activeTab={location.pathname} onNavigate={navigate} />
     </div>
-  )
-}
-
-function PostForm({ squads, picked, known, onPosted }: { squads: string[]; picked: string | null; known: boolean; onPosted: () => void }) {
-  const { t } = useTranslation()
-  const tasksOn = useFeature('tasks')
-  const [squadPick, setSquadPick] = useState<string>()
-  const squad = squadPick ?? picked ?? squads[0] ?? ''
-  const [body, setBody] = useState('')
-  const [link, setLink] = useState('')
-  const [gotIt, setGotIt] = useState(false)
-  const [day, setDay] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [posting, setPosting] = useState(false)
-  // Characters as the database counts them (an emoji is one), of what it keeps (trimmed).
-  const length = [...body.trim()].length
-  const tooLong = length > MAX
-  const change = <T,>(set: (value: T) => void) => (value: T) => { set(value); setError(null) }
-
-  const post = async () => {
-    if (!length) { setError(t('coachTasks:needMessage')); return }
-    if (link.trim() && !/^https:\/\/\S+$/.test(link.trim())) { setError(t('coachTasks:linkHttps')); return }
-    if (gotIt && !day) { setError(t('coachTasks:needAnswerBy')); return }
-    setPosting(true)
-    const { error: failed } = await supabase.rpc('publish_announcement', {
-      p_squad: squad, p_body: body.trim(), p_link: link.trim() || undefined, p_got_it_by: gotIt ? day : undefined,
-    })
-    setPosting(false)
-    if (failed) { setError(t('coachTasks:couldntPost')); return }
-    toast.success(t('coachTasks:postedTo', { squad }))
-    setBody(''); setLink(''); setGotIt(false); setDay('')
-    onPosted()
-  }
-
-  return (
-    <section aria-labelledby="new-announcement" className="grid gap-4 rounded-2xl border border-line bg-surface p-5 laptop:p-6">
-      <h2 id="new-announcement" className="text-lg font-medium text-ink">{t('coachTasks:newAnnouncement')}</h2>
-      {squads.length >= 2 && <div className="arc-trak-field grid gap-1.5">
-        <span aria-hidden="true">{t('nav:squad')}</span>
-        <SegmentedControl label={t('nav:squad')} value={squad} onValueChange={change(setSquadPick)} options={squads.map(s => ({ value: s, label: s }))} />
-      </div>}
-      <div className="grid gap-1.5">
-        <label className="arc-trak-field grid gap-1.5">
-          <span>{t('coachTasks:message')}</span>
-          <textarea value={body} rows={4} aria-describedby="announcement-count" onChange={e => change(setBody)(e.target.value)}
-            placeholder={t('coachTasks:messageExample')} className={field} />
-        </label>
-        <p id="announcement-count" className={`text-[12px] ${tooLong ? 'text-danger' : 'text-ink-3'}`}>
-          {t('coachTasks:characters', { n: length })}{tooLong && ` · ${t('coachTasks:tooLong')}`}
-        </p>
-      </div>
-      <label className="arc-trak-field grid gap-1.5">
-        <span>{t('coachTasks:link')}</span>
-        <input type="url" inputMode="url" value={link} onChange={e => change(setLink)(e.target.value)} placeholder="https://" className={field} />
-      </label>
-      {tasksOn && <Checkbox label={t('coachTasks:askGotIt')} checked={gotIt} onCheckedChange={v => change(setGotIt)(v === true)} />}
-      {tasksOn && gotIt && <DatePicker label={t('coachTasks:answerBy')} className="arc-trak-field" value={(day && dayAsDate(day)) || undefined}
-        minDate={dayAsDate(localTodayISO())} onChange={d => change(setDay)(d ? dateAsDay(d) : '')} placeholder={t('coachSchedule:pickDate')}
-        format={{ weekday: 'short', day: 'numeric', month: 'short' }} locale={locale()} />}
-      {known && !squads.length && <p className="text-sm text-ink-2">{t('coachTasks:noSquad')}</p>}
-      {error && <p role="alert" className="text-[12px] text-danger">{error}</p>}
-      <Button size="md" className="w-full laptop:w-auto laptop:justify-self-start" loading={posting} disabled={tooLong || !squad}
-        onClick={() => void post()}>{t('coachTasks:post')}</Button>
-    </section>
   )
 }
 
