@@ -63,13 +63,12 @@ export function sectionOf(pathname: string): PlayerSectionId {
 const InPlayerFrame = createContext(false)
 
 /**
- * A section's route. In the new frame, the section (only its title for now: the frame draws it). Outside it, today's
- * page for the routes a player already has (Home, Matches, Profile), and Home for the new ones, so a new link never
- * opens an empty page for an academy with the switch off.
+ * A section's route. In the new frame, `framed`, the section's page (only its title, which the frame draws, until its
+ * slice builds it). Outside it, today's page for the routes a player already has (Home, Matches, Profile), and Home for
+ * the new ones, so a new link never opens an empty page for an academy with the switch off.
  */
-export function PlayerSection({ children }: { children?: ReactNode }) {
-  const framed = useContext(InPlayerFrame)
-  if (framed) return null
+export function PlayerSection({ children, framed }: { children?: ReactNode; framed?: ReactNode }) {
+  if (useContext(InPlayerFrame)) return framed ?? null
   return children ? <>{children}</> : <Navigate to="/player/home" replace />
 }
 
