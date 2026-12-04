@@ -104,9 +104,8 @@ export function PlayerAlertsBell({ userId, events, news = [], assessment, assess
   }
   for (const item of news) {
     const { path, action, bellLabel, ...alert } = newsAlert(item, 'player', '')
-    // In the frame, a game plan is on its event's pop-up. An evaluation stays on today's event page, which shows it
-    // (the pop-up leaves a played match's evaluation to Matches), until Matches has its own pop-up (TRAK-702).
-    const at = !frame || item.kind === 'review' ? path : eventAt(item.eventId)
+    // In the frame, a game plan is on its event's pop-up and an evaluation on its match's pop-up in Matches (TRAK-702).
+    const at = !frame ? path : item.kind === 'review' ? `/player/matches/${encodeURIComponent(item.eventId)}` : eventAt(item.eventId)
     alerts.push({ ...alert, tone: 'success', action: { label: bellLabel ?? action, name: bellLabel && action, onSelect: () => navigate(at, { state: { from: pathname } }) } })
   }
   // TRAK-603: the squad's announcements. Got it, where the coach asked for it, is the player's My tasks task, so it is
