@@ -258,5 +258,14 @@
   "themeHellenic": "Ελληνικό Ολυμπιακό",
   "themeHellenicHint": "Νύχτα του Αιγαίου και ολυμπιακό χρυσό",
   "themeGold": "Χρυσό",
-  "themeGoldHint": "Ζεστός οψιανός και χρυσό πρωταθλήματος"
+  "themeGoldHint": "Ζεστός οψιανός και χρυσό πρωταθλήματος",
+  "youreGoing": "Θα έρθεις",
+  "youCantMakeIt": "Δεν μπορείς να έρθεις",
+  "youCantMakeItWhy": "Δεν μπορείς να έρθεις, {{reason}}",
+  "youreStarting": "Ξεκινάς βασικός",
+  "youreStartingAs": "Ξεκινάς βασικός, {{line}}",
+  "atOpponent": "στην έδρα: {{opponent}}",
+  "sideMeet": "{{side}}, συνάντηση {{time}}",
+  "eventKey": "Υπόμνημα",
+  "undoAnswer": "Αναίρεση"
 }

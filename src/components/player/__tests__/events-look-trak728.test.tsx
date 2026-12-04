@@ -1,0 +1,130 @@
+/**
+ * TRAK-728 (Player look 5/15, index TRAK-723): with player_frame and player_look on, Events reads like a fixture list.
+ * Coming up day by day, each event's row with the start in kit lettering, the title and place (a match: "vs" or "at"
+ * the opponent, then home or away and the meeting time), the player's place in a match, and their answer: "You're going"
+ * with Can't make it, or "You can't make it" with the reason and Undo. Below the consent age the answer has no buttons.
+ * A cancelled event is struck through, says Cancelled, and has no answer. The month has its key; "In your calendar" is
+ * the foot row. Switch off: TRAK-699's tests. Test people are footballers.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderApp } from '../../../../tests/support/render-app'
+import { signInAs } from '../../../../tests/support/session'
+import { server } from '../../../../tests/msw/server'
+import { table, rpc, rpcRows } from '../../../../tests/msw/supabase'
+import { localTodayISO } from '@/lib/event-time'
+import { EventRow } from '../EventRow'
+import type { PlayerEvent } from '@/lib/player-events'
+
+const today = localTodayISO()
+const inDays = (d: number) => { const day = new Date(`${today}T12:00:00`); day.setDate(day.getDate() + d); return day.toISOString().slice(0, 10) }
+const event = (id: string, days: number, title: string | null, over: Record<string, unknown> = {}) =>
+  ({ id, event_type: 'training', title, event_date: inDays(days), start_time: '17:30:00', status: 'scheduled', sequence: 1, venue: 'Pitch 2', ...over })
+const EVENTS = [
+  event('ev-1', 1, 'Crossing and finishing'),
+  event('ev-2', 2, null, { event_type: 'match', opponent: 'Harbour Athletic', home_away: 'away', start_time: '16:00:00', meet_time: '15:00:00' }),
+  event('ev-3', 2, 'Recovery'),
+  event('ev-4', 4, 'Small-sided games'),
+]
+
+let age = 16
+let undone: unknown[] = []
+let n = 0
+beforeEach(() => {
+  age = 16
+  undone = []
+  const me = { id: `player-728-${++n}` }
+  signInAs(me)
+  server.use(
+    table('profiles', [{ id: 'p', user_id: me.id, role: 'player', full_name: 'Lamine Yamal' }]),
+    table('player_details', [{ current_club: null, age_group: 'U16', shirt_number: 19 }]),
+    table('squad_players', [{ id: 'sq-728', coach_user_id: 'coach-728', age_group: 'U16', status: 'active', shirt_number: 19 }]),
+    table('matches', []), table('coach_assessments', []), table('game_review_for_family', []),
+    table('game_for_player', []), table('report_for_player', []),
+    table('game_for_family', [{ event_id: 'ev-2', role: 'starter', squad_player_id: 'sq-728' }]),
+    table('game_lineup_for_players', [{ event_id: 'ev-2', slot: 3, formation: '4-3-3', role: 'starter', squad_player_id: 'sq-728', name: 'Lamine Yamal' }]),
+    table('event_absences', [{ event_id: 'ev-4', reason: 'school' }]),
+    rpcRows('child_events', EVENTS),
+    rpcRows('child_training_attendance', [{ attended: 0, total: 0 }]), rpcRows('child_training_plan', []),
+    rpc('family_training_history', () => []), rpc('get_player_invites_for_current_user', () => []),
+    rpc('my_consent_status', () => ({ required: false, invited_parent: null, age, consent_age: 14 })),
+    rpc('family_feature_on', ({ p_feature }) => ['family_look', 'player_frame', 'player_look'].includes(p_feature as string)),
+    rpcRows('family_academy', [{ name: 'Trak Test Academy', logo_url: null }]),
+    rpc('my_tasks', () => []), rpc('season_plan_for_player', () => []),
+    rpc('undo_cant_make_it', body => { undone.push(body); return null }),
+  )
+})
+afterEach(() => { cleanup(); vi.restoreAllMocks(); document.documentElement.classList.remove('trak-nextgen'); localStorage.clear() })
+
+// The look's switch is read after the first draw: wait for its rows before taking the region.
+const coming = async () => { await screen.findAllByRole('article', {}, { timeout: 8000 }); return screen.getByRole('region', { name: 'Coming up' }) }
+const row = (name: string | RegExp) => screen.findByRole('article', { name }, { timeout: 8000 })
+
+describe('TRAK-728: Events in the player look', () => {
+  it('Coming up day by day: one heading per day, the rows under it, each opening its pop-up', async () => {
+    renderApp('/player/events')
+    const list = await coming()
+    const days = await within(list).findAllByRole('heading', { level: 3 })
+    expect(days).toHaveLength(3)
+    const matchDay = within(list).getByRole('region', { name: days[1].textContent! })
+    expect(within(matchDay).getAllByRole('article').map(a => a.getAttribute('aria-label'))).toEqual(['at Harbour Athletic', 'Recovery'])
+    const training = await row('Crossing and finishing')
+    expect(within(training).getByText('17:30')).toHaveClass('font-kit')
+    expect(within(training).getByText('Pitch 2')).toBeInTheDocument()
+    expect(within(training).getByRole('link').getAttribute('href')).toBe('/player/events/ev-1')
+  }, 20_000)
+
+  it('a match: "at" the opponent, away and the meeting time, and where you start in orange', async () => {
+    renderApp('/player/events')
+    const match = await row('at Harbour Athletic')
+    expect(within(match).getByText('Away, meet 15:00')).toBeInTheDocument()
+    const place = await within(match).findByText("You're starting, defender")
+    expect(place).toHaveClass('bg-you')
+  }, 20_000)
+
+  it("the answer: You're going with Can't make it; You can't make it, school, with Undo, which takes it back", async () => {
+    renderApp('/player/events')
+    const going = await row('Crossing and finishing')
+    expect(await within(going).findByText("You're going")).toBeInTheDocument()
+    expect(within(going).getByRole('button', { name: "Can't make it" })).toBeInTheDocument()
+    const away = await row('Small-sided games')
+    expect(await within(away).findByText("You can't make it, school")).toBeInTheDocument()
+    fireEvent.click(within(away).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(undone).toEqual([{ p_event_id: 'ev-4', p_child: expect.any(String) }]))
+  }, 20_000)
+
+  it('below the consent age: the answer without its buttons', async () => {
+    age = 12
+    renderApp('/player/events')
+    const going = await row('Crossing and finishing')
+    expect(await within(going).findByText("You're going")).toBeInTheDocument()
+    const away = await row('Small-sided games')
+    expect(await within(away).findByText("You can't make it, school")).toBeInTheDocument()
+    expect(within(await coming()).queryByRole('button', { name: /Can't make it|Undo/ })).toBeNull()
+  }, 20_000)
+
+  it('the month has its key; "In your calendar" opens the calendar setting', async () => {
+    renderApp('/player/events')
+    const month = await screen.findByRole('region', { name: 'Month' }, { timeout: 8000 })
+    const key = await within(month).findByRole('list', { name: 'Key' })
+    expect(within(key).getAllByRole('listitem').map(li => li.textContent)).toEqual(['Training', 'Match', 'Other', 'Cancelled'])
+    expect(screen.getByRole('link', { name: 'In your calendar' }).getAttribute('href')).toBe('/settings#calendar')
+  }, 20_000)
+})
+
+describe('TRAK-728: a cancelled event', () => {
+  it('is struck through, says Cancelled, and has no answer', () => {
+    const cancelled: PlayerEvent = { id: 'ev-x', kind: 'training', title: 'Rondos', date: inDays(1), time: '17:30', meetTime: null,
+      venue: 'Pitch 2', kit: null, opponent: null, homeAway: null, status: 'cancelled', cancelReason: null, sequence: 2,
+      updatedAt: null, familyNote: null }
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
+      <EventRow event={cancelled} to="/player/events/ev-x" childId="me" self absence={null} />
+    </MemoryRouter></QueryClientProvider>)
+    expect(screen.getByText('Rondos')).toHaveClass('line-through')
+    expect(screen.getByText('Cancelled')).toBeInTheDocument()
+    expect(screen.queryByText("You're going")).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})

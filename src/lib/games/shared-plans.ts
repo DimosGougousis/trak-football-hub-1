@@ -63,6 +63,30 @@ export async function fetchSharedRoles(childId: string, signal: AbortSignal): Pr
   return new Map((data ?? []).map(row => [row.event_id, row.role === 'not_attending' ? 'not_selected' : row.role]))
 }
 
+/** TRAK-728: where the child starts in each match whose line-up is shared with players: the formation and their slot,
+ *  for "You're starting, defender" (lineName). The same read as the event pop-up's line-up (TRAK-704), the child's own
+ *  rows only. */
+export async function fetchOwnSlots(childId: string, signal: AbortSignal): Promise<Map<string, { formation: string; slot: number }>> {
+  const ids = (await rosterRows(childId, signal)).map(row => row.id)
+  if (!ids.length) return new Map()
+  const { data, error } = await supabase.from('game_lineup_for_players').select('event_id, slot, formation')
+    .in('squad_player_id', ids).eq('role', 'starter').abortSignal(signal).retry(false)
+  if (error) throw error
+  const slots = new Map<string, { formation: string; slot: number }>()
+  for (const row of data ?? []) if (row.formation && row.slot != null) slots.set(row.event_id, { formation: row.formation, slot: row.slot })
+  return slots
+}
+
+export function useOwnSlots(childId: string | undefined) {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: ['own-slots', user?.id, childId],
+    queryFn: ({ signal }) => fetchOwnSlots(childId!, signal),
+    enabled: !!user && !!childId,
+    networkMode: 'always',
+  })
+}
+
 export function useSharedRoles(childId: string | undefined) {
   const { user } = useAuth()
   return useQuery({

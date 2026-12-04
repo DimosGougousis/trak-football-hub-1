@@ -1,0 +1,97 @@
+import { ChevronRight, CircleCheck, CircleX } from 'lucide-react'
+import { Badge } from '@/components/arc/badge/badge'
+import { DetailLink } from '@/components/player/DetailOverList'
+import { CantMakeItButton, UndoCantMakeIt, closed } from '@/components/parent/CantMakeIt'
+import { CANCELLED_COLOR, PINE_EVENT_COLOR } from '@/lib/coach-events'
+import { absenceReasonWord } from '@/lib/absence-reasons'
+import { lineName } from '@/lib/games/formations'
+import { lineWord } from '@/lib/position-words'
+import { eventHeading, type PlayerEvent } from '@/lib/player-events'
+import { venueName } from '@/lib/venue-link'
+import { useTranslation } from '@/lib/i18n'
+
+/* TRAK-728 (Player look 5/15, index TRAK-723): one event as a row of a fixture list, in the player look. The start in
+   kit lettering beside a bar in its kind's colour; the title and the place, or for a match "vs"/"at" the opponent, then
+   home or away and the meeting time. Under it, the player's place in a match (orange "you", L4) and their answer:
+   "You're going" with Can't make it, or "You can't make it" with the reason and Undo. Below the academy's consent age
+   (`self` false) the answer shows without its buttons. A cancelled event is struck through, says Cancelled and has no
+   answer. The row opens the event's pop-up (R6). Home shows the same row (slice 13). */
+
+/** The player's answer on an event: going (null), can't make it with its reason ('' for none), or not known yet. */
+export type Absence = string | null | undefined
+
+export function EventRow({ event, to, childId, self, absence, role, slot, updated }: {
+  event: PlayerEvent
+  /** The event's own link: its pop-up over the list. */
+  to: string
+  childId: string
+  /** At or above the academy's consent age: the player answers for themselves (TRAK-183). */
+  self: boolean
+  absence: Absence
+  /** The player's place in a match whose plan is shared: starter, bench or not_selected. */
+  role?: string
+  /** Where they start, when the line-up is shared. */
+  slot?: { formation: string; slot: number }
+  /** "Updated 3 Dec", when the coach changed it since the player last saw it. */
+  updated?: string
+}) {
+  const { t } = useTranslation()
+  const cancelled = event.status === 'cancelled'
+  const match = event.kind === 'match' && !!event.opponent
+  const title = match
+    ? event.homeAway === 'away' ? t('common:atOpponent', { opponent: event.opponent }) : t('coachSchedule:vsOpponent', { opponent: event.opponent })
+    : eventHeading(event)
+  const where = venueName(event.venue)
+  const side = event.homeAway && t(`coachSchedule:${event.homeAway}`)
+  const sub = match
+    ? side && event.meetTime ? t('common:sideMeet', { side, time: event.meetTime }) : side || where
+    : where
+  const colour = cancelled ? CANCELLED_COLOR : PINE_EVENT_COLOR[event.kind === 'tournament' ? 'match' : event.kind]
+  const answer = !cancelled && !closed(event) && absence !== undefined
+  const reason = absence ? absenceReasonWord(absence) : null
+
+  return <article aria-label={title} className="overflow-hidden rounded-2xl border border-line bg-surface">
+    <DetailLink to={to} className="flex min-h-[64px] items-center gap-3 px-4 py-3 text-left hover:bg-raised focus-visible:bg-raised">
+      <span aria-hidden="true" className="w-1 self-stretch rounded-full" style={{ background: colour }} />
+      {/* Kit lettering's digits differ in width: a fixed box keeps the titles in line. */}
+      <span className={`font-kit w-[4.75rem] flex-none text-[30px] leading-none text-ink ${cancelled ? 'line-through text-ink-3' : ''}`}>
+        {event.time ?? '–'}
+      </span>
+      <span className="grid min-w-0 flex-1">
+        <span className={`truncate text-[15px] font-medium ${cancelled ? 'text-ink-3 line-through' : 'text-ink'}`}>{title}</span>
+        {sub && <span className="truncate text-sm text-ink-3">{sub}</span>}
+      </span>
+      {cancelled ? <Badge tone="danger" size="sm">{t('coachHome:noteCancelled')}</Badge>
+        : updated && <Badge tone="info" size="sm">{updated}</Badge>}
+      <ChevronRight size={16} aria-hidden="true" className="flex-none text-ink-3" />
+    </DetailLink>
+    {!cancelled && <Place role={role} slot={slot} />}
+    {answer && <div className="flex min-h-[52px] items-center justify-between gap-3 border-t border-line px-4 py-2">
+      {absence === null
+        ? <span className="flex items-center gap-2 text-sm text-ink">
+          <CircleCheck size={16} aria-hidden="true" className="flex-none text-success" />{t('common:youreGoing')}
+        </span>
+        : <span className="flex items-center gap-2 text-sm text-ink">
+          <CircleX size={16} aria-hidden="true" className="flex-none text-danger" />
+          {reason ? t('common:youCantMakeItWhy', { reason: reason.toLocaleLowerCase() }) : t('common:youCantMakeIt')}
+        </span>}
+      {self && (absence === null
+        ? <CantMakeItButton event={event} child={{ id: childId, name: 'you' }} self />
+        : <UndoCantMakeIt event={event} child={{ id: childId }} label={t('common:undoAnswer')} />)}
+    </div>}
+  </article>
+}
+
+/** A match's place for this player: starting (with the line, when the line-up is shared) or on the bench in orange,
+ *  "Not in the squad" quiet. Nothing before the coach shares the plan. */
+function Place({ role, slot }: { role?: string; slot?: { formation: string; slot: number } }) {
+  const { t } = useTranslation()
+  if (role === 'not_selected') return <p className="m-0 px-4 pb-3 text-sm text-ink-3">{t('common:you_not_selected')}</p>
+  if (role !== 'starter' && role !== 'bench') return null
+  const words = role === 'bench' ? t('common:you_bench')
+    : slot ? t('common:youreStartingAs', { line: lineWord(lineName(slot.formation, slot.slot)).toLocaleLowerCase() })
+    : t('common:youreStarting')
+  return <p className="m-0 px-4 pb-3">
+    <span className="inline-flex min-h-8 items-center rounded-full bg-you px-3 text-sm font-medium text-on-you">{words}</span>
+  </p>
+}

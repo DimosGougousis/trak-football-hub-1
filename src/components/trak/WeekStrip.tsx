@@ -234,13 +234,15 @@ function FamilyWeekPicker({ dates, offset, onOffset, events, renderSheet, render
 }
 
 /** The events this child's family (or the child, for themselves) said they can't make: their own rows only. */
-export async function fetchOwnAbsences(childId: string, eventIds: string[], signal: AbortSignal): Promise<Set<string>> {
+/** TRAK-728: each one's reason too (a key of ABSENCE_REASONS, or null for none), for the player look's
+ *  "You can't make it, school". Callers that only ask `.has` are unchanged. */
+export async function fetchOwnAbsences(childId: string, eventIds: string[], signal: AbortSignal): Promise<Map<string, string | null>> {
   const squad = await supabase.from('squad_players').select('id').eq('linked_player_id', childId).abortSignal(signal)
   if (squad.error) throw squad.error
   const ids = (squad.data ?? []).map(row => row.id)
-  if (!ids.length) return new Set()
-  const { data, error } = await supabase.from('event_absences').select('event_id')
+  if (!ids.length) return new Map()
+  const { data, error } = await supabase.from('event_absences').select('event_id, reason')
     .in('event_id', eventIds).in('squad_player_id', ids).abortSignal(signal)
   if (error) throw error
-  return new Set((data ?? []).map(row => row.event_id))
+  return new Map((data ?? []).map(row => [row.event_id, row.reason ?? null]))
 }

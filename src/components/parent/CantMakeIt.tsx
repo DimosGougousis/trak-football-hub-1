@@ -25,7 +25,7 @@ async function fetchAbsence(childId: string, eventId: string, signal: AbortSigna
 }
 
 /** Cancelled and past days take no report (the database also refuses after kickoff). */
-const closed = (event: PlayerEvent) => event.status === 'cancelled' || event.date < new Date().toLocaleDateString('en-CA')
+export const closed = (event: PlayerEvent) => event.status === 'cancelled' || event.date < new Date().toLocaleDateString('en-CA')
 
 /** `self`: the player reporting for themselves, at or above their academy's
  *  consent age (TRAK-183). The words say "you"; the database decides.
@@ -99,4 +99,22 @@ export function CantMakeItButton({ event, child, self = false }: { event: Player
     trigger={<ArcButton variant="danger" size="sm">Can't make it</ArcButton>}>
     <div className="pb-4"><CantMakeIt event={event} child={child} self={self} onDone={() => setOpen(false)} /></div>
   </BottomSheet>
+}
+
+/** TRAK-728 (player look): Undo on an event's row, beside "You can't make it". The same undo as in Details; the
+ *  database refuses it after kick-off. */
+export function UndoCantMakeIt({ event, child, label }: { event: PlayerEvent; child: { id: string }; label: string }) {
+  const client = useQueryClient()
+  const undo = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('undo_cant_make_it', { p_event_id: event.id, p_child: child.id })
+      if (error) throw error
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ['parent', 'absence', child.id] }),
+  })
+  if (closed(event)) return null
+  return <span className="grid justify-items-end gap-1">
+    <ArcButton variant="secondary" size="sm" loading={undo.isPending} onClick={() => undo.mutate()}>{label}</ArcButton>
+    {undo.error && <span role="alert" className="text-sm text-danger">{undo.error.message}</span>}
+  </span>
 }
