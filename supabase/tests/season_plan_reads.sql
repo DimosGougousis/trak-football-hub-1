@@ -166,6 +166,9 @@ SELECT pg_temp.sp396check(pg_temp.sp396titles(pg_temp.sp396read(20) -> 0 -> 'obj
   AND pg_temp.sp396obj(pg_temp.sp396read(20) -> 0 -> 'objectives', 'A') -> 'current' = 'null'::jsonb
   AND pg_temp.sp396obj(pg_temp.sp396read(20) -> 0 -> 'objectives', 'A') -> 'history' = '[]'::jsonb,
   '3 the child reads their objectives, with no evaluation yet');
+SELECT pg_temp.sp396check((pg_temp.sp396obj(pg_temp.sp396read(20) -> 0 -> 'objectives', 'A') ->> 'shared_at')::timestamptz
+    = (pg_temp.sp396read(20) -> 0 ->> 'shared_at')::timestamptz,
+  '3 TRAK-721: each objective carries the day it was first shared, its "Set on"');
 SELECT pg_temp.sp396check(pg_temp.sp396read(30) = pg_temp.sp396read(20) AND pg_temp.sp396read(30, 20) = pg_temp.sp396read(20),
   '3 a linked guardian reads exactly what the child reads, whether or not they name the child');
 SELECT pg_temp.sp396check(jsonb_array_length(pg_temp.sp396read(21)) = 1 AND pg_temp.sp396titles(pg_temp.sp396read(21) -> 0 -> 'objectives') = 'C'
@@ -398,14 +401,14 @@ SELECT pg_temp.sp396check((SELECT array_agg(k ORDER BY k COLLATE "C") FROM jsonb
     'roles', 'season_objectives', 'shared_at', 'squad', 'squad_player_id', 'starts_on', 'time_zone'],
   '12 a row carries only the plan''s words: no note, no coach-only text');
 SELECT pg_temp.sp396check((SELECT array_agg(k ORDER BY k COLLATE "C") FROM jsonb_object_keys(pg_temp.sp396obj(pg_temp.sp396read(20) -> 0 -> 'objectives', 'A')) k)
-    = ARRAY['current', 'history', 'id', 'slot', 'status', 'supports', 'title'],
-  '12 an objective carries a title, its status and its history, nothing more');
+    = ARRAY['current', 'history', 'id', 'shared_at', 'slot', 'status', 'supports', 'title'],
+  '12 an objective carries a title, its status, its history and when it was shared (TRAK-721), nothing more');
 RESET ROLE;
 
 DO $$ DECLARE failures text; total integer;
 BEGIN
  SELECT count(*) INTO total FROM pg_temp.sp396_results;
- IF total <> 47 THEN RAISE EXCEPTION 'Season plan reads: % checks ran; expected 47', total; END IF;
+ IF total <> 48 THEN RAISE EXCEPTION 'Season plan reads: % checks ran; expected 48', total; END IF;
  SELECT string_agg(label, E'\n') INTO failures FROM pg_temp.sp396_results WHERE NOT ok;
  IF failures IS NOT NULL THEN RAISE EXCEPTION 'Season plan reads checks failed:%', E'\n' || failures; END IF;
  RAISE NOTICE 'Season plan reads: % of % passed', total, total;
