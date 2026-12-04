@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/integrations/supabase/client'
@@ -177,6 +178,45 @@ export function noteEventsShown(userId: string, events: PlayerEvent[]): Record<s
   if (added) writeSeen(userId, seen)
   noteEventSnapshots(userId, events)
   return seen
+}
+
+/** One event as the player opens it (TRAK-130): read through child_events (TRAK-164), what moved since this device last
+ *  showed it (TRAK-134, read before opening marks it seen), then marked opened. The event page and the player frame's
+ *  pop-up (TRAK-704) both open it this way. `current` is null while it reads; `retry` reads it again. */
+export function useOpenedEvent(userId: string | undefined, id: string | undefined) {
+  const [reloadKey, setReloadKey] = useState(0)
+  const [result, setResult] = useState<{ id: string; reloadKey: number; event: PlayerEvent | null; failed: boolean; changes: string[] } | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    setResult(null)
+    if (!id || !userId) return
+    supabase.rpc('child_events', { p_child: userId }).eq('id', id).maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return
+        const event = data ? toPlayerEvent(data as Record<string, unknown>) : null
+        const changes = event ? changesSinceSeen(userId, event) : []
+        if (event) markEventOpened(userId, event)
+        setResult({ id, reloadKey, event, failed: Boolean(error), changes })
+      })
+    return () => { cancelled = true }
+  }, [id, userId, reloadKey])
+  const current = result && result.id === id && result.reloadKey === reloadKey ? result : null
+  return { current, retry: () => setReloadKey(k => k + 1) }
+}
+
+/** TRAK-183: at or above their academy's consent age, a player says "Can't make it" for themselves, as a guardian does.
+ *  A failed check says no. */
+export function useReportsOwnAbsence(userId: string | undefined): boolean {
+  const consent = useQuery({
+    queryKey: ['player', 'consent-status', userId],
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('my_consent_status' as never)
+      if (error) throw error
+      return data as { age?: number | null; consent_age?: number | null } | null
+    },
+  })
+  return consent.data?.age != null && consent.data.consent_age != null && consent.data.age >= consent.data.consent_age
 }
 
 export function markEventOpened(userId: string, event: PlayerEvent) {

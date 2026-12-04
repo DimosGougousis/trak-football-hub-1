@@ -9,7 +9,7 @@ import type { SharedPlan } from '@/lib/games/share'
 
 const panel = 'rounded-2xl border border-line bg-surface px-4 py-3'
 
-export function GamePlanSection({ plan, as, coachName, childName, updated = false }: {
+export function GamePlanSection({ plan, as, coachName, childName, updated = false, jobFirst = false }: {
   plan: SharedPlan
   as: 'player' | 'parent'
   /** The coach's name, or null when it isn't known: "your coach". */
@@ -18,26 +18,29 @@ export function GamePlanSection({ plan, as, coachName, childName, updated = fals
   childName: string
   /** A later share changed it, and the match hasn't kicked off. */
   updated?: boolean
+  /** TRAK-704: the player frame's pop-up puts the player's role first, then what the team will try. */
+  jobFirst?: boolean
 }) {
   const id = useId()
   const coach = coachName ? `Coach ${coachName}` : null
   const goals = plan.player?.goals ?? []
   const job = plan.player?.job ?? ''
+  const instructions = goals.length > 0 && <div className={panel}>
+    <h3 className="text-[13px] font-medium text-ink">Instructions</h3>
+    <ol className="mt-2 grid gap-2">
+      {goals.map((goal, i) => <li key={i} className="grid gap-1 text-[13px]">
+        <span className="text-ink">{i + 1} · {goal.title || goal.looksLike}</span>
+        {goal.title && goal.looksLike && <span className="text-ink-2">{goal.looksLike}</span>}
+      </li>)}
+    </ol>
+  </div>
   return (
     <section aria-labelledby={id} className="arc grid gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <h2 id={id} className="text-[17px] font-medium text-ink">Game plan</h2>
         {updated && <Badge size="sm" tone="info">Updated</Badge>}
       </div>
-      {goals.length > 0 && <div className={panel}>
-        <h3 className="text-[13px] font-medium text-ink">Instructions</h3>
-        <ol className="mt-2 grid gap-2">
-          {goals.map((goal, i) => <li key={i} className="grid gap-1 text-[13px]">
-            <span className="text-ink">{i + 1} · {goal.title || goal.looksLike}</span>
-            {goal.title && goal.looksLike && <span className="text-ink-2">{goal.looksLike}</span>}
-          </li>)}
-        </ol>
-      </div>}
+      {!jobFirst && instructions}
       <div className={panel}>
         {plan.role === 'not_selected' ? <p className="text-[13px] font-medium text-ink">Not in the squad this week</p>
           : job ? <>
@@ -46,6 +49,7 @@ export function GamePlanSection({ plan, as, coachName, childName, updated = fals
             </>
           : <p className="text-[13px] font-medium text-ink">{as === 'player' ? '' : `${childName}: `}{plan.role === 'bench' ? 'On the bench' : 'Starting'}</p>}
       </div>
+      {jobFirst && instructions}
       {/* Imad, 28 Oct: a tinted panel like its neighbours, not Arc's card (a browsable item that lifts on hover), as
           the mockup's note. The parent's line has the mockup's dashed edge. */}
       {plan.player?.note && <div className="rounded-2xl px-4 py-3" style={{ background: 'rgb(var(--t-attention) / 0.15)' }}>
