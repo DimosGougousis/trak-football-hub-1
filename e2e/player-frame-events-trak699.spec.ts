@@ -3,7 +3,7 @@ import { test, expect, type BrowserContext } from '@playwright/test'
 // TRAK-699 (Player frame 5/14, index TRAK-690): Events in the player frame, in a real browser on a laptop (1440×900)
 // and a phone (390×844): Coming up, then Month, in one column, and no week picker (TRAK-740: This week is Home's only); Coming up stops at 5 and leaves
 // out cancelled events; a cancelled event in the month's day list is struck through; the month moves on; an event opens
-// /player/events/<id> and the list stays; nothing scrolls sideways. Production build, synthetic intercepted backend.
+// /player/events/<id> in its pop-up (TRAK-704) and the list stays; nothing scrolls sideways. Production build, synthetic intercepted backend.
 const PLAYER = '97699000-0000-4000-8000-000000000001'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -89,10 +89,11 @@ for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']
     await month.getByRole('button', { name: /next month/i }).click()
     await expect(month.getByRole('grid')).not.toHaveAttribute('aria-label', before!)
 
-    // An event opens its own link; the list stays (its pop-up is slice 6).
+    // An event opens its own link, in its pop-up (TRAK-704) over the list, which stays drawn behind it.
     await coming.getByRole('link').nth(1).click()
     await expect(page).toHaveURL(/\/player\/events\/ev-2$/)
-    await expect(coming.getByRole('link')).toHaveCount(5)
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByText('Pressing triggers').first()).toBeAttached()
 
     expect(unexpected).toEqual([])
     expect(errors).toEqual([])

@@ -1,11 +1,8 @@
-import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
-import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import { MobileShell, NavBar, LoadError } from '@/components/trak'
-import { changesSinceSeen, markEventOpened, toPlayerEvent, type EventKind, type PlayerEvent as Event } from '@/lib/player-events'
+import { useOpenedEvent, useReportsOwnAbsence, type EventKind } from '@/lib/player-events'
 import { EventDetails } from '@/components/player/EventDetails'
 import { CantMakeIt } from '@/components/parent/CantMakeIt'
 import { SharedGamePlan } from '@/components/player/SharedGamePlan'
@@ -33,40 +30,8 @@ export default function PlayerEvent() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const look = useFamilyLook()
-  const [reloadKey, setReloadKey] = useState(0)
-  const [result, setResult] = useState<{ id: string; reloadKey: number; event: Event | null; failed: boolean; changes: string[] } | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    setResult(null)
-    if (!id || !user) return
-    // Through child_events (TRAK-164), the family read path with the reason rule.
-    supabase.rpc('child_events', { p_child: user.id }).eq('id', id).maybeSingle()
-      .then(({ data, error }) => {
-        if (cancelled) return
-        const event = data ? toPlayerEvent(data as Record<string, unknown>) : null
-        // TRAK-134: what moved, read before opening it marks it seen.
-        const changes = event ? changesSinceSeen(user.id, event) : []
-        if (event) markEventOpened(user.id, event)
-        setResult({ id, reloadKey, event, failed: Boolean(error), changes })
-      })
-    return () => { cancelled = true }
-  }, [id, user, reloadKey])
-
-  // TRAK-183: at or above their academy's consent age, a player says "Can't
-  // make it" for themselves, as a guardian does. A failed check shows nothing.
-  const consent = useQuery({
-    queryKey: ['player', 'consent-status', user?.id],
-    enabled: Boolean(user),
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('my_consent_status' as never)
-      if (error) throw error
-      return data as { age?: number | null; consent_age?: number | null } | null
-    },
-  })
-  const forThemselves = consent.data?.age != null && consent.data.consent_age != null && consent.data.age >= consent.data.consent_age
-
-  const current = result && result.id === id && result.reloadKey === reloadKey ? result : null
+  const { current, retry } = useOpenedEvent(user?.id, id)
+  const forThemselves = useReportsOwnAbsence(user?.id)
   // TRAK-649: opened with no screen before it, Back goes to the event's own tab, the one the bottom menu marks.
   const tab = current?.event ? TAB[current.event.kind] : '/player/matches'
   const backTo = useEventBack(tab)
@@ -92,7 +57,7 @@ export default function PlayerEvent() {
       </div>
     )
   } else if (current.failed) {
-    body = <LoadError what="this event" onRetry={() => setReloadKey(k => k + 1)} />
+    body = <LoadError what="this event" onRetry={retry} />
   } else if (!current.event) {
     body = <p className="text-[13px] text-ink-2">This event isn't available. Your coach may have removed it.</p>
   } else {
