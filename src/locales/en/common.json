@@ -216,5 +216,13 @@
   "noReportYet": "No report yet.",
   "reportOn": "Report, {{date}}",
   "overall": "Overall",
-  "readYourReport": "Read your report"
+  "readYourReport": "Read your report",
+  "starts": "Starts",
+  "goals": "Goals",
+  "assists": "Assists",
+  "trainingsAttended": "Trainings attended",
+  "matchByMatch": "Match by match",
+  "match": "Match",
+  "yourLevelThisSeason": "Your level this season",
+  "openMyReports": "Open my reports"
 }
