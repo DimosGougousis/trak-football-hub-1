@@ -38,6 +38,8 @@ async function backend(context: BrowserContext, features: string[], unexpected: 
     ].map(t => ({ ...t, source_type: 'manual', source_id: null, time_zone: 'Asia/Dubai', outdated: false, updated: false, coach_name: 'Otto Rehhagel', sent_at: inDays(-1) })))
     // Every other read is empty.
     if (path.startsWith('/rest/v1/') && (req.method() === 'GET' || path.startsWith('/rest/v1/rpc/'))) return rows([])
+    // TRAK-741: what the person has already seen, saved on their account; none here.
+    if (path === '/rest/v1/user_seen_marks') return route.fulfill(req.method() === 'GET' ? { contentType: 'application/json', body: '[]' } : { status: 201, body: '' })
     unexpected.push(`${req.method()} ${path}`)
     return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"Unmocked request blocked"}' })
   })

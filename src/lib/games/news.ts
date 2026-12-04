@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import { eventDay, eventHeading, toPlayerEvent, type PlayerEvent } from '@/lib/player-events'
 import { rosterRows } from './shared-plans'
+import { noteSeenWrite } from '@/lib/seen-marks'
 
 /* TRAK-441 slice 2 ("For you", Imad 12 Nov) and TRAK-436: what the coach sent a child that the family hasn't opened
    yet: a game plan shared or changed, and a match review published. Read from the same copies the match page reads
@@ -49,6 +50,8 @@ function readOpened(readerId: string): Record<string, number> {
 /** The match page showed this plan or review to this reader. */
 export function markOpened(readerId: string, childId: string, what: Opened, eventId: string, now = Date.now()) {
   try { localStorage.setItem(storeKey(readerId), JSON.stringify({ ...readOpened(readerId), [openedKey(childId, what, eventId)]: now })) } catch { /* private window: it stays new */ }
+  // TRAK-681 fix 11: opened on one device is opened on all of them.
+  noteSeenWrite(storeKey(readerId))
 }
 
 /** TRAK-700: when this reader's device last showed this thing, if it ever did. */

@@ -2444,6 +2444,27 @@ export type Database = {
           },
         ]
       }
+      user_seen_marks: {
+        Row: {
+          mark_key: string
+          updated_at: string
+          user_id: string
+          value: Json
+        }
+        Insert: {
+          mark_key: string
+          updated_at?: string
+          user_id?: string
+          value: Json
+        }
+        Update: {
+          mark_key?: string
+          updated_at?: string
+          user_id?: string
+          value?: Json
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

@@ -12,10 +12,12 @@ import { venueParts } from '@/lib/venue-link'
  * Cancelled stays visible, with the coach's reason. Kit and the family note
  * show on every kind of event (TRAK-161).
  */
-export function EventDetails({ event: e, changes = [], bare = false, updated }: {
+export function EventDetails({ event: e, changes = [], bare = false, heading = true, updated }: {
   event: PlayerEvent
   /** TRAK-441: under the match header, which already says who, the day, the time and the venue. */
   bare?: boolean
+  /** TRAK-704: false in a pop-up whose own title names the event, so it isn't said twice (R9). */
+  heading?: boolean
   /** TRAK-134: what moved since this device last saw it (changesSinceSeen). */
   changes?: string[]
   /** TRAK-671: the player's "Updated 12 Nov" beside the title, on the visit that saw the change. */
@@ -39,8 +41,8 @@ export function EventDetails({ event: e, changes = [], bare = false, updated }: 
   ]
   return (
     <div className="space-y-4">
-      {!bare && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className={`text-[22px] font-medium ${cancelled ? 'line-through text-ink-2' : 'text-ink'}`}>{eventHeading(e)}</h1>
+      {!bare && (heading || updated) && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {heading && <h1 className={`text-[22px] font-medium ${cancelled ? 'line-through text-ink-2' : 'text-ink'}`}>{eventHeading(e)}</h1>}
         {updated}
       </div>}
       {changes.length > 0 && (
