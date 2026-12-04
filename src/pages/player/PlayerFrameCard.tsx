@@ -1,21 +1,25 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, ChevronRight } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { MobileShell } from '@/components/trak'
 import { Button } from '@/components/arc/button/button'
 import { CategoryBar } from '@/components/trak/CategoryBar'
 import { PlayerFace } from '@/components/trak/PlayerFace'
 import { useFamilyAcademy } from '@/components/trak/FamilyFrame'
+import { familyH2 } from '@/components/trak/FamilyPage'
+import { useFeature } from '@/components/trak/parked'
+import { ShirtCard } from '@/components/player/ShirtCard'
 import { Section } from '@/components/player/Section'
 import { BandBars } from '@/components/player/LatestEvaluation'
 import { useTrainingAttendance, type Attendance } from '@/components/player/SeasonSoFar'
 import { markOpened, openedAt } from '@/lib/games/news'
 import { seasonYears, useMySeason } from '@/lib/my-season'
 import { againstOf, matchDay, matchTitle, seasonTotals, usePlayerMatches, type PlayerMatch } from '@/lib/player-matches'
-import { bandChange, overallOf, ratingsOn, useFamilyReports, type FamilyReport } from '@/lib/player-report'
+import { bandChange, overallOf, ratingsOn, reportMonth, reportSummary, useFamilyReports, type FamilyReport } from '@/lib/player-report'
 import { useTranslation } from '@/lib/i18n'
 import { usePlayerShirt } from '@/lib/player-shirt'
+import { useSideMenuScreen } from '@/lib/side-menu-screen'
 
 /* TRAK-706 (Player frame 11/14, index TRAK-690; Imad, 2 Dec, bringing back the Card tab parked on 23 Sep): My card in the
    player frame, from card.js (cardFront, cardBackFace, cardPage, the reveal). The front: the academy and season; the
@@ -81,7 +85,38 @@ function Back({ matches, training }: { matches: PlayerMatch[]; training: Attenda
   </dl>
 }
 
-function MyCard({ who, latest, matches, training, readerId }: { who: Who; latest: FamilyReport; matches: PlayerMatch[]; training: Attendance; readerId: string }) {
+/** TRAK-727 (player look 4/15): the card as the back of the shirt, then Your game (the latest report's six parts in
+ *  steps; its name opens it) and Best match, under it on a phone and beside it on a laptop. No flip; trainings are in
+ *  Stats. Before the first report: the card with no level, and Best match. */
+function LookCard({ who, latest, matches }: { who: Who; latest?: FamilyReport; matches: PlayerMatch[] }) {
+  const { t } = useTranslation()
+  const { now, before } = latest ? reportSummary(latest.report) : { now: null, before: null }
+  const best = matches.find(m => againstOf(m) === 'above')
+  const c = seasonTotals(matches)
+  return <div className="grid grid-cols-[minmax(0,1fr)] gap-6 laptop:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] laptop:items-start">
+    <ShirtCard name={who.name} academy={who.academy} squad={who.squad} shirt={who.shirt} position={who.position}
+      level={now ? overallOf(now) : undefined} counts={{ matches: c.played, goals: c.goals, assists: c.assists }} />
+    {(now || best) && <div className="grid gap-6">
+      {latest && now && <section aria-labelledby="your-game" className="grid gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="your-game" className={`${familyH2} m-0`}>{t('common:yourGame')}</h2>
+          <Link to={`/player/development/reports/${encodeURIComponent(latest.evaluation_id)}`} className={`${link} inline-flex min-h-11 items-center text-sm text-ink-2 hover:underline`}>
+            {t('coachSquad:sentReportName', { month: reportMonth(latest.report.report_day) })}
+          </Link>
+        </div>
+        <div className={card}><BandBars assessment={now} before={before} steps /></div>
+      </section>}
+      {best && <section aria-labelledby="best-match" className="grid gap-3">
+        <h2 id="best-match" className={`${familyH2} m-0`}>{t('common:bestMatch')}</h2>
+        <Link to={`/player/matches/${encodeURIComponent(best.event_id)}`} className={`${card} ${link} flex items-center justify-between gap-3 text-[15px] text-ink`}>
+          {matchTitle(best)}, {matchDay(best, 'd MMM')} <ChevronRight size={18} aria-hidden="true" className="flex-none text-ink-3" />
+        </Link>
+      </section>}
+    </div>}
+  </div>
+}
+
+function MyCard({ who, latest, matches, training, readerId, look }: { who: Who; latest: FamilyReport; matches: PlayerMatch[]; training: Attendance; readerId: string; look: boolean }) {
   const { t } = useTranslation()
   // Decided once, on arriving: marking it shown below mustn't swap it for the card before the player moves on.
   const [reveal, setReveal] = useState(() => cardUpdateDue(readerId, latest))
@@ -94,6 +129,8 @@ function MyCard({ who, latest, matches, training, readerId }: { who: Who; latest
     <p className="m-0 text-[15px] text-ink-2">{t(change.way === 'up' ? 'common:levelUp' : 'common:levelDown', { band: change.before.word, month: change.month })}</p>
     <Button onClick={() => setReveal(false)}>{t('common:seeMyCard')}</Button>
   </div>
+
+  if (look) return <LookCard who={who} latest={latest} matches={matches} />
 
   return <div className="grid gap-4">
     <section aria-label={t(back ? 'common:cardBack' : 'common:cardFront')} className={`${card} grid gap-5`}>
@@ -117,6 +154,8 @@ export default function PlayerFrameCard() {
   const plan = useMySeason().data
   // TRAK-726: the same number as the frame's badge: the roster's, else the one given at sign-up.
   const roster = usePlayerShirt(user?.id)
+  const look = useFeature('player_look')
+  const wide = useSideMenuScreen()
   if (!user) return null
 
   // One section over three reads: the card shows once all are in, and its Retry reads them all again.
@@ -130,11 +169,15 @@ export default function PlayerFrameCard() {
   const who: Who = { name: profile?.full_name ?? '', academy: academy?.name, season: plan ? seasonYears(plan) : null,
     position: plan?.position, ...roster.data }
 
-  return <MobileShell>
+  // TRAK-727: in the look, a laptop's two columns take the frame's wide page, as Home's do.
+  return <MobileShell width={look && wide ? 'wide' : 'page'}>
     <div className="arc grid pb-4">
-      <Section read={read} empty={t('common:noReportYet')} isEmpty={data => data.reports.length === 0} lines={6}>
+      {/* TRAK-727: in the look the card shows before the first report too. */}
+      <Section read={read} empty={t('common:noReportYet')} isEmpty={data => !look && data.reports.length === 0} lines={6}>
         {/* Keyed by the report, so a newer one arriving while open is decided afresh. */}
-        {data => <MyCard key={data.reports[0].evaluation_id} who={who} latest={data.reports[0]} matches={data.matches} training={data.training} readerId={user.id} />}
+        {data => data.reports[0]
+          ? <MyCard key={data.reports[0].evaluation_id} who={who} latest={data.reports[0]} matches={data.matches} training={data.training} readerId={user.id} look={look} />
+          : <LookCard who={who} matches={data.matches} />}
       </Section>
     </div>
   </MobileShell>

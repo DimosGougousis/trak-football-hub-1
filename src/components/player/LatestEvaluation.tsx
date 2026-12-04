@@ -5,7 +5,7 @@ import { CategoryBar } from '@/components/trak/CategoryBar'
 import { LoadError } from '@/components/trak/LoadError'
 import { wasOpened } from '@/lib/games/news'
 import { useTranslation } from '@/lib/i18n'
-import { ratingsOn, reportDate, reportMonth, useFamilyReports } from '@/lib/player-report'
+import { bandOfScore, ratingsOn, reportDate, reportMonth, useFamilyReports } from '@/lib/player-report'
 import { FamilyRows, familyH2 } from '@/components/trak/FamilyPage'
 import type { ParentAssessment } from '@/lib/parent-assessments'
 import { useSeenMarks } from '@/lib/seen-marks'
@@ -15,12 +15,16 @@ const CATEGORIES = [['coachAssess:sliderWorkRate', 'work_rate'], ['coachHome:att
 
 /** The six bands as the coach's bars: the bar in the band's colour and the band's word, no number (Imad, 12 Nov). A
  *  category the coach left out has no bar. Home's Latest report, the evaluation page and Profile's My card. */
-export function BandBars({ assessment }: { assessment: Pick<ParentAssessment, typeof CATEGORIES[number][1]> }) {
+type Bands = Pick<ParentAssessment, typeof CATEGORIES[number][1]>
+/** TRAK-727 (player look): `steps` draws each as five steps, with an arrow where its band moved since `before`. */
+export function BandBars({ assessment, steps, before }: { assessment: Bands; steps?: boolean; before?: Bands | null }) {
   const { t } = useTranslation()
-  return <div className="space-y-2.5">
+  return <div className={steps ? 'space-y-4' : 'space-y-2.5'}>
     {CATEGORIES.map(([label, key]) => {
-      const score = assessment[key]
-      return score != null && Number.isFinite(score) ? <CategoryBar key={key} label={t(label)} score={score} /> : null
+      const score = assessment[key], then = before?.[key]
+      if (score == null || !Number.isFinite(score)) return null
+      const move = then == null ? 0 : Math.sign(bandOfScore(score).minScore - bandOfScore(then).minScore) as -1 | 0 | 1
+      return <CategoryBar key={key} label={t(label)} score={score} steps={steps} move={move} />
     })}
   </div>
 }
