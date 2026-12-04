@@ -62,6 +62,7 @@ const PlayerFrameProfile = lazy(() => import("./pages/player/PlayerFrameProfile"
 const PlayerFrameEvents = lazy(() => import("./pages/player/PlayerFrameEvents"));
 const PlayerFrameMatches = lazy(() => import("./pages/player/PlayerFrameMatches"));
 const PlayerFrameStats = lazy(() => import("./pages/player/PlayerFrameStats"));
+const PlayerFrameCard = lazy(() => import("./pages/player/PlayerFrameCard"));
 const PlayerFeedback = lazy(() => import("./pages/player/PlayerFeedback"));
 const FamilyReport = lazy(() => import("./pages/FamilyReport"));
 const PlayerSeason = lazy(() => import("./pages/player/PlayerSeason"));
@@ -182,7 +183,7 @@ const App = () => (
             <Route path="/player/development/reports/:id?" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameReports />} /></RouteGuard>} />
             <Route path="/player/development/objectives/:id?" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameObjectives />} /></RouteGuard>} />
             <Route path="/player/stats" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameStats />} /></RouteGuard>} />
-            <Route path="/player/card" element={<RouteGuard allowedRole="player"><PlayerSection /></RouteGuard>} />
+            <Route path="/player/card" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameCard />} /></RouteGuard>} />
             <Route path="/player/matches/:id?" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameMatches />}><PlayerMatches /></PlayerSection></RouteGuard>} />
             <Route path="/player/match/:id" element={<RouteGuard allowedRole="player"><PlayerMatchDetail /></RouteGuard>} />
             <Route path="/player/event/:id" element={<RouteGuard allowedRole="player"><PlayerEvent /></RouteGuard>} />

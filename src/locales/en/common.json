@@ -221,5 +221,13 @@
   "matchByMatch": "Match by match",
   "match": "Match",
   "yourLevelThisSeason": "Your level this season",
-  "openMyReports": "Open my reports"
+  "openMyReports": "Open my reports",
+  "level": "Level",
+  "bestMatch": "Best match",
+  "flip": "Flip",
+  "cardFront": "Your card, front",
+  "cardBack": "Your card, back",
+  "yourCardUpdated": "Your card was updated",
+  "seeMyCard": "See my card",
+  "readReportBehind": "Read the report behind it"
 }
