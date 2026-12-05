@@ -2,8 +2,10 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 
 // TRAK-733 (Player look 10/15, index TRAK-723): with player_frame and player_look on, a report in a real browser. On a
 // phone (390×844) it is a story of four steps: Your level, Your game, What you did, From your coach; a tap on the
-// right half goes on, on the left half back; the arrow keys too; ticks across the top; See my card and Done on the
-// last step. On a laptop (1440×900) the same report is one page in one column (TRAK-752). Switch off: TRAK-700's spec.
+// right half goes on, on the left half back; the arrow keys too; ticks across the top. TRAK-764: the story covers the
+// whole screen, × closes it, and its last step has Full report and See my card. On a laptop (1440×900) the same report
+// is one page in one column (TRAK-752) ending with Full report and See my card side by side; Full report is a page of
+// its own. Switch off: TRAK-700's spec.
 // Production build, synthetic intercepted backend. Footballers' names.
 const PLAYER = '97733000-0000-4000-8000-000000000001'
 const COACH = '97733000-0000-4000-8000-000000000002'
@@ -66,21 +68,27 @@ async function backend(context: BrowserContext, unexpected: string[]) {
   })
 }
 
-async function open(page: Page, context: BrowserContext, width: number, height: number) {
+async function open(page: Page, context: BrowserContext, width: number, height: number, path = '/player/development/reports/ev-nov') {
   const unexpected: string[] = [], errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.setViewportSize({ width, height })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await backend(context, unexpected)
-  await page.goto('/player/development/reports/ev-nov')
+  await page.goto(path)
   return { unexpected, errors }
 }
 
-test('phone: the report as a story; taps, keys, ticks, See my card and Done', async ({ page, context }, info) => {
+test('phone: the report as a story over the whole screen; taps, keys, ticks, Full report, See my card and ×', async ({ page, context }, info) => {
   const { unexpected, errors } = await open(page, context, 390, 844)
   const pop = page.getByRole('dialog')
   const ticks = pop.getByRole('list', { name: /^Step \d of 4$/ })
   await expect(ticks).toHaveAccessibleName('Step 1 of 4', { timeout: 15_000 })
+  // TRAK-764: the story covers the screen: no sheet, nothing behind it, the tab bar under it.
+  expect(await pop.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
+  expect(await page.evaluate(() => {
+    const [x, y] = [195, 830]
+    return !!document.elementFromPoint(x, y)?.closest('[data-story-screen]')
+  })).toBe(true)
   const level = pop.locator('[data-story="level"]')
   await expect(level.getByText('Good', { exact: true })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
@@ -108,13 +116,16 @@ test('phone: the report as a story; taps, keys, ticks, See my card and Done', as
   await expect(pop).toContainText('Keep scanning before the ball comes.')
   await expect(ticks).toHaveAccessibleName('Step 4 of 4')
   await expect(pop.getByRole('button', { name: 'See my card' })).toBeVisible()
+  await expect(pop.getByRole('button', { name: 'Full report' })).toBeVisible()
+  await expect(pop.getByRole('button', { name: 'Done' })).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('story-4-coach.png') })
 
   await tap('left')
   await expect(pop.getByRole('heading', { name: 'What you did' })).toBeVisible()
   await page.keyboard.press('ArrowRight')
-  await pop.getByRole('button', { name: 'Done' }).click()
+  await pop.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/player\/development\/reports$/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   expect(errors).toEqual([])
   expect(unexpected).toEqual([])
@@ -129,10 +140,55 @@ test('laptop: the same report as one page in one column', async ({ page, context
   const boxes = await Promise.all(parts.map(p => pop.locator(`[data-story="${p}"]`).boundingBox()))
   // One column: each part under the one before.
   for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.y).toBeGreaterThan(boxes[i - 1]!.y + boxes[i - 1]!.height - 1)
-  await expect(pop.getByRole('button', { name: 'See my card' })).toBeVisible()
+  // TRAK-764: Full report and See my card side by side at the foot.
+  const [full, card] = [pop.getByRole('button', { name: 'Full report' }), pop.getByRole('button', { name: 'See my card' })]
+  const [f, c] = [(await full.boundingBox())!, (await card.boundingBox())!]
+  expect(Math.round(f.y)).toBe(Math.round(c.y))
+  expect(c.x).toBeGreaterThan(f.x + f.width - 1)
   await page.screenshot({ path: info.outputPath('story-laptop.png') })
-  await pop.getByRole('button', { name: 'See my card' }).click()
+  await card.click()
   await expect(page).toHaveURL(/\/player\/card$/)
+  expect(errors).toEqual([])
+  expect(unexpected).toEqual([])
+})
+
+for (const [width, height, label] of [[390, 844, 'phone'], [1440, 900, 'laptop']] as const) {
+  test(`${label}: Full report, the coach's report as sent, in one column; Back returns to Reports`, async ({ page, context }, info) => {
+    const { unexpected, errors } = await open(page, context, width, height)
+    const pop = page.getByRole('dialog')
+    if (label === 'phone') {
+      await expect(pop.getByRole('list', { name: 'Step 1 of 4' })).toBeVisible({ timeout: 15_000 })
+      for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+    }
+    await pop.getByRole('button', { name: 'Full report' }).click({ timeout: 15_000 })
+    await expect(page).toHaveURL(/\/player\/development\/reports\/ev-nov\/full$/)
+    const full = page.getByRole('article', { name: 'November report' })
+    await expect(full).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(full.getByRole('term')).toHaveText(['Overall', 'Match jobs done', 'Objectives on track', 'Trainings attended'])
+    await expect(full).toContainText('Last report: Steady')
+    await expect(full.getByRole('heading', { level: 2 })).toHaveText(['From your coach', 'Then and now', 'Season so far', 'Match by match', 'Objectives'])
+    await expect(full.getByRole('img', { name: 'Work Rate: Good, up' })).toBeVisible()
+    await expect(full).toContainText('You did your job')
+    // One column: each part under the one before, sharing a left edge.
+    const boxes = await full.getByRole('heading', { level: 2 }).evaluateAll(hs => hs.map(h => h.closest('section')!.getBoundingClientRect()).map(r => ({ x: r.x, y: r.y, h: r.height })))
+    for (let i = 1; i < boxes.length; i++) {
+      expect(boxes[i].y).toBeGreaterThan(boxes[i - 1].y + boxes[i - 1].h - 1)
+      expect(Math.round(boxes[i].x)).toBe(Math.round(boxes[0].x))
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    await page.screenshot({ path: info.outputPath(`full-report-${label}.png`), fullPage: true })
+    await page.getByRole('link', { name: 'Reports', exact: true }).last().click()
+    await expect(page).toHaveURL(/\/player\/development\/reports$/)
+    expect(errors).toEqual([])
+    expect(unexpected).toEqual([])
+  })
+}
+
+test('the old address opens the Full report', async ({ page, context }) => {
+  const { unexpected, errors } = await open(page, context, 390, 844, '/player/report/ev-nov')
+  await expect(page.getByRole('article', { name: 'November report' })).toBeVisible({ timeout: 15_000 })
+  await expect(page).toHaveURL(/\/player\/development\/reports\/ev-nov\/full$/)
   expect(errors).toEqual([])
   expect(unexpected).toEqual([])
 })

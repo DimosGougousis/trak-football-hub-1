@@ -1,12 +1,13 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { format, parseISO } from 'date-fns'
-import { ArrowDown, ArrowRight, ArrowUp, IdCard } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, FileText, IdCard, X } from 'lucide-react'
 import { Button } from '@/components/arc/button/button'
 import { BandBars, CATEGORIES } from '@/components/player/LatestEvaluation'
 import { ObjectivePath } from '@/components/player/ObjectivePath'
 import {
-  bandStep, levelOf, movedDown, movedUp, ratingsOn, reportSummary, stepAfter, storySteps, type FamilyReport, type StoryStep,
+  bandStep, fullReportPath, levelOf, movedDown, movedUp, ratingsOn, reportSummary, stepAfter, storySteps, type FamilyReport, type StoryStep,
 } from '@/lib/player-report'
 import { BANDS } from '@/lib/types'
 import { dateLocale, useTranslation } from '@/lib/i18n'
@@ -19,7 +20,10 @@ import { dateLocale, useTranslation } from '@/lib/i18n'
    A tap on the right half goes on, on the left half back; the arrow keys too; real Back and Next buttons for a screen
    reader. Four ticks across the top. It always opens on step 1 (the step is the component's own state, not a link).
    Reduced motion: no slide. On a laptop: one page in the dialog, in one column (TRAK-752). Same data as TRAK-700's
-   pop-up (report_for_player); no goals and assists, which the report doesn't carry. */
+   pop-up (report_for_player); no goals and assists, which the report doesn't carry.
+   TRAK-764 (Imad, 5 Dec): on a phone the story fills the screen, like a story on Instagram (no sheet, nothing behind
+   it), with × at the top. Its last step, and the laptop page's foot, have Full report (the main button, opening the
+   coach's report as sent) and See my card. No Done: × closes. */
 
 const tile = 'grid content-start gap-1 rounded-2xl border border-line bg-surface p-4'
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
@@ -101,29 +105,40 @@ function Did({ one, heading = true }: { one: FamilyReport; heading?: boolean }) 
   </section>
 }
 
+/** The coach's name and message, in a card: the laptop page's and the Full report's (TRAK-764). */
+export function CoachCard({ one }: { one: FamilyReport }) {
+  return <CoachSaid one={one} big={false} />
+}
+
+function CoachSaid({ one, big }: { one: FamilyReport; big: boolean }) {
+  const { t } = useTranslation()
+  const name = one.coachName?.trim()
+  return <div className={big ? 'grid gap-4' : 'grid gap-3 rounded-2xl border border-line bg-surface p-5'}>
+    {name && <p className="m-0 flex items-center gap-3 text-[15px] font-medium text-ink">
+      <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border border-line bg-raised text-[12px] text-ink-2">{initials(name)}</span>
+      {t('common:coachNamed', { name })}
+    </p>}
+    <p className={`m-0 whitespace-pre-line break-words text-ink ${big ? 'text-[20px] leading-snug' : 'text-[15px]'}`}>{one.note.trim()}</p>
+  </div>
+}
+
 /** 4: the coach's message. */
 function Coach({ one, heading = true }: { one: FamilyReport; heading?: boolean }) {
   const { t } = useTranslation()
-  const name = one.coachName?.trim()
   return <section aria-labelledby="story-coach" data-story="coach" className="grid content-start gap-4">
     {heading ? <StepHeading><span id="story-coach">{t('common:fromYourCoach')}</span></StepHeading>
       : <h2 id="story-coach" className="m-0 text-[17px] font-medium text-ink">{t('common:fromYourCoach')}</h2>}
-    <div className={heading ? 'grid gap-4' : 'grid gap-3 rounded-2xl border border-line bg-surface p-5'}>
-      {name && <p className="m-0 flex items-center gap-3 text-[15px] font-medium text-ink">
-        <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border border-line bg-raised text-[12px] text-ink-2">{initials(name)}</span>
-        {t('common:coachNamed', { name })}
-      </p>}
-      <p className={`m-0 whitespace-pre-line break-words text-ink ${heading ? 'text-[20px] leading-snug' : 'text-[15px]'}`}>{one.note.trim()}</p>
-    </div>
+    <CoachSaid one={one} big={heading} />
   </section>
 }
 
-function Finish({ onClose }: { onClose?: () => void }) {
+/** Full report (the main button) and See my card: one under the other in the story, side by side on a laptop. */
+function Finish({ one, side = false }: { one: FamilyReport; side?: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  return <div className="grid gap-2">
-    <Button className="w-full" onClick={() => navigate('/player/card')}><IdCard size={16} aria-hidden="true" />{t('common:seeMyCard')}</Button>
-    {onClose && <Button variant="secondary" className="w-full" onClick={onClose}>{t('common:done')}</Button>}
+  return <div className={side ? 'grid grid-cols-2 gap-3' : 'grid gap-2'}>
+    <Button className="w-full" onClick={() => navigate(fullReportPath(one.evaluation_id))}><FileText size={16} aria-hidden="true" />{t('common:fullReport')}</Button>
+    <Button variant="secondary" className="w-full" onClick={() => navigate('/player/card')}><IdCard size={16} aria-hidden="true" />{t('common:seeMyCard')}</Button>
   </div>
 }
 
@@ -148,12 +163,18 @@ export function ReportStory({ one, onClose }: { one: FamilyReport; onClose: () =
   }
   const step: StoryStep = steps[at]
   const last = at === steps.length - 1
-  return <div className="grid min-h-[70dvh] grid-rows-[auto_1fr_auto] gap-4 pb-4">
-    <ol aria-label={t('common:storyStep', { n: at + 1, total: steps.length })} className="m-0 grid list-none gap-1 p-0"
-      style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
-      {steps.map((s, i) => <li key={s} aria-current={i === at ? 'step' : undefined} data-done={i <= at ? '' : undefined}
-        className={`h-1 rounded-full ${i <= at ? 'bg-ink' : 'bg-line'}`} />)}
-    </ol>
+  return <div className="grid h-full grid-rows-[auto_1fr_auto] gap-4">
+    <div className="flex items-center gap-3">
+      <ol aria-label={t('common:storyStep', { n: at + 1, total: steps.length })} className="m-0 grid flex-1 list-none gap-1 p-0"
+        style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map((s, i) => <li key={s} aria-current={i === at ? 'step' : undefined} data-done={i <= at ? '' : undefined}
+          className={`h-1 rounded-full ${i <= at ? 'bg-ink' : 'bg-line'}`} />)}
+      </ol>
+      <button type="button" onClick={onClose} aria-label={t('coachSchedule:close')}
+        className="-mr-2 grid size-11 flex-none place-items-center rounded-full text-ink hover:bg-raised focus-visible:ring-2 focus-visible:ring-primary">
+        <X size={22} aria-hidden="true" />
+      </button>
+    </div>
     {/* A tap anywhere but a control moves; the keyboard and a screen reader use the arrows and the buttons below. */}
     <div onClick={tap} data-testid="story-body" className="grid cursor-pointer select-none">
       <div key={step} className="grid motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-4 motion-safe:duration-200">
@@ -161,7 +182,7 @@ export function ReportStory({ one, onClose }: { one: FamilyReport; onClose: () =
       </div>
     </div>
     <div className="grid gap-3">
-      {last && <Finish onClose={onClose} />}
+      {last && <Finish one={one} />}
       <div className="flex justify-between">
         <button type="button" onClick={() => go(-1)} disabled={at === 0}
           className="sr-only rounded-md px-3 py-2 text-sm font-medium text-ink focus:not-sr-only focus-visible:ring-2 focus-visible:ring-primary">{t('common:storyBack')}</button>
@@ -179,6 +200,32 @@ export function ReportPage({ one }: { one: FamilyReport }) {
     <Game one={one} heading={false} />
     <Did one={one} heading={false} />
     {one.note.trim() && <Coach one={one} heading={false} />}
-    <Finish />
+    <Finish one={one} side />
   </div>
+}
+
+/** TRAK-764: a phone's story over the whole screen: no sheet, and no page showing behind it. Escape, × and Back close
+ *  it; focus stays inside while it's open. `children` is the story, or what shows while it reads. */
+export function StoryScreen({ open, title, onClose, withClose = false, children }: {
+  open: boolean; title: string; onClose: () => void; children: ReactNode
+  /** For what shows before the story (loading, a failed read): the story has its own ×. */
+  withClose?: boolean
+}) {
+  const { t } = useTranslation()
+  return <DialogPrimitive.Root open={open} onOpenChange={next => { if (!next) onClose() }}>
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Content aria-describedby={undefined} data-story-screen=""
+        className="arc fixed inset-0 z-[60] grid overflow-y-auto bg-ground px-4 text-ink outline-none"
+        style={{ paddingTop: 'calc(12px + env(safe-area-inset-top, 0px))', paddingBottom: 'calc(16px + env(safe-area-inset-bottom, 0px))' }}>
+        <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+        {withClose ? <div className="grid content-start gap-4">
+          <button type="button" onClick={onClose} aria-label={t('coachSchedule:close')}
+            className="-mr-2 grid size-11 place-items-center justify-self-end rounded-full text-ink hover:bg-raised focus-visible:ring-2 focus-visible:ring-primary">
+            <X size={22} aria-hidden="true" />
+          </button>
+          {children}
+        </div> : children}
+      </DialogPrimitive.Content>
+    </DialogPrimitive.Portal>
+  </DialogPrimitive.Root>
 }
