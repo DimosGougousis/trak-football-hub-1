@@ -113,7 +113,7 @@ for (const [width, height, label] of [[390, 844, 'phone'], [1440, 900, 'laptop']
     expect(Math.round(c!.x)).toBe(Math.round(w!.x))
     await expect(page.getByRole('region', { name: 'Month', exact: true })).toHaveCount(0)
     const calendar = page.getByRole('link', { name: 'In your calendar' })
-    await expect(calendar).toHaveAttribute('href', '/settings#calendar')
+    await expect(calendar).toHaveAttribute('href', '/player/profile/calendar')
     expect((await calendar.boundingBox())!.y).toBeGreaterThan(c!.y + c!.height - 1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
     await page.screenshot({ path: info.outputPath(`events-look-on-${label}.png`), fullPage: true })

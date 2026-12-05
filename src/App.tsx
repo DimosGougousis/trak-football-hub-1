@@ -195,6 +195,8 @@ const App = () => (
             <Route path="/player/event/:id" element={<RouteGuard allowedRole="player"><OldEventLink><PlayerEvent /></OldEventLink></RouteGuard>} />
             <Route path="/player/calendar" element={<RouteGuard allowedRole="player"><OldPlayerLink to="/player/events"><PlayerCalendar /></OldPlayerLink></RouteGuard>} />
             <Route path="/player/profile" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameProfile />}><PlayerProfilePage /></PlayerSection></RouteGuard>} />
+            {/* TRAK-765: Profile's own pages (Calendar, Language, Notifications, Account) in the player look. */}
+            <Route path="/player/profile/:page" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameProfile />} /></RouteGuard>} />
             {/* TRAK-398: the player's My season page, opened from the Home card. */}
             <Route path="/player/season" element={<RouteGuard allowedRole="player"><OldPlayerLink to="/player/development/objectives"><PlayerSeason /></OldPlayerLink></RouteGuard>} />
             {/* TRAK-696: a test list for the detail-over-list spec, until slice 6 (TRAK-704) moves it onto Events. */}

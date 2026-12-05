@@ -1,9 +1,11 @@
 import { test, expect, type BrowserContext } from '@playwright/test'
 
 // TRAK-735 (Player look 12/15, index TRAK-723): with player_frame and player_look on, Profile in a real browser on a
-// laptop (1440×900) and a phone (390×844): the shirt badge in kit lettering, the five rows with their state, the App's
-// theme, Who sees your Trak with the coach and the parent by name, and Sign out last; one column at both sizes; nothing
-// scrolls sideways. Switch off: TRAK-703's spec. Production build, synthetic intercepted backend.
+// laptop (1440×900) and a phone (390×844): the shirt badge in kit lettering, the rows with their state, the App's
+// theme, and Who sees your Trak with the coach and the parent by name, last; one column at both sizes; nothing scrolls
+// sideways. TRAK-765: the rows take in Settings (Notifications, Account, each a page of Profile's own); no Settings row,
+// no Sign out button; a player's /settings opens Profile. Switch off: TRAK-703's spec. Production build, synthetic
+// intercepted backend.
 const PLAYER = '97735000-0000-4000-8000-000000000001'
 const PLAN = {
   squad_player_id: 'sq-735', squad: 'U16', coach_name: 'Luis Enrique', time_zone: 'Asia/Dubai', starts_on: '2026-08-01',
@@ -52,7 +54,7 @@ async function backend(context: BrowserContext, unexpected: string[]) {
 }
 
 for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']] as const) {
-  test(`Profile in the player look, on a ${label}: you, five rows, the theme, who sees your Trak and Sign out, in one column`, async ({ page, context }) => {
+  test(`Profile in the player look, on a ${label}: you, the rows, the theme and who sees your Trak, in one column; Account is its own page`, async ({ page, context }) => {
     const unexpected: string[] = [], errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.setViewportSize({ width, height })
@@ -70,7 +72,7 @@ for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']
     expect((await badge.boundingBox())!.width).toBe(64)
 
     const rows = page.getByRole('navigation', { name: 'Profile' }).getByRole('listitem')
-    await expect(rows).toHaveText(['CalendarIn your calendar', 'LanguageEnglish', 'Your parentLinked', 'How Trak works', 'Settings'])
+    await expect(rows).toHaveText(['CalendarIn your calendar', 'LanguageEnglish', 'NotificationsOn', 'Your parentLinked', 'How Trak works', 'Account'])
     const who = page.getByRole('region', { name: 'Who can see your Trak' })
     // TRAK-756: each with what they see.
     await expect(who.getByRole('listitem')).toHaveText(['YouEverything your coaches share with you',
@@ -79,19 +81,30 @@ for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']
       'Your teammatesThe line-up and what the squad is working on'])
     await expect(page.getByRole('region', { name: 'Parent invitations' })).toHaveCount(0)
     await expect(page.getByRole('radiogroup', { name: 'Application theme' })).toBeVisible()
-    const signOut = page.getByRole('button', { name: 'Sign out' })
-    await expect(signOut).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
 
-    // One column, in the phone's order: You, the rows, App, Who sees, Sign out. Polled: each part loads into place.
+    // One column, in the phone's order: You, the rows, App, Who sees. Polled: each part loads into place.
     await expect.poll(async () => {
-      const boxes = await Promise.all([you, page.getByRole('navigation', { name: 'Profile' }), page.getByRole('region', { name: 'App' }), who, signOut]
+      const boxes = await Promise.all([you, page.getByRole('navigation', { name: 'Profile' }), page.getByRole('region', { name: 'App' }), who]
         .map(part => part.boundingBox()))
       return boxes.every((box, i) => i === 0 || box!.y >= boxes[i - 1]!.y + boxes[i - 1]!.height)
     }).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 
-    await rows.getByRole('link', { name: /Calendar/ }).click()
-    await expect(page).toHaveURL(/\/settings#calendar$/)
+    // TRAK-765: Account opens its own page under Profile: the top bar names it and leads back to Profile.
+    await rows.getByRole('link', { name: /Account/ }).click()
+    await expect(page).toHaveURL(/\/player\/profile\/account$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Account' })).toBeAttached()
+    await expect(page.getByRole('listitem').filter({ hasText: 'This phone' }).getByRole('button', { name: 'Sign out' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Delete my account' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    await page.getByRole('link', { name: 'Profile' }).first().click()
+    await expect(page).toHaveURL(/\/player\/profile$/)
+
+    // A player's Settings is Profile now.
+    await page.goto('/settings#language')
+    await expect(page).toHaveURL(/\/player\/profile\/language$/, { timeout: 15_000 })
+    await expect(page.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true')
     expect(unexpected).toEqual([])
     expect(errors).toEqual([])
   })

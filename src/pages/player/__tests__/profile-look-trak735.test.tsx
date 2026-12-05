@@ -1,6 +1,6 @@
 /**
- * TRAK-735 (player look 12/15): with the player look on, Profile is the shirt badge and who you are, five rows, the App's
- * theme, Who sees your Trak, and Sign out last. Who sees lists the parent by name only when one is linked; with none,
+ * TRAK-735 (player look 12/15): with the player look on, Profile is the shirt badge and who you are, the rows, the App's
+ * theme and Who sees your Trak. TRAK-765: the rows take in Settings (Notifications, Account); no Settings row, no Sign out. Who sees lists the parent by name only when one is linked; with none,
  * the parent invite card shows above the rows and "Your parent" reads "Not connected". Test people are footballers.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -68,20 +68,23 @@ describe('TRAK-735: Profile in the player look', () => {
     expect(document.querySelector('[data-shirt="10"]')).not.toBeNull()
     expect(screen.queryByRole('button', { name: /Shirt number/ })).toBeNull()
 
-    // The five rows, each with its state on the right.
+    // The six rows, each with its state on the right (TRAK-765).
     const list = screen.getByRole('navigation', { name: 'Profile' })
     await within(list).findByText('In your calendar')
+    await within(list).findByText('On')
     expect(within(list).getAllByRole('listitem').map(row => row.textContent)).toEqual([
-      'CalendarIn your calendar', 'LanguageEnglish', 'Your parentLinked', 'How Trak works', 'Settings',
+      'CalendarIn your calendar', 'LanguageEnglish', 'NotificationsOn', 'Your parentLinked', 'How Trak works', 'Account',
     ])
-    expect(within(list).getByRole('link', { name: /Calendar/ })).toHaveAttribute('href', '/settings#calendar')
-    expect(within(list).getByRole('link', { name: /Language/ })).toHaveAttribute('href', '/settings#language')
+    expect(within(list).getByRole('link', { name: /Calendar/ })).toHaveAttribute('href', '/player/profile/calendar')
+    expect(within(list).getByRole('link', { name: /Language/ })).toHaveAttribute('href', '/player/profile/language')
+    expect(within(list).getByRole('link', { name: /Notifications/ })).toHaveAttribute('href', '/player/profile/notifications')
+    expect(within(list).getByRole('link', { name: /Account/ })).toHaveAttribute('href', '/player/profile/account')
 
-    // The App's theme stays; Sign out is the last thing on the page.
-    expect(screen.getByRole('radiogroup', { name: 'Application theme' })).toBeInTheDocument()
-    const signOut = screen.getByRole('button', { name: 'Sign out' })
-    expect(before(who, signOut)).toBe(true)
-    expect(signOut.parentElement!.lastElementChild).toBe(signOut)
+    // The App's theme, then Who sees your Trak last; no Settings row and no Sign out button (TRAK-765).
+    const theme = screen.getByRole('radiogroup', { name: 'Application theme' })
+    expect(before(list, theme) && before(theme, who)).toBe(true)
+    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
   }, 15_000)
 
   it('no parent linked: no parent in Who sees your Trak, the invite card above the rows, "Not connected"', async () => {

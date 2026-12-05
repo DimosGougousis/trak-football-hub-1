@@ -50,6 +50,8 @@ beforeEach(() => {
     table('player_parent_links', []),
     // TRAK-133: Settings → Calendar reads whether a calendar link exists.
     rpc('my_calendar_link', () => []),
+    // TRAK-765: with the player look off, a player keeps this page.
+    rpc('family_feature_on', () => false),
   )
 })
 afterEach(cleanup)
@@ -127,7 +129,8 @@ describe('settings controls reflect supported behavior', () => {
       return HttpResponse.json({})
     }))
     mount()
-    fireEvent.click(screen.getByRole('button', { name: 'Send reset email' }))
+    // TRAK-765: a player's Settings waits for the look switch (on, it would open Profile instead).
+    fireEvent.click(await screen.findByRole('button', { name: 'Send reset email' }))
     await waitFor(() => expect(state.success).toHaveBeenCalledWith('Check your email for a reset link'))
     expect(requests).toEqual([expect.objectContaining({ email: 'settings@example.test' })])
   })
@@ -138,7 +141,7 @@ describe('settings controls reflect supported behavior', () => {
     server.use(http.post(`${SUPABASE_URL}/rest/v1/rpc/delete_my_account`, deletion))
     try {
       mount()
-      fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }))
       expect(confirm).toHaveBeenCalledWith(expect.stringContaining('academy history and consent records may be retained'))
       expect(confirm).not.toHaveBeenCalledWith(expect.stringContaining('deletes all your data'))
       expect(await screen.findByRole('button', { name: 'Delete my account' })).toBeEnabled()

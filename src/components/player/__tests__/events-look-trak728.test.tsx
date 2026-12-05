@@ -108,7 +108,7 @@ describe('TRAK-728: Events in the player look', () => {
   it('"In your calendar" opens the calendar setting; no month (TRAK-763)', async () => {
     renderApp('/player/events')
     await coming()
-    expect(screen.getByRole('link', { name: 'In your calendar' }).getAttribute('href')).toBe('/settings#calendar')
+    expect(screen.getByRole('link', { name: 'In your calendar' }).getAttribute('href')).toBe('/player/profile/calendar')
     expect(screen.queryByRole('region', { name: 'Month' })).toBeNull()
   }, 20_000)
 })

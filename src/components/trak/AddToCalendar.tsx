@@ -137,8 +137,9 @@ function syncedText(lastFetchedAt: string | null): string {
   return `Last synced ${label === 'Just now' ? 'just now' : label === 'Yesterday' ? 'yesterday' : label}`
 }
 
-/** Settings → Calendar, for players and parents. */
-export function CalendarSettings() {
+/** Settings → Calendar, for players and parents. TRAK-765: `look`, a player's Profile › Calendar page in the player look:
+ *  the same status, buttons and new link, with "Get a new link" as a row of its own (a line and its New link button). */
+export function CalendarSettings({ look = false }: { look?: boolean }) {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const status = useCalendarLinkStatus()
@@ -162,6 +163,27 @@ export function CalendarSettings() {
       setRevoking(false)
     }
   }
+
+  if (look) return <div className="grid gap-4">
+    <p role="status" className="m-0 text-[15px] text-ink">
+      {status.isPending ? 'Checking…'
+        : status.isError ? "Couldn't check your calendar link."
+          : status.data ? `${syncedText(status.data.lastFetchedAt).replace('Added; n', 'Added. N')}.` : 'Not added yet.'}
+    </p>
+    {revoked && <p role="status" className="m-0 text-sm text-ink-2">Your old link no longer works. Add Trak to your calendars again below.</p>}
+    <AddToCalendarButtons key={visit} />
+    {status.data && <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-4">
+      <span className="grid flex-1 gap-0.5">
+        <span className="text-[15px] text-ink">Get a new link</span>
+        <span className="text-sm text-ink-3">Calendars you added before stop updating</span>
+      </span>
+      <button type="button" disabled={revoking} onClick={() => void newLink()}
+        className="min-h-9 flex-none rounded-full border border-line px-4 text-sm font-medium text-ink hover:bg-raised disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-primary">
+        New link
+      </button>
+    </div>}
+    {error && <p role="alert" className="m-0 text-sm text-danger">{error}</p>}
+  </div>
 
   return (
     <div className="py-3.5 space-y-3">

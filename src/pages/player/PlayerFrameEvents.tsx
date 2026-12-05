@@ -128,7 +128,7 @@ function ThisWeekLook({ childId, changed, open }: { childId: string; changed: Re
 /** TRAK-728: one row at the foot, opening the calendar setting. */
 function InYourCalendar() {
   const { t } = useTranslation()
-  return <Link to="/settings#calendar" className={`${card} flex min-h-[52px] items-center gap-3 px-5 py-3 text-[15px] text-ink hover:bg-raised focus-visible:bg-raised`}>
+  return <Link to="/player/profile/calendar" className={`${card} flex min-h-[52px] items-center gap-3 px-5 py-3 text-[15px] text-ink hover:bg-raised focus-visible:bg-raised`}>
     <CalendarDays size={18} aria-hidden="true" className="flex-none text-ink-3" />
     <span className="flex-1">{t('common:inYourCalendar')}</span>
     <ChevronRight size={16} aria-hidden="true" className="flex-none text-ink-3" />
