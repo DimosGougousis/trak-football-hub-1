@@ -317,5 +317,15 @@
   "movedDownLabel": "Έπεσαν",
   "fromCoachOn": "Από {{coach}}, {{day}}",
   "done": "Τέλος",
-  "ofTotal": "από {{total}}"
+  "ofTotal": "από {{total}}",
+  "yourJobs": "Οι ρόλοι σου",
+  "matchJobsDone": "Ρόλοι σε αγώνες που έπαιξες",
+  "jobKey_yes": "Τον έπαιξες",
+  "jobKey_partly": "Εν μέρει",
+  "jobKey_not_yet": "Όχι αυτή τη φορά",
+  "wentBeyond": "Πέρα από ό,τι ζητήσαμε",
+  "objectivesOnTrack": "Στόχοι σε καλό δρόμο",
+  "noJobGiven": "Χωρίς ρόλο",
+  "noMatchesPlayedYet": "Δεν έχεις παίξει σε αγώνα ακόμα",
+  "jobSquare": "{{match}}, {{day}}: {{how}}"
 }

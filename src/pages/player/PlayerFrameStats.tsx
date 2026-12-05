@@ -5,6 +5,9 @@ import { MobileShell } from '@/components/trak'
 import { familyColumns, familyStack } from '@/components/trak/FamilyPage'
 import { Section } from '@/components/player/Section'
 import { BandLadder } from '@/components/player/BandLadder'
+import { SeasonTiles as LookTiles, StatRows, YourJobs } from '@/components/player/StatsLook'
+import { useFeature } from '@/components/trak/parked'
+import { useMySeason } from '@/lib/my-season'
 import { useTrainingAttendance, type Attendance } from '@/components/player/SeasonSoFar'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
 import { didJobOf, matchDay, matchTitle, seasonTotals, usePlayerMatches, type PlayerMatch } from '@/lib/player-matches'
@@ -16,7 +19,8 @@ import { useTranslation } from '@/lib/i18n'
    trainings attended of the counted ones. Match by match, newest first: each match links to its pop-up in Matches, with
    goals, assists and Did the job, or "Didn't play". Your level this season: slice 7's ladder, with a link to Reports.
    Reads slice 9's matches_for_player, child_training_attendance (as Home's Season so far) and the sent reports. No
-   minutes or "Coming later" card (TRAK-692). Structure only (R1). Switch off: no Stats page (PlayerSection opens Home). */
+   minutes or "Coming later" card (TRAK-692). Structure only (R1). Switch off: no Stats page (PlayerSection opens Home).
+   TRAK-734: with player_look on, the look's Stats (StatsLook), which adds the season plan for Objectives on track. */
 
 const card = 'rounded-2xl border border-line bg-surface'
 const link = 'rounded-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
@@ -74,10 +78,37 @@ export default function PlayerFrameStats() {
   const { t } = useTranslation()
   const { user } = useAuth()
   const wide = useSideMenuScreen()
+  const look = useFeature('player_look')
   const matches = usePlayerMatches(user?.id)
   const training = useTrainingAttendance(user?.id)
-  const reports = useFamilyReports(user?.id, true)
+  // The look has no level ladder; it reads the season plan for its objectives instead.
+  const reports = useFamilyReports(look ? undefined : user?.id, true)
+  const plan = useMySeason(undefined, look)
   if (!user) return null
+
+  if (look) {
+    const rows = {
+      data: training.data !== undefined && plan.data !== undefined ? { training: training.data, objectives: plan.data?.objectives ?? [] } : undefined,
+      isError: training.isError || plan.isError,
+      isFetching: training.isFetching || plan.isFetching,
+      refetch: () => Promise.all([training.refetch(), plan.refetch()]),
+    }
+    return <MobileShell>
+      <div className="arc grid gap-6 pb-4 laptop:gap-8">
+        {/* Zeros rather than an empty line, as Matches' This season. */}
+        <Section label={t('common:seasonSoFar')} read={matches} what={t('common:yourMatchesWhat')} empty="" isEmpty={() => false} lines={2}>
+          {data => <LookTiles matches={data} />}
+        </Section>
+        <Section label={t('common:yourJobs')} read={matches} what={t('common:yourMatchesWhat')} empty={t('common:noMatchesPlayedYet')}
+          isEmpty={data => !data.some(m => m.played)}>
+          {data => <YourJobs matches={data} />}
+        </Section>
+        <Section read={rows} empty="" isEmpty={() => false} lines={2}>
+          {data => <StatRows {...data} />}
+        </Section>
+      </div>
+    </MobileShell>
+  }
 
   // Season so far is one section over two reads: it shows once both are in, and its Retry reads both again.
   const season = {
