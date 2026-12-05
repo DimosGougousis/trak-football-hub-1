@@ -1,0 +1,184 @@
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { format, parseISO } from 'date-fns'
+import { ArrowDown, ArrowRight, ArrowUp, IdCard } from 'lucide-react'
+import { Button } from '@/components/arc/button/button'
+import { BandBars, CATEGORIES } from '@/components/player/LatestEvaluation'
+import { ObjectivePath } from '@/components/player/ObjectivePath'
+import {
+  bandStep, levelOf, movedDown, movedUp, ratingsOn, reportSummary, stepAfter, storySteps, type FamilyReport, type StoryStep,
+} from '@/lib/player-report'
+import { BANDS } from '@/lib/types'
+import { dateLocale, useTranslation } from '@/lib/i18n'
+
+/* TRAK-733 (Player look 10/15, index TRAK-723): a report in the player look, told one thing at a time on a phone.
+   1 Your level: the band in kit lettering on the "you" colour, the change from the report before, the band in five
+   steps, who it is from and when. 2 Your game: the six parts in five steps each, with Moved up and Moved down.
+   3 What you did: the report's counts two to a row, then its objectives as paths. 4 From your coach: the name and the
+   message (left out when there is none: three steps). See my card is the main button and Done closes, on the last step.
+   A tap on the right half goes on, on the left half back; the arrow keys too; real Back and Next buttons for a screen
+   reader. Four ticks across the top. It always opens on step 1 (the step is the component's own state, not a link).
+   Reduced motion: no slide. On a laptop: one page in the dialog, in one column (TRAK-752). Same data as TRAK-700's
+   pop-up (report_for_player); no goals and assists, which the report doesn't carry. */
+
+const tile = 'grid content-start gap-1 rounded-2xl border border-line bg-surface p-4'
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
+const dayOf = (iso: string) => format(parseISO(iso), 'EEE d MMM', { locale: dateLocale() })
+
+function StepHeading({ children }: { children: ReactNode }) {
+  return <h2 className="m-0 text-[26px] font-medium leading-tight text-ink">{children}</h2>
+}
+
+/** 1: the band on the "you" colour. */
+function Level({ one }: { one: FamilyReport }) {
+  const { t } = useTranslation()
+  const level = levelOf([one])
+  const Arrow = level?.way === 'up' ? ArrowUp : level?.way === 'down' ? ArrowDown : ArrowRight
+  const step = level ? bandStep(level.band) : 0
+  const from = one.coachName ? t('common:fromCoachOn', { coach: t('common:coachNamed', { name: one.coachName }), day: dayOf(one.sent_at) }) : dayOf(one.sent_at)
+  return <section aria-labelledby="story-level" data-story="level" className="grid min-h-full content-between gap-6 rounded-2xl bg-you p-5 text-on-you laptop:p-6">
+    <div className="grid gap-3">
+      <h2 id="story-level" className="m-0 text-[15px] font-medium">{t('common:yourLevel')}</h2>
+      <p className="m-0 font-kit text-[96px] leading-[0.85] laptop:text-[112px]">{level?.band.word ?? '—'}</p>
+      {level?.line && <p className="m-0 flex items-center gap-1.5 text-[17px] font-medium"><Arrow size={18} aria-hidden="true" />{level.line}</p>}
+      <div aria-hidden="true" className="grid grid-cols-5 gap-1.5">
+        {BANDS.map((b, i) => <div key={b.word} data-filled={i < step ? '' : undefined} className={`h-2 rounded-full ${i < step ? 'bg-on-you' : 'bg-on-you/25'}`} />)}
+      </div>
+    </div>
+    <p className="m-0 text-sm">{from}</p>
+  </section>
+}
+
+/** 2: the six parts, and which moved. */
+function Game({ one, heading = true }: { one: FamilyReport; heading?: boolean }) {
+  const { t } = useTranslation()
+  const now = ratingsOn(one.report, one.report.report_day)
+  const before = one.report.last_report_day ? ratingsOn(one.report, one.report.last_report_day) : null
+  const up = now ? movedUp(now, before) : [], down = now ? movedDown(now, before) : []
+  const chips = (label: string, keys: typeof up, Icon: typeof ArrowUp) => keys.length > 0 && <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
+    <span>{label}</span>
+    {CATEGORIES.filter(([, key]) => keys.includes(key)).map(([word, key]) => <span key={key}
+      className="inline-flex min-h-7 items-center gap-1 rounded-full border border-line bg-raised px-2.5 text-[13px] font-medium text-ink">
+      <Icon size={13} aria-hidden="true" />{t(word)}
+    </span>)}
+  </div>
+  return <section aria-labelledby="story-game" data-story="game" className="grid content-start gap-4">
+    {heading ? <StepHeading><span id="story-game">{t('common:yourGame')}</span></StepHeading>
+      : <h2 id="story-game" className="m-0 text-[17px] font-medium text-ink">{t('common:yourGame')}</h2>}
+    {now && <div className="rounded-2xl border border-line bg-surface p-5"><BandBars assessment={now} before={before} steps /></div>}
+    {chips(t('common:movedUpLabel'), up, ArrowUp)}
+    {chips(t('common:movedDownLabel'), down, ArrowDown)}
+  </section>
+}
+
+/** 3: the counts two to a row, then the objectives as paths. */
+function Did({ one, heading = true }: { one: FamilyReport; heading?: boolean }) {
+  const { t } = useTranslation()
+  const s = reportSummary(one.report)
+  const counts: [string, number, number][] = [
+    ...(s.jobs.played ? [[t('coachSquad:reportJobs'), s.jobs.done, s.jobs.played] as [string, number, number]] : []),
+    ...(s.objectives.total ? [[t('coachSquad:reportObjectives'), s.objectives.onTrack, s.objectives.total] as [string, number, number]] : []),
+    ...(s.trainings.total ? [[t('coachSquad:reportTrainings'), s.trainings.attended, s.trainings.total] as [string, number, number]] : []),
+  ]
+  return <section aria-labelledby="story-did" data-story="did" className="grid content-start gap-4">
+    {heading ? <StepHeading><span id="story-did">{t('common:whatYouDid')}</span></StepHeading>
+      : <h2 id="story-did" className="m-0 text-[17px] font-medium text-ink">{t('common:whatYouDid')}</h2>}
+    {counts.length > 0 && <dl className="m-0 grid grid-cols-2 gap-3">
+      {counts.map(([label, n, total]) => <div key={label} className={`${tile} flex flex-col-reverse`}>
+        <dt className="text-sm text-ink-3">{label}</dt>
+        <dd className="m-0 flex items-baseline gap-1.5 text-ink">
+          <span className="font-kit text-[44px] leading-none">{n}</span>
+          <span className="text-sm text-ink-3">{t('common:ofTotal', { total })}</span>
+        </dd>
+      </div>)}
+    </dl>}
+    {one.report.objectives.length > 0 && <ul aria-label={t('common:objectivesInReport')} className="m-0 grid list-none gap-3 p-0">
+      {one.report.objectives.map(o => <li key={o.id} className={`${tile} gap-2`}>
+        <span className="text-[15px] font-medium text-ink">{o.title}</span>
+        <ObjectivePath label={o.title} now={o.now} before={o.at_last_report} />
+      </li>)}
+    </ul>}
+  </section>
+}
+
+/** 4: the coach's message. */
+function Coach({ one, heading = true }: { one: FamilyReport; heading?: boolean }) {
+  const { t } = useTranslation()
+  const name = one.coachName?.trim()
+  return <section aria-labelledby="story-coach" data-story="coach" className="grid content-start gap-4">
+    {heading ? <StepHeading><span id="story-coach">{t('common:fromYourCoach')}</span></StepHeading>
+      : <h2 id="story-coach" className="m-0 text-[17px] font-medium text-ink">{t('common:fromYourCoach')}</h2>}
+    <div className={heading ? 'grid gap-4' : 'grid gap-3 rounded-2xl border border-line bg-surface p-5'}>
+      {name && <p className="m-0 flex items-center gap-3 text-[15px] font-medium text-ink">
+        <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border border-line bg-raised text-[12px] text-ink-2">{initials(name)}</span>
+        {t('common:coachNamed', { name })}
+      </p>}
+      <p className={`m-0 whitespace-pre-line break-words text-ink ${heading ? 'text-[20px] leading-snug' : 'text-[15px]'}`}>{one.note.trim()}</p>
+    </div>
+  </section>
+}
+
+function Finish({ onClose }: { onClose?: () => void }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  return <div className="grid gap-2">
+    <Button className="w-full" onClick={() => navigate('/player/card')}><IdCard size={16} aria-hidden="true" />{t('common:seeMyCard')}</Button>
+    {onClose && <Button variant="secondary" className="w-full" onClick={onClose}>{t('common:done')}</Button>}
+  </div>
+}
+
+/** A phone's story. Taps on the step's own controls do what they say; anywhere else, right half on, left half back. */
+export function ReportStory({ one, onClose }: { one: FamilyReport; onClose: () => void }) {
+  const { t } = useTranslation()
+  const steps = storySteps(one.note)
+  const [at, setAt] = useState(0)
+  const go = (way: 1 | -1) => setAt(now => stepAfter(now, way, steps.length))
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1) }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1) }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [steps.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tap = (e: MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button, a')) return
+    const box = e.currentTarget.getBoundingClientRect()
+    go(e.clientX - box.left < box.width / 2 ? -1 : 1)
+  }
+  const step: StoryStep = steps[at]
+  const last = at === steps.length - 1
+  return <div className="grid min-h-[70dvh] grid-rows-[auto_1fr_auto] gap-4 pb-4">
+    <ol aria-label={t('common:storyStep', { n: at + 1, total: steps.length })} className="m-0 grid list-none gap-1 p-0"
+      style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+      {steps.map((s, i) => <li key={s} aria-current={i === at ? 'step' : undefined} data-done={i <= at ? '' : undefined}
+        className={`h-1 rounded-full ${i <= at ? 'bg-ink' : 'bg-line'}`} />)}
+    </ol>
+    {/* A tap anywhere but a control moves; the keyboard and a screen reader use the arrows and the buttons below. */}
+    <div onClick={tap} data-testid="story-body" className="grid cursor-pointer select-none">
+      <div key={step} className="grid motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-4 motion-safe:duration-200">
+        {step === 'level' ? <Level one={one} /> : step === 'game' ? <Game one={one} /> : step === 'did' ? <Did one={one} /> : <Coach one={one} />}
+      </div>
+    </div>
+    <div className="grid gap-3">
+      {last && <Finish onClose={onClose} />}
+      <div className="flex justify-between">
+        <button type="button" onClick={() => go(-1)} disabled={at === 0}
+          className="sr-only rounded-md px-3 py-2 text-sm font-medium text-ink focus:not-sr-only focus-visible:ring-2 focus-visible:ring-primary">{t('common:storyBack')}</button>
+        <button type="button" onClick={() => go(1)} disabled={last}
+          className="sr-only rounded-md px-3 py-2 text-sm font-medium text-ink focus:not-sr-only focus-visible:ring-2 focus-visible:ring-primary">{t('common:storyNext')}</button>
+      </div>
+    </div>
+  </div>
+}
+
+/** A laptop's page: everything at once, in one column. */
+export function ReportPage({ one }: { one: FamilyReport }) {
+  return <div className="grid gap-6 pb-6">
+    <Level one={one} />
+    <Game one={one} heading={false} />
+    <Did one={one} heading={false} />
+    {one.note.trim() && <Coach one={one} heading={false} />}
+    <Finish />
+  </div>
+}

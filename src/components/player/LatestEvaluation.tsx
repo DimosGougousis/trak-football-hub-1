@@ -10,7 +10,8 @@ import { FamilyRows, familyH2 } from '@/components/trak/FamilyPage'
 import type { ParentAssessment } from '@/lib/parent-assessments'
 import { useSeenMarks } from '@/lib/seen-marks'
 
-const CATEGORIES = [['coachAssess:sliderWorkRate', 'work_rate'], ['coachHome:attributeTactical', 'tactical'], ['coachHome:attributeAttitude', 'attitude'],
+/** The six parts in the bars' order, with their words (TRAK-733's Moved up and Moved down follow it too). */
+export const CATEGORIES = [['coachAssess:sliderWorkRate', 'work_rate'], ['coachHome:attributeTactical', 'tactical'], ['coachHome:attributeAttitude', 'attitude'],
   ['coachHome:attributeTechnical', 'technical'], ['coachHome:attributePhysical', 'physical'], ['coachAssess:sliderCoachability', 'coachability']] as const
 
 /** The six bands as the coach's bars: the bar in the band's colour and the band's word, no number (Imad, 12 Nov). A

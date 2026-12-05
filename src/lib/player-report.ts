@@ -210,3 +210,14 @@ export function seasonColumns(reports: FamilyReport[]) {
     return [{ id: r.evaluation_id, band, step: bandStep(band), month: format(parseISO(r.report.report_day), 'LLL', { locale: dateLocale() }) }]
   }).reverse()
 }
+
+/** TRAK-733: the areas whose band went down since the last report, in the radar's order. None at the first report. */
+export const movedDown = (now: ReportRatings, before: ReportRatings | null): AttributeKey[] =>
+  before ? ATTRIBUTES.map(([key]) => key).filter(key => bandOfScore(now[key]).minScore < bandOfScore(before[key]).minScore) : []
+
+/** TRAK-733 (Player look 10/15): a report's story on a phone: Your level, Your game, What you did, then From your coach
+ *  when the coach wrote a message. */
+export type StoryStep = 'level' | 'game' | 'did' | 'coach'
+export const storySteps = (note: string): StoryStep[] => ['level', 'game', 'did', ...(note.trim() ? ['coach' as const] : [])]
+/** The step after a tap or an arrow key: on or back, within the story. */
+export const stepAfter = (at: number, way: 1 | -1, count: number) => Math.min(count - 1, Math.max(0, at + way))
