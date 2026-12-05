@@ -304,5 +304,6 @@
   "nextStep": "Next: {{step}}",
   "partOf": "Part of: {{objective}}",
   "metOnDay": "Met on {{day}}",
-  "objectiveAnswers": "Answers for {{title}}"
+  "objectiveAnswers": "Answers for {{title}}",
+  "nextReport": "Next"
 }
