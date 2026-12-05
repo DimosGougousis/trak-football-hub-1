@@ -119,20 +119,21 @@ export function PlayerFrame() {
   // bar's glass, scrims, badges) their dark set; Tailwind's dark: needs .dark, untouched.
   // The Application theme (Profile, src/lib/player-theme.ts) chooses which dark: Trak, the default, is dark Pine as
   // TRAK-723 planned it (.trak-pine); Next-gen, Hellenic Olympic and Gold are .trak-nextgen, the last two with data-palette.
-  // Light, chosen beside it in Profile (TRAK-754), turns the look's dark colours off; the rest of the look stays.
+  // Light, chosen beside it in Profile (TRAK-754): with Trak it is the same Pine look in day colours (TRAK-762, Imad,
+  // 5 Dec: .trak-pine with data-theme="light"); with the other themes it turns the look's dark colours off.
   const look = useFeature('player_look')
   const palette = usePlayerPalette()
   const playerTheme = usePlayerTheme()
-  const dark = look && playerTheme === 'dark'
+  const mode = !look ? null : playerTheme === 'dark' ? 'dark' : palette === 'trak' ? 'light' : null
   useLayoutEffect(() => {
-    if (!dark) return
+    if (!mode) return
     const root = document.documentElement
     const theme = palette === 'trak' ? 'trak-pine' : 'trak-nextgen'
     root.classList.add(theme)
-    root.dataset.theme = 'dark'
+    root.dataset.theme = mode
     if (palette === 'hellenic' || palette === 'gold') root.dataset.palette = palette
     return () => { root.classList.remove(theme); delete root.dataset.theme; delete root.dataset.palette }
-  }, [dark, palette])
+  }, [mode, palette])
   // TRAK-726: in the look the frame carries the player: his shirt number (the badge), squad and academy, and in More his
   // latest level and position. Read only where the look is on.
   const shirt = usePlayerShirt(look ? user?.id : undefined).data

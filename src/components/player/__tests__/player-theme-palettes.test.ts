@@ -11,6 +11,8 @@ import { PINE_EVENT_COLOR } from '@/lib/coach-events'
 
 const css = readFileSync(join(__dirname, '..', '..', '..', 'index.css'), 'utf8')
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ')
+// TRAK-762: the bands and event kinds are tokens, rgb(var(--t-…, r g b)); the r g b after the comma is the dark shade.
+const dark = (colour: string) => colour.match(/, (\d+ \d+ \d+)\)\)$/)![1]
 const tokens = (palette: string) => {
   const block = css.match(new RegExp(`:root\\.trak-nextgen\\[data-palette="${palette}"\\]\\s*\\{([\\s\\S]*?)\\n\\}`))?.[1] ?? ''
   return Object.fromEntries([...block.matchAll(/--t-([\w-]+):\s*(\d+ \d+ \d+);/g)].map(m => [m[1], m[2]]))
@@ -51,10 +53,10 @@ describe.each([
 
   it('the five bands and the three event kinds mark on its grounds (3 to 1), and band words read (4.5 to 1)', () => {
     for (const [word, band] of Object.entries(PINE_BANDS)) {
-      expect([word, [t.ground, t.surface].every(bg => contrast(hex(band.color), bg) >= 3)]).toEqual([word, true])
-      expect([word, [t.ground, t.surface].every(bg => contrast(hex(band.text), bg) >= 4.5)]).toEqual([word, true])
+      expect([word, [t.ground, t.surface].every(bg => contrast(dark(band.color), bg) >= 3)]).toEqual([word, true])
+      expect([word, [t.ground, t.surface].every(bg => contrast(dark(band.text), bg) >= 4.5)]).toEqual([word, true])
     }
     for (const [kind, colour] of Object.entries(PINE_EVENT_COLOR))
-      expect([kind, [t.ground, t.surface].every(bg => contrast(hex(colour), bg) >= 3)]).toEqual([kind, true])
+      expect([kind, [t.ground, t.surface].every(bg => contrast(dark(colour), bg) >= 3)]).toEqual([kind, true])
   })
 })

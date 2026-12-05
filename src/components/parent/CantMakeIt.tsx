@@ -80,11 +80,11 @@ export function CantMakeIt({ event, child, self = false, onDone, full = false }:
             <button type="button" onClick={() => { change.reset(); if (onDone) onDone(); else setWriting(false) }} className={button}>Cancel</button>
           </div>
           {refusal}
-        </> : full ? <ArcButton variant="danger" className="w-full" onClick={() => setWriting(true)}>Can't make it</ArcButton> : <>
+        </> : full ? <ArcButton variant="danger" data-cant-make-it="" className="w-full" onClick={() => setWriting(true)}>Can't make it</ArcButton> : <>
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">Everyone counts as coming. Only say if {self ? 'you' : child.name} can't.</p>
             {/* Arc's danger button (Imad, 16 Oct): the one action here that changes the default. */}
-            <ArcButton variant="danger" className="shrink-0" onClick={() => setWriting(true)}>Can't make it</ArcButton>
+            <ArcButton variant="danger" data-cant-make-it="" className="shrink-0" onClick={() => setWriting(true)}>Can't make it</ArcButton>
           </div>
         </>}
     </section>
@@ -98,7 +98,7 @@ export function CantMakeItButton({ event, child, self = false }: { event: Player
   if (event.absent || closed(event)) return null
   return <BottomSheet open={open} onOpenChange={setOpen} title="Can't make it" description={eventHeading(event)}
     aside={format(parseISO(event.date), 'EEE d MMM')} className="arc"
-    trigger={<ArcButton variant="danger" size="sm">Can't make it</ArcButton>}>
+    trigger={<ArcButton variant="danger" size="sm" data-cant-make-it="">Can't make it</ArcButton>}>
     <div className="pb-4"><CantMakeIt event={event} child={child} self={self} onDone={() => setOpen(false)} /></div>
   </BottomSheet>
 }

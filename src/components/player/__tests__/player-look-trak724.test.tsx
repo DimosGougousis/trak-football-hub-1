@@ -21,6 +21,8 @@ const tokensOf = (selector: RegExp) => Object.fromEntries([...(css.match(selecto
 const t = tokensOf(/:root\.trak-pine\s*\{([\s\S]*?)\n\}/)
 const nextgen = tokensOf(/:root\.trak-nextgen\s*\{([\s\S]*?)\n\}/)
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ')
+// TRAK-762: the bands and event kinds are tokens, rgb(var(--t-…, r g b)); the r g b after the comma is the dark shade.
+const dark = (colour: string) => colour.match(/, (\d+ \d+ \d+)\)\)$/)![1]
 
 const luminance = (rgb: string) => {
   const [r, g, b] = rgb.split(' ').map(Number).map(v => v / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
@@ -52,12 +54,12 @@ describe('TRAK-724: the dark Pine colours', () => {
 
   it('the five bands and the three event kinds mark on the dark ground (3 to 1), and band words read (4.5 to 1)', () => {
     for (const [word, band] of Object.entries(PINE_BANDS)) {
-      expect([word, passes(hex(band.color), [t.ground, t.surface], 3)]).toEqual([word, true])
-      expect([word, passes(hex(band.text), [t.ground, t.surface], 4.5)]).toEqual([word, true])
-      expect([word, contrast('0 0 0', hex(band.color)) >= 4.5]).toEqual([word, true])
+      expect([word, passes(dark(band.color), [t.ground, t.surface], 3)]).toEqual([word, true])
+      expect([word, passes(dark(band.text), [t.ground, t.surface], 4.5)]).toEqual([word, true])
+      expect([word, contrast('0 0 0', dark(band.color)) >= 4.5]).toEqual([word, true])
     }
     for (const [kind, colour] of Object.entries(PINE_EVENT_COLOR))
-      expect([kind, passes(hex(colour), [t.ground, t.surface], 3)]).toEqual([kind, true])
+      expect([kind, passes(dark(colour), [t.ground, t.surface], 3)]).toEqual([kind, true])
   })
 
   it("comes after the coach's laptop grey, so it wins over it", () => {

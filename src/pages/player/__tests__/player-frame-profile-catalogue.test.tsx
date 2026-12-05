@@ -83,8 +83,9 @@ describe('Profile: a catalogue of options', () => {
     expect(within(mode).getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')
     await waitFor(() => expect(html()).toHaveClass('trak-pine'))
     await userEvent.click(within(mode).getByRole('button', { name: 'Light' }))
-    await waitFor(() => expect(html()).not.toHaveClass('trak-pine'))
-    expect(html().dataset.theme).toBeUndefined()
+    // TRAK-762: with the Trak theme, Light is the same Pine look in day colours.
+    await waitFor(() => expect(html().dataset.theme).toBe('light'))
+    expect(html()).toHaveClass('trak-pine')
     expect(localStorage.getItem('trak.player-theme')).toBe('light')
     expect(within(mode).getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Application theme' })).getByRole('radio', { name: /Gold/ }))
