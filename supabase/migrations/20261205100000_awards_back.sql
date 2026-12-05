@@ -31,15 +31,17 @@ ALTER TABLE public.recognition_awards
 CREATE INDEX recognition_awards_event_id_idx ON public.recognition_awards(event_id);
 
 -- A match of the player's squad, by the same rule as matches_for_player (20261204180000). Checked when an award is
--- written with a match, or its type or match changes, so departure and deletion maintenance never trips it.
+-- written with a match, or its type, player or match changes, so departure and deletion maintenance never trips it.
+-- A match deleted under its award (ON DELETE SET NULL, as when an account is deleted) leaves the award without one.
 CREATE OR REPLACE FUNCTION trak_private.award_names_its_match()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = ''
 AS $fn$
 BEGIN
-  IF TG_OP = 'UPDATE' AND NEW.event_id IS NOT DISTINCT FROM OLD.event_id
-     AND NEW.award_type IS NOT DISTINCT FROM OLD.award_type THEN
+  IF TG_OP = 'UPDATE' AND NEW.award_type IS NOT DISTINCT FROM OLD.award_type
+     AND NEW.squad_player_id IS NOT DISTINCT FROM OLD.squad_player_id
+     AND (NEW.event_id IS NOT DISTINCT FROM OLD.event_id OR NEW.event_id IS NULL) THEN
     RETURN NEW;
   END IF;
   IF NEW.award_type = 'player_of_match' AND NEW.event_id IS NULL THEN

@@ -171,10 +171,17 @@ RESET ROLE;
 SELECT pg_temp.aw_check((SELECT count(*) FROM public.recognition_awards WHERE id IN (pg_temp.aw(60),pg_temp.aw(61),pg_temp.aw(62)))=3,
   '4 every award is still there');
 
+-- ── 8. Deleting a match never fails on its award ───────────────────────────
+-- An account's deletion deletes its events; Player of the match stays, without its match (ON DELETE SET NULL).
+SELECT pg_temp.aw_check(pg_temp.aw_refused(format('DELETE FROM public.coach_calendar_events WHERE id=%L',pg_temp.aw(50)),NULL),
+  '8 a match with a Player of the match can still be deleted');
+SELECT pg_temp.aw_check((SELECT event_id IS NULL FROM public.recognition_awards WHERE id=pg_temp.aw(61)),
+  '8 its award stays, without its match');
+
 DO $$ DECLARE failures text; total integer;
 BEGIN
  SELECT count(*) INTO total FROM pg_temp.aw_results;
- IF total <> 31 THEN RAISE EXCEPTION 'Awards: % checks ran; expected 31', total; END IF;
+ IF total <> 33 THEN RAISE EXCEPTION 'Awards: % checks ran; expected 33', total; END IF;
  SELECT string_agg(label, E'\n') INTO failures FROM pg_temp.aw_results WHERE NOT ok;
  IF failures IS NOT NULL THEN RAISE EXCEPTION 'Awards checks failed:%', E'\n' || failures; END IF;
  RAISE NOTICE 'Awards: % of % passed', total, total;
