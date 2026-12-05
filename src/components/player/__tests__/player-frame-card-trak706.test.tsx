@@ -32,6 +32,7 @@ function backend(reports: Record<string, unknown>[]) {
     table('profiles', [{ id: 'p', user_id: me.id, role: 'player', full_name: 'Rivaldo' }]),
     table('player_details', [{ current_club: null, age_group: 'U18' }]),
     table('squad_players', [{ id: 'sq-706', coach_user_id: 'coach-706', age_group: 'U18', status: 'active', shirt_number: 10 }]),
+    table('recognition_awards', []), // TRAK-747: My card reads the player's awards
     table('matches', []), table('coach_assessments', []), table('game_for_family', []), table('game_review_for_family', []),
     table('game_for_player', []), table('event_absences', []), table('report_for_player', reports),
     rpcRows('matches_for_player', []),
