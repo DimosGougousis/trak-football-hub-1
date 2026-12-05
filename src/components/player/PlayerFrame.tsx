@@ -1,12 +1,13 @@
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, ChartColumn, ChevronLeft, ChevronRight, Ellipsis, House, IdCard, TrendingUp, UserRound, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ChartColumn, ChevronLeft, ChevronRight, Ellipsis, House, IdCard, UserRound, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { SidebarRail } from '@/components/arc/blocks/sidebar-rail/sidebar-rail'
 import { GlassTabBar } from '@/components/arc/glass-tabbar/glass-tabbar'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Avatar } from '@/components/arc/avatar/avatar'
 import { PitchIcon } from '@/components/icons/PitchIcon'
+import { PlayerRunIcon } from '@/components/icons/PlayerRunIcon'
 import { PageTitle } from '@/components/coach/PageTop'
 import { PlayerHomeBell } from '@/components/player/PlayerAlertsBell'
 import { FamilyLook, useFamilyAcademy, type FramePage } from '@/components/trak/FamilyFrame'
@@ -35,11 +36,12 @@ export type PlayerSectionId = 'home' | 'events' | 'development' | 'matches' | 's
 
 type Section = { id: PlayerSectionId; path: string; word: 'home' | 'events' | 'development' | 'matches' | 'stats' | 'myCard' | 'profile'; Icon: LucideIcon | typeof PitchIcon }
 
-/** The seven sections, in the menu's order. Matches keeps Trak's pitch (TRAK-265) and Events its calendar. */
+/** The seven sections, in the menu's order. Matches keeps Trak's pitch (TRAK-265) and Events its calendar;
+ *  Development is a little player running onto the ball (TRAK-766). */
 export const PLAYER_SECTIONS: Section[] = [
   { id: 'home', path: '/player/home', word: 'home', Icon: House },
   { id: 'events', path: '/player/events', word: 'events', Icon: CalendarDays },
-  { id: 'development', path: '/player/development', word: 'development', Icon: TrendingUp },
+  { id: 'development', path: '/player/development', word: 'development', Icon: PlayerRunIcon },
   { id: 'matches', path: '/player/matches', word: 'matches', Icon: PitchIcon },
   { id: 'stats', path: '/player/stats', word: 'stats', Icon: ChartColumn },
   { id: 'card', path: '/player/card', word: 'myCard', Icon: IdCard },
