@@ -1,6 +1,6 @@
 /**
- * TRAK-746 (Awards 3/5, index TRAK-743): Player of the match on a played match's Evaluation tab, once the result is
- * saved, where the academy's awards switch is on. The coach selects one of the players in the match; the card then says
+ * TRAK-746 (Awards 3/5, index TRAK-743): Player of the match on a played match's Evaluation tab, once the evaluation is
+ * published (Tarek, 5 Dec: not on a draft), where the academy's awards switch is on. The coach selects one of the players in the match; the card then says
  * who, and Change moves the same award (one per match). Switch off: the match page is as today. Test people are named
  * after footballers.
  */
@@ -149,14 +149,8 @@ describe('TRAK-746: Player of the match on the Evaluation tab', { timeout: 30_00
     expect(within(region).getByRole('combobox', { name: 'Player' })).toBeInTheDocument()
   })
 
-  it('shows once the result is saved, before publishing too', async () => {
-    evaluation = { ...EVALUATION, published_at: null }
-    renderApp('/coach/matches/g1?tab=evaluation')
-    expect(await card()).toBeInTheDocument()
-  })
-
-  it('not before the result is saved', async () => {
-    evaluation = null
+  it.each([['a saved draft', { ...EVALUATION, published_at: null }], ['nothing saved', null]])('not before publishing: %s', async (_case, saved) => {
+    evaluation = saved
     renderApp('/coach/matches/g1?tab=evaluation')
     expect(await screen.findByRole('button', { name: 'Next: Player evaluation' }, { timeout: 8000 })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Player of the match' })).toBeNull()

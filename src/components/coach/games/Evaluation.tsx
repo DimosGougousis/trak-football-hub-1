@@ -173,8 +173,6 @@ export function Evaluation({ game, opensAt, who, plans, planGoals, form, draft, 
         {step > 0 && <Button variant="secondary" onClick={() => onStep(step - 1)}>{t('common:back')}</Button>}
         {step < 2 && <Button className="ml-auto" onClick={() => onStep(step + 1)}>{next(step)}</Button>}
       </div>
-      {/* TRAK-746: once the result is saved, before publishing too. */}
-      {savedAt && <PlayerOfTheMatch eventId={game.id} players={listed} />}
     </div>
   )
 }
