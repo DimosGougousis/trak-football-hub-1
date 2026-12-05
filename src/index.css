@@ -411,6 +411,52 @@
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image: linear-gradient(180deg, rgb(var(--t-ground) / 0.35) 0%, rgb(var(--t-ground) / 0.55) 45%, rgb(var(--t-ground) / 0.96) 100%);
 }
+/* TRAK-762 (Imad, 5 Dec): Light with the Trak theme is the same Pine look in day colours. PlayerFrame sets
+   data-theme="light" beside .trak-pine; fonts, kit lettering, corners and layout stay. Mist ground, white cards, pine
+   words and main button; "you" stays orange. W, D and L take white letters (--t-on-bright). The bands and event kinds
+   are tokens here (PINE_BANDS in src/lib/types.ts, PINE_EVENT_COLOR in src/lib/coach-events.ts), with the dark values
+   as their fallbacks: a band's colour marks a bar or dot (3:1 or more on the ground), its -text is the word written in
+   colour (4.5:1 or more on the ground, a card and a box). player-look-light-pine-trak762.test.tsx checks them. */
+:root.trak-pine[data-theme="light"] {
+  color-scheme: light;
+  --t-ground: 238 242 236; --t-surface: 255 255 255; --t-raised: 227 234 228; --t-rail: 255 255 255;
+  --t-ink: 20 61 48; --t-ink-2: 74 102 89; --t-ink-3: 83 110 97;
+  --t-line: 211 221 214; --t-line-soft: 230 236 231; --t-line-strong: 111 136 124;
+  --t-brand: 20 61 48; --t-on-brand: 238 242 236;
+  --t-you: 255 107 53; --t-on-you: 15 46 36;
+  --t-danger: 185 28 28; --t-success: 17 107 57; --t-pitch: 20 61 48; --t-info: 29 78 216;
+  --t-warning: 146 64 14; --t-attention: 176 120 0; --t-orange: 154 52 18;
+  --t-on-bright: 255 255 255;
+  --t-band-exceptional: 109 40 217; --t-band-exceptional-text: 109 40 217;
+  --t-band-good: 21 128 61; --t-band-good-text: 22 101 52;
+  --t-band-steady: 176 120 0; --t-band-steady-text: 138 90 0;
+  --t-band-developing: 217 80 11; --t-band-developing-text: 178 63 6;
+  --t-band-difficult: 220 38 38; --t-band-difficult-text: 185 28 28;
+  --t-event-training: 77 140 15; --t-event-match: 105 21 194; --t-event-other: 11 127 124;
+  --background: 100 18.7% 93.7%; --foreground: 161 50.6% 15.9%;
+  --card: 0 0% 100%; --card-foreground: 161 50.6% 15.9%;
+  --popover: 0 0% 100%; --popover-foreground: 161 50.6% 15.9%;
+  --primary: 161 50.6% 15.9%; --primary-foreground: 100 18.7% 93.7%;
+  --secondary: 128.6 14.3% 90.4%; --secondary-foreground: 161 50.6% 15.9%;
+  --muted: 128.6 14.3% 90.4%; --muted-foreground: 152.1 15.9% 34.5%;
+  --accent: 161 50.6% 15.9%; --accent-foreground: 100 18.7% 93.7%;
+  --destructive: 0 73.7% 41.8%; --destructive-foreground: 0 0% 100%;
+  --border: 138 12.8% 84.7%; --input: 151.2 10.1% 48.4%; --ring: 161 50.6% 15.9%;
+}
+/* The event photo stays dark in the day look, so the white time and the buttons on it keep their contrast; its event
+   dot takes the dark shade. */
+:root.trak-pine[data-theme="light"] [data-event-photo] {
+  --t-ground: 20 61 48; --t-surface: 28 74 59; --t-raised: 40 89 74;
+  --t-ink: 243 246 241; --t-ink-2: 168 194 182; --t-ink-3: 184 207 196;
+  --t-line: 55 96 83; --t-line-soft: 46 88 75; --t-line-strong: 130 160 148;
+  --t-brand: 238 242 236; --t-on-brand: 20 61 48;
+  --t-event-training: 127 212 33; --t-event-match: 180 140 255; --t-event-other: 45 212 209;
+}
+/* Can't make it (Arc's danger button, marked data-cant-make-it in CantMakeIt.tsx) is a pale red pill with red words,
+   so it shows on a white card; on the photo it stays white with red words. */
+:root.trak-pine[data-theme="light"] [data-cant-make-it]:not(:disabled) { color: rgb(185 28 28); background: rgb(251 228 228); border-color: rgb(251 228 228); }
+:root.trak-pine[data-theme="light"] [data-cant-make-it]:hover:not(:disabled) { border-color: rgb(185 28 28); }
+:root.trak-pine[data-theme="light"] [data-event-photo] [data-cant-make-it]:not(:disabled) { background: rgb(255 255 255); border-color: rgb(255 255 255); }
 /* The player look (index TRAK-723): the player frame in the next-gen obsidian and mint-teal, behind the academy's
    player_look switch, when the Application theme is Next-gen, Hellenic Olympic or Gold
    (docs/superpowers/specs/2026-12-04-player-nextgen-look-design.md). Trak, the default, is .trak-pine above.

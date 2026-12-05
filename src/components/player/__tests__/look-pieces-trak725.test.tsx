@@ -12,6 +12,13 @@ import type { Progress } from '@/lib/objective-progress'
 const look = vi.hoisted(() => ({ on: false }))
 vi.mock('@/components/trak/parked', async original => ({ ...(await original<object>()), useFeature: () => look.on }))
 afterEach(() => { cleanup(); look.on = false })
+// TRAK-762: the look's band colours are tokens, rgb(var(--t-band-…, r g b)), which jsdom drops from a style; here they
+// are their dark shades written plainly, so the bar's colour can be read.
+vi.mock('@/lib/types', async original => {
+  const actual = await original<typeof import('@/lib/types')>()
+  const plain = (colour: string) => `#${colour.match(/, (\d+) (\d+) (\d+)\)\)$/)!.slice(1).map(v => Number(v).toString(16).padStart(2, '0')).join('')}`
+  return { ...actual, PINE_BANDS: Object.fromEntries(Object.entries(actual.PINE_BANDS).map(([word, b]) => [word, { color: plain(b.color), text: plain(b.text) }])) }
+})
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
 const filled = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-filled]')]

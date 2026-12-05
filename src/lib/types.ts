@@ -44,14 +44,18 @@ export const BANDS: BandConfig[] = [
   { word: 'Difficult',   color: '#DC2626', text: '#B91C1C', bg: '#FEE2E2', border: '#991B1B', ink: '#FFFFFF', minScore: 0 },
 ]
 
-/** TRAK-724: the five bands in the player frame's dark Pine look. `color` fills a pill or marks a bar (3:1 or more on
- *  the page and on a card), with black words on it; `text` is the word written in colour (4.5:1 or more on both). */
+/** TRAK-724: the five bands in the player frame's Pine look. `color` fills a pill or marks a bar (3:1 or more on the
+ *  page and on a card); `text` is the word written in colour (4.5:1 or more on both). TRAK-762: they are tokens, so
+ *  Light with the Trak theme gives their day shades (src/index.css); the fallback is the dark shade, as before, which
+ *  .trak-nextgen uses too. */
+const pineBand = (token: string, color: string, text: string) =>
+  ({ color: `rgb(var(--t-band-${token}, ${color}))`, text: `rgb(var(--t-band-${token}-text, ${text}))` })
 export const PINE_BANDS: Record<'Exceptional' | 'Good' | 'Steady' | 'Developing' | 'Difficult', { color: string; text: string }> = {
-  Exceptional: { color: '#A78BFA', text: '#C4B5FD' },
-  Good:        { color: '#3CCB6C', text: '#3CCB6C' },
-  Steady:      { color: '#F2B81C', text: '#F2B81C' },
-  Developing:  { color: '#FB923C', text: '#FDBA74' },
-  Difficult:   { color: '#F26D6D', text: '#FCA5A5' },
+  Exceptional: pineBand('exceptional', '167 139 250', '196 181 253'),
+  Good:        pineBand('good', '60 203 108', '60 203 108'),
+  Steady:      pineBand('steady', '242 184 28', '242 184 28'),
+  Developing:  pineBand('developing', '251 146 60', '253 186 116'),
+  Difficult:   pineBand('difficult', '242 109 109', '252 165 165'),
 }
 
 /** TRAK-189: each band's colour by name, from BANDS, for the few places that
