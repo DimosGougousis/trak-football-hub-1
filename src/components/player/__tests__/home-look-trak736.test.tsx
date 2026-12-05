@@ -2,6 +2,7 @@
  * TRAK-736 (Player look 13/15): with player_frame and player_look on, Home leads with what's next. The next match leads
  * on the stadium photo; with none coming, the next event of any kind on its own photo; with nothing coming, no lead.
  * From Coach lists what's waiting (an unopened report, a task not answered), and is left out with nothing waiting.
+ * TRAK-763: the week picker left Home for Events.
  * Test people are footballers.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -68,6 +69,9 @@ describe('TRAK-736: what leads Home', () => {
     const tonight = screen.getByRole('region', { name: 'Tonight' })
     expect(within(tonight).getByRole('article', { name: 'Finishing' })).toBeInTheDocument()
     expect(!!(lead.compareDocumentPosition(tonight) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    // TRAK-763: no week picker on Home; it's at the top of Events.
+    await screen.findByRole('region', { name: 'Your season' })
+    expect(screen.queryByText('This week')).toBeNull()
   }, 15_000)
 
   it('only a training coming: it leads, on the training ground', async () => {
@@ -82,9 +86,11 @@ describe('TRAK-736: what leads Home', () => {
   }, 15_000)
 
   it('nothing coming: no lead', async () => {
+    // A task, so From Coach shows once Home has worked out its day.
+    tasks = [TASK]
     renderApp('/player/home')
     await screen.findByRole('region', { name: 'Your season' }, { timeout: 8000 })
-    await screen.findByText('This week')
+    await screen.findByRole('region', { name: /From Coach Xabi Alonso/ }, { timeout: 8000 })
     expect(screen.queryByRole('region', { name: 'Next match' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Next' })).toBeNull()
     expect(document.querySelector('[data-event-photo]')).toBeNull()
@@ -115,9 +121,11 @@ describe('TRAK-736: From Coach', () => {
 
   it('nothing waiting: no From Coach', async () => {
     tasks = [{ ...TASK, answered: true }]
+    // A training, so its lead shows once Home has worked out its day.
+    events = [TRAINING]
     renderApp('/player/home')
     await screen.findByRole('region', { name: 'Your season' }, { timeout: 8000 })
-    await screen.findByText('This week')
+    await screen.findByRole('region', { name: 'Next' }, { timeout: 8000 })
     expect(screen.queryByRole('region', { name: /^From / })).toBeNull()
   }, 15_000)
 })

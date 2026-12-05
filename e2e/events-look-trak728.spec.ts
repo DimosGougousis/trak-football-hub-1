@@ -3,7 +3,8 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 // TRAK-728 (Player look 5/15, index TRAK-723): with player_frame and player_look on, Events is a fixture list, in a real
 // browser on a phone (390×844) and a laptop (1440×900): Coming up day by day, each row's start in kit lettering with
 // the times lined up, a match "at" the opponent with where you start, your answer on each row (Can't make it, or the
-// reason and Undo); then the month with its key; "In your calendar" at the foot. One column at both sizes (TRAK-752).
+// reason and Undo); "In your calendar" at the foot. One column at both sizes (TRAK-752). TRAK-763: the week picker on top
+// (This week, the key, today chosen), Coming up from tomorrow under it, and no month.
 // Switch off: TRAK-699's spec. Production build, synthetic intercepted backend. Footballers' names.
 const PLAYER = '97728000-0000-4000-8000-000000000001'
 const ORIGIN = 'http://127.0.0.1:4189'
@@ -11,6 +12,7 @@ const iso = (days: number) => { const d = new Date(); d.setDate(d.getDate() + da
 const event = (id: string, days: number, title: string | null, over: Record<string, unknown> = {}) =>
   ({ id, event_type: 'training', title, event_date: iso(days), start_time: '17:30:00', status: 'scheduled', sequence: 1, venue: 'Pitch 2', ...over })
 const EVENTS = [
+  event('ev-0', 0, 'Rondos', { start_time: '23:30:00' }),
   event('ev-1', 1, 'Transition games'),
   event('ev-2', 2, null, { event_type: 'match', opponent: 'Palm City', home_away: 'away', start_time: '16:00:00', meet_time: '15:00:00', venue: 'Palm City Sports Ground' }),
   event('ev-3', 3, 'Crossing and finishing', { venue: 'Pitch 1' }),
@@ -74,7 +76,7 @@ async function open(page: Page, context: BrowserContext, width: number, height: 
 }
 
 for (const [width, height, label] of [[390, 844, 'phone'], [1440, 900, 'laptop']] as const) {
-  test(`${label}: a fixture list day by day, your answer on each row, the month with its key, In your calendar`, async ({ page, context }, info) => {
+  test(`${label}: the week picker, then a fixture list day by day with your answer on each row, In your calendar`, async ({ page, context }, info) => {
     const { unexpected, errors } = await open(page, context, width, height)
     const coming = page.getByRole('region', { name: 'Coming up', exact: true })
     const training = coming.getByRole('article', { name: 'Transition games' })
@@ -100,12 +102,19 @@ for (const [width, height, label] of [[390, 844, 'phone'], [1440, 900, 'laptop']
     await expect(away.getByText("You can't make it, school")).toBeVisible()
     await expect(away.getByRole('button', { name: 'Undo' })).toBeVisible()
 
-    // Then the month, under Coming up at both sizes, with its key; the calendar row at the foot.
-    const month = page.getByRole('region', { name: 'Month', exact: true })
-    await expect(month.getByRole('list', { name: 'Key' })).toContainText('Cancelled')
-    const [c, m] = [await coming.boundingBox(), await month.boundingBox()]
-    expect(m!.y).toBeGreaterThan(c!.y + c!.height - 1)
-    await expect(page.getByRole('link', { name: 'In your calendar' })).toHaveAttribute('href', '/settings#calendar')
+    // TRAK-763: the week picker above Coming up at both sizes, with its key and today's event as a row; today's event
+    // isn't in Coming up again. No month. The calendar row at the foot.
+    const week = page.locator('section', { has: page.getByRole('heading', { name: 'This week' }) })
+    await expect(week).toContainText('TrainingMatch')
+    await expect(week.getByRole('article', { name: 'Rondos' })).toBeVisible()
+    await expect(coming.getByRole('article', { name: 'Rondos' })).toHaveCount(0)
+    const [w, c] = [await week.boundingBox(), await coming.boundingBox()]
+    expect(c!.y).toBeGreaterThan(w!.y + w!.height - 1)
+    expect(Math.round(c!.x)).toBe(Math.round(w!.x))
+    await expect(page.getByRole('region', { name: 'Month', exact: true })).toHaveCount(0)
+    const calendar = page.getByRole('link', { name: 'In your calendar' })
+    await expect(calendar).toHaveAttribute('href', '/settings#calendar')
+    expect((await calendar.boundingBox())!.y).toBeGreaterThan(c!.y + c!.height - 1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
     await page.screenshot({ path: info.outputPath(`events-look-on-${label}.png`), fullPage: true })
 
