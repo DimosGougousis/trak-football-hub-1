@@ -3,6 +3,7 @@ import { format, parseISO } from 'date-fns'
 import { Award, Crown, Medal, Star, Target, TrendingUp, Trophy, type LucideIcon } from 'lucide-react'
 import { supabase } from '@/integrations/supabase/client'
 import { toPlayerEvent } from '@/lib/player-events'
+import { useTranslation } from '@/lib/i18n'
 
 /* TRAK-747 (Awards 4/5, index TRAK-743): the player's own awards for My card, newest first. Read through the player's
    roster rows ("Family reads awards only with consent" already allows it). A Player of the match names its match through
@@ -17,7 +18,14 @@ export type AwardType = keyof typeof AWARD_ICON
 export const isAwardType = (type: string): type is AwardType => Object.prototype.hasOwnProperty.call(AWARD_ICON, type)
 export const awardIcon = (type: string): LucideIcon => (isAwardType(type) ? AWARD_ICON[type] : Award)
 
-export type PlayerAward = { id: string; type: string; why: string | null; match: string | null }
+/** An award's name in the language showing; a type Trak doesn't know is "Award". */
+export function useAwardName() {
+  const { t } = useTranslation()
+  return (type: string) => (isAwardType(type) ? t(`common:award_${type}`) : t('common:award'))
+}
+
+/** TRAK-748: `at` and `coach` (the name the coach gave it under) are for the bell. */
+export type PlayerAward = { id: string; type: string; why: string | null; match: string | null; at: string | null; coach: string | null }
 
 /** "vs Lakeside Athletic, 28 Nov", as My card names its best match. */
 const matchName = (row: Record<string, unknown>) => {
@@ -29,7 +37,7 @@ const matchName = (row: Record<string, unknown>) => {
 
 export async function fetchPlayerAwards(userId: string, signal: AbortSignal): Promise<PlayerAward[]> {
   const { data, error } = await supabase.from('recognition_awards')
-    .select('id, award_type, awarded_for, created_at, event_id, squad_players!inner(linked_player_id)')
+    .select('id, award_type, awarded_for, created_at, event_id, coach_name_snapshot, squad_players!inner(linked_player_id)')
     .eq('squad_players.linked_player_id', userId)
     .order('created_at', { ascending: false }).order('id', { ascending: false })
     .abortSignal(signal)
@@ -43,7 +51,7 @@ export async function fetchPlayerAwards(userId: string, signal: AbortSignal): Pr
     matches = new Map((events.data ?? []).map(row => matchName(row as Record<string, unknown>)).filter(pair => !!pair))
   }
   return rows.map(r => ({ id: r.id, type: r.award_type, why: r.awarded_for?.trim() || null,
-    match: r.event_id ? matches.get(r.event_id) ?? null : null }))
+    match: r.event_id ? matches.get(r.event_id) ?? null : null, at: r.created_at, coach: r.coach_name_snapshot?.trim() || null }))
 }
 
 export const usePlayerAwards = (userId: string | undefined) => useQuery({

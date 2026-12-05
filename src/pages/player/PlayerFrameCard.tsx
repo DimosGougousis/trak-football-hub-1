@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ArrowRight, ChevronRight } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { MobileShell } from '@/components/trak'
@@ -16,7 +16,7 @@ import { useTrainingAttendance, type Attendance } from '@/components/player/Seas
 import { markOpened, openedAt } from '@/lib/games/news'
 import { seasonYears, useMySeason } from '@/lib/my-season'
 import { againstOf, matchDay, matchTitle, seasonTotals, usePlayerMatches, type PlayerMatch } from '@/lib/player-matches'
-import { awardIcon, isAwardType, usePlayerAwards, type PlayerAward } from '@/lib/player-awards'
+import { awardIcon, useAwardName, usePlayerAwards, type PlayerAward } from '@/lib/player-awards'
 import { bandChange, overallOf, ratingsOn, reportMonth, reportSummary, useFamilyReports, type FamilyReport } from '@/lib/player-report'
 import { useTranslation } from '@/lib/i18n'
 import { usePlayerShirt } from '@/lib/player-shirt'
@@ -90,10 +90,6 @@ function Back({ matches, training, awards }: { matches: PlayerMatch[]; training:
   </dl>
 }
 
-function useAwardName() {
-  const { t } = useTranslation()
-  return (type: string) => (isAwardType(type) ? t(`common:award_${type}`) : t('common:award'))
-}
 
 /** TRAK-747: one award as the proposal's badge: its icon, its name and why it was given; Player of the match names its
  *  match. */
@@ -114,6 +110,15 @@ function AwardRow({ award }: { award: PlayerAward }) {
  *  the card alone; loading, none and a failed read are the frame's Section. */
 function Awards({ read }: { read: SectionRead<PlayerAward[]> }) {
   const { t } = useTranslation()
+  // TRAK-748: the bell's award opens My card here (/player/card#awards), once the awards are in. A frame later, so the
+  // page's own scroll on arriving doesn't undo it.
+  const { hash, key } = useLocation()
+  const ready = read.data !== undefined || read.isError
+  useEffect(() => {
+    if (hash !== '#awards' || !ready) return
+    const frame = requestAnimationFrame(() => document.getElementById('awards')?.scrollIntoView?.({ block: 'start' }))
+    return () => cancelAnimationFrame(frame)
+  }, [hash, key, ready])
   return <section aria-labelledby="awards" className="grid gap-3">
     <h2 id="awards" className={`${familyH2} m-0`}>{t('common:awards')}</h2>
     <Section read={read} what={t('common:yourAwards')} empty={t('common:firstAwardWaiting')}>
@@ -157,7 +162,9 @@ function LookCard({ who, latest, matches, awards }: { who: Who; latest?: FamilyR
 function MyCard({ who, latest, matches, training, readerId, look, awards }: { who: Who; latest: FamilyReport; matches: PlayerMatch[]; training: Attendance; readerId: string; look: boolean; awards?: SectionRead<PlayerAward[]> }) {
   const { t } = useTranslation()
   // Decided once, on arriving: marking it shown below mustn't swap it for the card before the player moves on.
-  const [reveal, setReveal] = useState(() => cardUpdateDue(readerId, latest))
+  // TRAK-748: not when the bell opens My card at its Awards; it waits for the next visit.
+  const { hash } = useLocation()
+  const [reveal, setReveal] = useState(() => hash !== '#awards' && cardUpdateDue(readerId, latest))
   const [back, setBack] = useState(false)
   useEffect(() => { if (reveal) markOpened(readerId, readerId, 'card', latest.evaluation_id) }, [reveal, readerId, latest.evaluation_id])
   const change = bandChange(latest.report)
