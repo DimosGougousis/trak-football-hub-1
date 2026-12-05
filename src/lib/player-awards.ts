@@ -1,0 +1,61 @@
+import { useQuery } from '@tanstack/react-query'
+import { format, parseISO } from 'date-fns'
+import { Award, Crown, Medal, Star, Target, TrendingUp, Trophy, type LucideIcon } from 'lucide-react'
+import { supabase } from '@/integrations/supabase/client'
+import { toPlayerEvent } from '@/lib/player-events'
+import { useTranslation } from '@/lib/i18n'
+
+/* TRAK-747 (Awards 4/5, index TRAK-743): the player's own awards for My card, newest first. Read through the player's
+   roster rows ("Family reads awards only with consent" already allows it). A Player of the match names its match through
+   the family's read of events (child_events, as games/news.ts), so it is named even before the coach shares the match's
+   evaluation. Only why it was given is shown, never the coach's note. */
+
+export const AWARD_ICON = {
+  player_of_match: Star, player_of_week: Trophy, player_of_month: Medal, player_of_season: Crown,
+  most_improved: TrendingUp, top_scorer: Target,
+} satisfies Record<string, LucideIcon>
+export type AwardType = keyof typeof AWARD_ICON
+export const isAwardType = (type: string): type is AwardType => Object.prototype.hasOwnProperty.call(AWARD_ICON, type)
+export const awardIcon = (type: string): LucideIcon => (isAwardType(type) ? AWARD_ICON[type] : Award)
+
+/** An award's name in the language showing; a type Trak doesn't know is "Award". */
+export function useAwardName() {
+  const { t } = useTranslation()
+  return (type: string) => (isAwardType(type) ? t(`common:award_${type}`) : t('common:award'))
+}
+
+/** TRAK-748: `at` and `coach` (the name the coach gave it under) are for the bell. */
+export type PlayerAward = { id: string; type: string; why: string | null; match: string | null; at: string | null; coach: string | null }
+
+/** "vs Lakeside Athletic, 28 Nov", as My card names its best match. */
+const matchName = (row: Record<string, unknown>) => {
+  const e = toPlayerEvent(row)
+  if (!e) return null
+  const name = e.opponent ? `${e.homeAway === 'away' ? 'at' : 'vs'} ${e.opponent}` : e.title?.trim() || 'Match'
+  return [e.id, `${name}, ${format(parseISO(e.date), 'd MMM')}`] as const
+}
+
+export async function fetchPlayerAwards(userId: string, signal: AbortSignal): Promise<PlayerAward[]> {
+  const { data, error } = await supabase.from('recognition_awards')
+    .select('id, award_type, awarded_for, created_at, event_id, coach_name_snapshot, squad_players!inner(linked_player_id)')
+    .eq('squad_players.linked_player_id', userId)
+    .order('created_at', { ascending: false }).order('id', { ascending: false })
+    .abortSignal(signal)
+  if (error) throw error
+  const rows = data ?? []
+  const ids = [...new Set(rows.map(r => r.event_id).filter((id): id is string => !!id))]
+  let matches = new Map<string, string>()
+  if (ids.length) {
+    const events = await supabase.rpc('child_events', { p_child: userId }).in('id', ids).abortSignal(signal)
+    if (events.error) throw events.error
+    matches = new Map((events.data ?? []).map(row => matchName(row as Record<string, unknown>)).filter(pair => !!pair))
+  }
+  return rows.map(r => ({ id: r.id, type: r.award_type, why: r.awarded_for?.trim() || null,
+    match: r.event_id ? matches.get(r.event_id) ?? null : null, at: r.created_at, coach: r.coach_name_snapshot?.trim() || null }))
+}
+
+export const usePlayerAwards = (userId: string | undefined) => useQuery({
+  queryKey: ['player-awards', userId],
+  queryFn: ({ signal }) => fetchPlayerAwards(userId!, signal),
+  enabled: !!userId,
+})

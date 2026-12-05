@@ -1,0 +1,77 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { supabase } from '@/integrations/supabase/client'
+import { useAuth } from '@/contexts/AuthContext'
+import { Button } from '@/components/arc/button/button'
+import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
+import { Select } from '@/components/arc/select/select'
+import { useSquadRoster } from '@/components/coach/squad/useSquadRoster'
+import { useCoachSquad } from '@/lib/coach-squad'
+import { AWARD_ICON, type AwardType } from '@/lib/player-awards'
+import { useTranslation } from '@/lib/i18n'
+
+/* TRAK-745 (Awards 2/5, index TRAK-743): Create › Give an award, where the academy's awards switch is on. The coach
+   selects a player in one of their squads and an award, and may say why and add a note to the player. Player of the
+   match isn't offered: it is given on a played match's Evaluation tab (Imad, 5 Dec). The database checks the rest
+   (TRAK-744); a player waiting for consent isn't offered, since it would refuse them. */
+const FROM_CREATE = (Object.keys(AWARD_ICON) as AwardType[]).filter(type => type !== 'player_of_match')
+const field = 'w-full rounded-xl border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-primary'
+
+export function GiveAwardForm({ className, onGiven }: { className?: string; onGiven: () => void }) {
+  const { t } = useTranslation()
+  const { user, profile } = useAuth()
+  const roster = useSquadRoster({ everySquad: true })
+  const picked = useCoachSquad(user?.id).squad
+  const [squadPick, setSquadPick] = useState<string>()
+  const squad = squadPick ?? picked ?? roster.squads[0] ?? ''
+  const [player, setPlayer] = useState('')
+  const [type, setType] = useState<AwardType>('player_of_week')
+  const [why, setWhy] = useState('')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [giving, setGiving] = useState(false)
+
+  const players = roster.players.filter(p => p.status === 'active' && p.age_group?.trim() === squad && !roster.consentPending.has(p.id))
+  const change = <T,>(set: (value: T) => void) => (value: T) => { set(value); setError(null) }
+
+  const give = async () => {
+    if (!player) { setError(t('coachTasks:needPlayer')); return }
+    if (!user || giving) return
+    setGiving(true)
+    const { error: failed } = await supabase.from('recognition_awards').insert({
+      coach_user_id: user.id, coach_name_snapshot: profile?.full_name ?? null, squad_player_id: player, award_type: type,
+      awarded_for: why.trim() || null, note: note.trim() || null,
+    })
+    setGiving(false)
+    if (failed) { setError(t('coachTasks:couldntGiveAward')); return }
+    toast.success(t('coachTasks:awardGiven'))
+    onGiven()
+  }
+
+  return (
+    <div className={className}>
+      {roster.squads.length >= 2 && <div className="arc-trak-field grid gap-1.5">
+        <span aria-hidden="true">{t('nav:squad')}</span>
+        <SegmentedControl label={t('nav:squad')} value={squad} onValueChange={change(v => { setSquadPick(v); setPlayer('') })}
+          options={roster.squads.map(s => ({ value: s, label: s }))} />
+      </div>}
+      {/* The small field label as Send a task has it; Select's own label stays for screen readers. */}
+      <div className="arc-trak-field grid gap-1.5 [&>div>label]:sr-only">
+        <span aria-hidden="true">{t('coachTasks:player')}</span>
+        <Select label={t('coachTasks:player')} value={player} onValueChange={change(setPlayer)} placeholder={t('coachTasks:selectPlayer')}
+          options={players.map(p => ({ value: p.id, label: p.player_name }))} />
+      </div>
+      <div className="arc-trak-field grid gap-1.5 [&>div>label]:sr-only">
+        <span aria-hidden="true">{t('common:award')}</span>
+        <Select label={t('common:award')} value={type} onValueChange={change(v => setType(v as AwardType))}
+          options={FROM_CREATE.map(value => ({ value, label: t(`common:award_${value}`) }))} />
+      </div>
+      <input aria-label={t('coachTasks:awardWhy')} value={why} maxLength={80} onChange={e => change(setWhy)(e.target.value)}
+        placeholder={t('coachTasks:awardWhyExample')} className={field} />
+      <input aria-label={t('coachTasks:awardNote')} value={note} maxLength={150} onChange={e => change(setNote)(e.target.value)}
+        placeholder={t('coachTasks:awardNote')} className={field} />
+      {error && <p role="alert" className="text-[12px] text-danger">{error}</p>}
+      <Button size="md" className="w-full" loading={giving} onClick={() => void give()}>{t('coachTasks:giveAward')}</Button>
+    </div>
+  )
+}

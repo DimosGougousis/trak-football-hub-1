@@ -29,9 +29,10 @@ export function useParked() {
    family_feature_on (feature_on knows only a coach's academy). TRAK-602: announcements, a coach's posts to a squad.
    TRAK-695: player_frame, the player app's seven sections in one frame, read for a player as family_look is.
    TRAK-716: squad_grid, Squad's players as picture tiles; player_pictures, a coach's pictures of their players.
-   TRAK-724: player_look, the player frame in the next-gen look, read for a player as player_frame is. */
+   TRAK-724: player_look, the player frame in the next-gen look, read for a player as player_frame is.
+   TRAK-744: awards, a coach giving awards again (coach-side, through feature_on). */
 export type Feature = 'events' | 'games' | 'training' | 'season_plan' | 'family_look' | 'tasks' | 'announcements' | 'player_frame'
-  | 'squad_grid' | 'player_pictures' | 'player_look'
+  | 'squad_grid' | 'player_pictures' | 'player_look' | 'awards'
 
 export function useFeature(feature?: Feature): boolean {
   return useFeatureState(feature).on
@@ -51,4 +52,20 @@ export function useFeatureState(feature?: Feature): { on: boolean; known: boolea
     enabled: !!feature && !!user,
   })
   return { on: data === true, known: isSuccess || isError }
+}
+
+/** TRAK-747: a switch as a player or parent reads it (family_feature_on), for one a coach reads through feature_on:
+ *  awards. Loading, a failed read or no feature count as off. */
+export function useFamilyFeature(feature: Feature): boolean {
+  const { user } = useAuth()
+  const { data } = useQuery({
+    queryKey: ['family-feature', user?.id, feature],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('family_feature_on', { p_feature: feature })
+      if (error) throw error
+      return data === true
+    },
+    enabled: !!user,
+  })
+  return data === true
 }

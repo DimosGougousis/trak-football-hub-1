@@ -343,5 +343,18 @@
   "objectivesOnTrack": "Στόχοι σε καλό δρόμο",
   "noJobGiven": "Χωρίς ρόλο",
   "noMatchesPlayedYet": "Δεν έχεις παίξει σε αγώνα ακόμα",
-  "jobSquare": "{{match}}, {{day}}: {{how}}"
+  "jobSquare": "{{match}}, {{day}}: {{how}}",
+  "awards": "Βραβεία",
+  "yourAwards": "τα βραβεία σου",
+  "firstAwardWaiting": "Το πρώτο σου βραβείο σε περιμένει.",
+  "award": "Βραβείο",
+  "award_player_of_match": "Παίκτης του αγώνα",
+  "award_player_of_week": "Παίκτης της εβδομάδας",
+  "award_player_of_month": "Παίκτης του μήνα",
+  "award_player_of_season": "Παίκτης της σεζόν",
+  "award_most_improved": "Η μεγαλύτερη πρόοδος",
+  "award_top_scorer": "Πρώτος σκόρερ",
+  "newAward": "Νέο βραβείο: {{award}}",
+  "openAwards": "Δες τα βραβεία σου",
+  "seeTheAward": "Δείτε το βραβείο"
 }

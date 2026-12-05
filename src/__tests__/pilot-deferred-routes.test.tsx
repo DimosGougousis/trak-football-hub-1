@@ -34,8 +34,6 @@ vi.mock('@/pages/player/PlayerPassport', () => stub('Passport'))
 vi.mock('@/pages/coach/CoachReviewFeedback', () => stub('Feedback review'))
 vi.mock('@/pages/coach/CoachAssistant', () => stub('Assistant'))
 vi.mock('@/pages/coach/CoachSchedule', () => stub('Schedule'))
-vi.mock('@/pages/coach/CoachRecognition', () => stub('Recognition'))
-vi.mock('@/pages/coach/CoachAwardPlayer', () => stub('Award'))
 vi.mock('@/pages/parent/ParentAlerts', () => stub('Alerts'))
 vi.mock('@/pages/club/ClubHome', () => stub('Club home'))
 vi.mock('@/pages/club/ClubSquads', () => stub('Club squads'))
@@ -51,7 +49,7 @@ describe('TRAK-85 parked routes', () => {
   it.each([
     ['player', '/player/passport', 'Passport'],
     ['coach', '/coach/feedback/synthetic-assessment', 'Feedback review'], ['coach', '/coach/assistant', 'Assistant'],
-    ['coach', '/coach/schedule', 'Schedule'], ['coach', '/coach/recognition', 'Recognition'], ['coach', '/coach/award', 'Award'],
+    ['coach', '/coach/schedule', 'Schedule'],
     ['parent', '/parent/alerts', 'Alerts'],
     ['club', '/club/home', 'Club home'], ['club', '/club/squads', 'Club squads'], ['club', '/club/coaches', 'Club coaches'],
     ['club', '/club/profile', 'Club profile'], ['club', '/club/radar', 'Club radar'],

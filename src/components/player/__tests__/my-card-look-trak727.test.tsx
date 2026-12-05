@@ -43,6 +43,7 @@ function backend(reports: Record<string, unknown>[]) {
     table('profiles', [{ id: 'p', user_id: me.id, role: 'player', full_name: 'Virgil van Dijk' }]),
     table('player_details', [{ shirt_number: null, age_group: 'U18' }]),
     table('squad_players', [{ id: 'sq-727', coach_user_id: 'coach-727', age_group: 'U18', status: 'active', shirt_number: 4 }]),
+    table('recognition_awards', []), // TRAK-747: My card reads the player's awards
     table('matches', []), table('coach_assessments', []), table('report_for_player', reports),
     table('game_for_family', []), table('game_review_for_family', []), table('game_for_player', []),
     rpcRows('matches_for_player', MATCHES), rpcRows('child_events', []), rpcRows('child_training_attendance', [{ attended: 5, total: 6 }]),

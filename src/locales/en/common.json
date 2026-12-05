@@ -343,5 +343,18 @@
   "objectivesOnTrack": "Objectives on track",
   "noJobGiven": "No job given",
   "noMatchesPlayedYet": "No matches played yet",
-  "jobSquare": "{{match}}, {{day}}: {{how}}"
+  "jobSquare": "{{match}}, {{day}}: {{how}}",
+  "awards": "Awards",
+  "yourAwards": "your awards",
+  "firstAwardWaiting": "Your first award is waiting for you.",
+  "award": "Award",
+  "award_player_of_match": "Player of the match",
+  "award_player_of_week": "Player of the Week",
+  "award_player_of_month": "Player of the Month",
+  "award_player_of_season": "Player of the Season",
+  "award_most_improved": "Most Improved",
+  "award_top_scorer": "Top Scorer",
+  "newAward": "New award: {{award}}",
+  "openAwards": "See your awards",
+  "seeTheAward": "See the award"
 }
