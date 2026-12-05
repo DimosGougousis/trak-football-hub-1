@@ -113,8 +113,6 @@ const CoachSentTasks = lazy(() => import("./pages/coach/CoachSentTasks"));
 const CoachGame =lazy(() => import("./pages/coach/CoachGame"));
 const CoachEvent = lazy(() => import("./pages/coach/CoachEvent"));
 const CoachTraining = lazy(() => import("./pages/coach/training/CoachTraining"));
-const CoachRecognition = lazy(() => import("./pages/coach/CoachRecognition"));
-const CoachAwardPlayer = lazy(() => import("./pages/coach/CoachAwardPlayer"));
 const ParentAlerts = lazy(() => import("./pages/parent/ParentAlerts"));
 const ClubHome = lazy(() => import("./pages/club/ClubHome"));
 const ClubSquads = lazy(() => import("./pages/club/ClubSquads"));
@@ -241,8 +239,9 @@ const App = () => (
             <Route path="/coach/quick-assess" element={<RouteGuard allowedRole="coach"><Navigate to="/coach/assess" replace /></RouteGuard>} />
             {/* TRAK-368: a player's page is in Squad now, with their whole history; old links and bookmarks land there. */}
             <Route path="/coach/player/:id" element={<PlayerPageMoved />} />
-            <Route path="/coach/recognition" element={<RouteGuard allowedRole="coach"><ParkedScreen><CoachRecognition /></ParkedScreen></RouteGuard>} />
-            <Route path="/coach/award" element={<RouteGuard allowedRole="coach"><ParkedScreen><CoachAwardPlayer /></ParkedScreen></RouteGuard>} />
+            {/* TRAK-745: awards are given from Create now; the September screens' old addresses lead to Home. */}
+            <Route path="/coach/recognition" element={<Navigate to="/coach/home" replace />} />
+            <Route path="/coach/award" element={<Navigate to="/coach/home" replace />} />
             <Route path="/coach/schedule" element={<RouteGuard allowedRole="coach"><ParkedScreen unless="events"><CoachSchedule /></ParkedScreen></RouteGuard>} />
             {/* TRAK-689: an event's own page (one that is neither a match nor a training), where its details are filled in. */}
             <Route path="/coach/events/:eventId" element={<RouteGuard allowedRole="coach"><ParkedScreen unless="events"><CoachEvent /></ParkedScreen></RouteGuard>} />

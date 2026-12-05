@@ -57,7 +57,7 @@ for (const role of ['player', 'coach', 'club'] as const) {
 
     const paths = role === 'player' ? ['/player/passport']
       : role === 'club' ? ['/club/home', '/club/squads', '/club/coaches', '/club/profile', '/club/radar']
-        : ['/coach/assistant', '/coach/feedback/synthetic-assessment', '/coach/schedule', '/coach/recognition', '/coach/award']
+        : ['/coach/assistant', '/coach/feedback/synthetic-assessment', '/coach/schedule']
     // TRAK-85: each parked route shows its real screen with the "Coming soon" pill.
     for (const path of paths) {
       await page.goto(path)
