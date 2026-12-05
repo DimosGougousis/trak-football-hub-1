@@ -12,6 +12,7 @@ import { ResultStep } from './ResultStep'
 import { PlayersStep } from './PlayersStep'
 import { PublishStep, ReviewPreview, type PublishChoices } from './PublishStep'
 import { GameHistory } from './GameHistory'
+import { PlayerOfTheMatch } from './PlayerOfTheMatch'
 import { LoadError } from '@/components/trak'
 import { Alert } from '@/components/arc/alert/alert'
 import { Button } from '@/components/arc/button/button'
@@ -145,6 +146,8 @@ export function Evaluation({ game, opensAt, who, plans, planGoals, form, draft, 
         <Alert tone="success" title={t('coachMatches:publishedTo', { count: reached })}>
           {published?.skipped ? t('coachMatches:skippedGotNothing', { count: published.skipped }) : t('coachMatches:publishedFinal')}
         </Alert>
+        {/* TRAK-746: Player of the match, from the players in the match (the line-up, or the squad without one). */}
+        <PlayerOfTheMatch eventId={game.id} players={listed} />
         <div className="grid gap-4 tablet:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] tablet:items-start">
           {/* A div, not a section: the timeline is the History region itself. */}
           <div className="grid min-w-0 content-start gap-4 rounded-2xl border border-line bg-surface p-5 laptop:p-6">

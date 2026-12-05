@@ -287,5 +287,7 @@
   "pastKept": "Once a match has kicked off, it’s kept here with its result.",
   "searchPast": "Search past matches",
   "searchPastPh": "Search by opponent or competition",
-  "noPastMatch": "No past match found for “{{query}}”."
+  "noPastMatch": "No past match found for “{{query}}”.",
+  "potmChange": "Change",
+  "potmFailed": "Couldn't save Player of the match. Try again."
 }
