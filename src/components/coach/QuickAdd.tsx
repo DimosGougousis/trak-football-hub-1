@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type
 import { useNavigate, type NavigateOptions } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { NEW_EVENT, createDay } from '@/lib/create-day'
-import { ClipboardPen, Plus, CalendarPlus, ListChecks, Megaphone } from 'lucide-react'
+import { Award, ClipboardPen, Plus, CalendarPlus, ListChecks, Megaphone } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
@@ -22,6 +22,7 @@ import { useCoachSquad } from '@/lib/coach-squad'
 import { useCreateSaved } from './coach-frame-context'
 import { CoachTaskCompose } from '@/pages/coach/CoachTaskCompose'
 import { AnnouncementForm } from './AnnouncementForm'
+import { GiveAwardForm } from './GiveAwardForm'
 import { LoadingSkeleton } from '@/components/trak/LoadingSkeleton'
 import { currentLanguage, useTranslation } from '@/lib/i18n'
 
@@ -40,12 +41,12 @@ import { currentLanguage, useTranslation } from '@/lib/i18n'
    page, where the rest is filled in a group at a time; the 4-step form is gone. A match already played or a training
    already held is saved published and opened on its evaluation or its register, as that form did (TRAK-288, TRAK-426). */
 type Kind = 'training' | 'match' | 'other'
-type View = 'fab' | 'menu' | 'event' | 'task' | 'announcement' | 'assess'
+type View = 'fab' | 'menu' | 'event' | 'task' | 'announcement' | 'assess' | 'award'
 
 /* TRAK-711 (Imad, 3 Dec): on a laptop, each of Create's actions opens in a pop-up in the middle of the screen, the
    page dimmed behind it. A face listed here does; the others still grow out of the button. A phone doesn't change. */
-// TRAK-713: Send a task too.
-const DIALOG_FACES: ReadonlySet<string> = new Set<View>(['event', 'task', 'announcement', 'assess'])
+// TRAK-713: Send a task too. TRAK-745: Give an award too.
+const DIALOG_FACES: ReadonlySet<string> = new Set<View>(['event', 'task', 'announcement', 'assess', 'award'])
 // TRAK-715: Assess player is three long steps: its pop-up stays in the middle and scrolls inside, buttons in view.
 const TALL_FACES: ReadonlySet<string> = new Set<View>(['assess'])
 // The assessment's code loads when it's first opened, as its page does.
@@ -106,6 +107,8 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
   const trainingOn = useFeature('training')
   // TRAK-602: Post announcement only where the announcements switch is on; it opens its own page.
   const announcementsOn = useFeature('announcements')
+  // TRAK-745: Give an award only where the academy's awards switch is on.
+  const awardsOn = useFeature('awards')
   const { comingSoon } = useParked()
   const [view, setView] = useState<View>('fab')
   const bar = placement === 'bar'
@@ -187,7 +190,7 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
     // TRAK-715: on a laptop it opens in the pop-up over the page; a phone still goes to the Assessment page.
     if (id === 'assess') { if (laptop) show('assess'); else go('/coach/assess') }
     else if (id === 'event') { if (eventsOn) show('event'); else { close(); comingSoon() } }
-    else if (id === 'task') show('task')
+    else if (id === 'task' || id === 'award') show(id)
     // TRAK-670: from "+", the page stays on its form; its menu row opens it at what was posted.
     // TRAK-714: on a laptop it opens in the pop-up and the coach stays on their page; a phone still goes to the page.
     else if (id === 'announcement') { if (laptop) show('announcement'); else go('/coach/announcements', { state: { write: true } }) }
@@ -198,6 +201,7 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
     { id: 'event', label: t('coachSchedule:newEvent'), icon: <CalendarPlus /> },
     ...(tasksOn ? [{ id: 'task', label: t('coachTasks:sendTask'), icon: <ListChecks /> }] : []),
     ...(announcementsOn ? [{ id: 'announcement', label: t('coachTasks:postAnnouncement'), icon: <Megaphone /> }] : []),
+    ...(awardsOn ? [{ id: 'award', label: t('coachTasks:giveAnAward'), icon: <Award /> }] : []),
   ]
 
   // In the tab bar the pickers open upward: opening down ran off the screen (Imad, 16 Oct).
@@ -240,6 +244,7 @@ export function CoachCreate({ placement, onSaved }: { placement: 'bar' | 'top'; 
   const topWidth = useTopButtonWidth(t('nav:create'))
   const faces: MorphFace[] = [{ id: 'event', title: t('coachSchedule:newEvent'), content: eventFace },
     { id: 'task', title: t('coachTasks:sendTask'), content: <CoachTaskCompose className={pickers} onSent={close} /> },
+    { id: 'award', title: t('coachTasks:giveAnAward'), content: <GiveAwardForm className={pickers} onGiven={close} /> },
     // Posted: the pop-up closes, and Announcements reads its list again when it next shows.
     ...(laptop ? [{ id: 'announcement', title: t('coachTasks:newAnnouncement'), content: <AnnouncementForm inPopup squads={coachSquad.squads}
       picked={coachSquad.squad} known={coachSquad.ready} onPosted={() => { close(); void queryClient.invalidateQueries({ queryKey: ['coach-announcements'] }) }} /> }] : []),

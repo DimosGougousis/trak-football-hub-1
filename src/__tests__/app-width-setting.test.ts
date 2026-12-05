@@ -16,7 +16,6 @@ const SRC = join(__dirname, '..')
 // Not on a coach's screen in the pilot: parked, or no longer routed.
 const NOT_SHOWN = new Set([
   'pages/coach/CoachAssistant.tsx',      // parked
-  'pages/coach/CoachRecognition.tsx',    // parked
   'pages/coach/CoachReviewFeedback.tsx', // parked
   'pages/coach/CoachQuickMatchLog.tsx',  // unrouted (App.tsx)
   'components/coach/CoachHome.tsx',      // imported only by the unused CoachSessions.tsx

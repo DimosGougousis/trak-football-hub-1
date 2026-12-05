@@ -21,7 +21,7 @@ const endpoint = (name: string) => `${SUPABASE_URL}/rest/v1/${name}`
 const parked: [string, string, RegExp][] = [
   ['player', '/player/passport', /PLAYER PASSPORT/i],
   ['coach', '/coach/assistant', /TRY ASKING/i], ['coach', '/coach/feedback/audit-assessment', /Review feedback/i],
-  ['coach', '/coach/schedule', /Events/], ['coach', '/coach/recognition', /Give Recognition/], ['coach', '/coach/award', /Give Award/],
+  ['coach', '/coach/schedule', /Events/],
   ['parent', '/parent/alerts', /^Alerts$/], ['club', '/club/home', /Pilot Active/], ['club', '/club/squads', /Filter by age group/],
   ['club', '/club/coaches', /Connected Coaches/], ['club', '/club/profile', /Administrator/], ['club', '/club/radar', /Movement Radar/],
 ]
@@ -82,8 +82,9 @@ describe('TRAK-47 parked feature boundary', () => {
     renderApp('/coach/schedule')
     expect((await screen.findAllByText(/Events/, {}, { timeout: 4000 })).length).toBeGreaterThan(0) // TRAK-255: was Calendar; TRAK-449: Events
     // TRAK-283: the coach's frame also asks for Games, to show its tab; TRAK-294 for Training; coach–player P18 for
-    // tasks, to offer Send a task in "+"; TRAK-602 for announcements, to offer Post announcement.
-    await waitFor(() => expect([...new Set(asked)].sort()).toEqual(['announcements', 'events', 'games', 'tasks', 'training']))
+    // tasks, to offer Send a task in "+"; TRAK-602 for announcements, to offer Post announcement; TRAK-745 for awards,
+    // to offer Give an award.
+    await waitFor(() => expect([...new Set(asked)].sort()).toEqual(['announcements', 'awards', 'events', 'games', 'tasks', 'training']))
     await waitFor(() => expect(screen.queryByRole('note', { name: 'This screen is coming soon' })).toBeNull())
   })
 

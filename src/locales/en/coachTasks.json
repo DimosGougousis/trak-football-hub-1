@@ -55,5 +55,15 @@
   "noAnswersYet": "No answers yet",
   "whoSaidGotIt": "Who said Got it",
   "sharedWith": "Shared with {{squad}} · saved {{day}}",
-  "sharedWithSquad": "Shared with your squad · saved {{day}}"
+  "sharedWithSquad": "Shared with your squad · saved {{day}}",
+  "giveAnAward": "Give an award",
+  "player": "Player",
+  "selectPlayer": "Select a player",
+  "awardWhy": "Why it was given",
+  "awardWhyExample": "e.g. Three clean sheets in a row",
+  "awardNote": "A note to the player",
+  "giveAward": "Give award",
+  "awardGiven": "Award given",
+  "needPlayer": "Select a player.",
+  "couldntGiveAward": "Couldn't give the award. Try again."
 }
