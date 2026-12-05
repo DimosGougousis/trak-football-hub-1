@@ -1,17 +1,19 @@
 import { useSyncExternalStore } from 'react'
 
-/* TRAK-752: the player's Theme, Dark (the look's colours, the default) or Light (today's light colours). Kept on this
-   device, so every open part of the frame changes together. It only chooses colours where the academy's player_look
-   switch is on; without the look the frame is light already.
-   The Application theme (Profile) chooses which dark colours the look has: Next-gen (obsidian and mint, the default),
-   Hellenic Olympic (Aegean night and Olympic gold) or Gold (warm obsidian and championship gold), from the three player
-   app proposals. Choosing one turns Dark back on, so the choice shows at once. */
+/* The Application theme (Profile): which dark colours the player look has, where the academy's player_look switch is on.
+   Trak, the default, is dark Pine with Instrument Sans, as TRAK-723 to TRAK-727 built it (.trak-pine in src/index.css).
+   Next-gen (obsidian and mint), Hellenic Olympic (Aegean night and Olympic gold) and Gold (warm obsidian and
+   championship gold) come from the three player app proposals (.trak-nextgen, the last two with data-palette).
+   Dark or Light sits beside it in Profile (TRAK-754): Light turns the look's dark colours off. Choosing a theme turns
+   Dark back on, so the choice shows at once. Both are kept on this device, so every open part of the frame changes
+   together. */
 
 export type PlayerTheme = 'dark' | 'light'
-export type PlayerPalette = 'nextgen' | 'hellenic' | 'gold'
+export type PlayerPalette = 'trak' | 'nextgen' | 'hellenic' | 'gold'
 
-export const PLAYER_PALETTES: PlayerPalette[] = ['nextgen', 'hellenic', 'gold']
+export const PLAYER_PALETTES: PlayerPalette[] = ['trak', 'nextgen', 'hellenic', 'gold']
 
+const DEFAULT: PlayerPalette = 'trak'
 const THEME_KEY = 'trak.player-theme'
 const PALETTE_KEY = 'trak.player-palette'
 const listeners = new Set<() => void>()
@@ -23,8 +25,8 @@ function readTheme(): PlayerTheme {
 function readPalette(): PlayerPalette {
   try {
     const stored = localStorage.getItem(PALETTE_KEY)
-    return PLAYER_PALETTES.includes(stored as PlayerPalette) ? stored as PlayerPalette : 'nextgen'
-  } catch { return 'nextgen' }
+    return PLAYER_PALETTES.includes(stored as PlayerPalette) ? stored as PlayerPalette : DEFAULT
+  } catch { return DEFAULT }
 }
 
 function store(key: string, value: string) {
@@ -54,5 +56,5 @@ export function usePlayerTheme(): PlayerTheme {
 }
 
 export function usePlayerPalette(): PlayerPalette {
-  return useSyncExternalStore(subscribe, readPalette, () => 'nextgen')
+  return useSyncExternalStore(subscribe, readPalette, () => DEFAULT)
 }

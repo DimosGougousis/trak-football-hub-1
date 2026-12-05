@@ -1,6 +1,6 @@
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { CalendarDays, ChartColumn, ChevronLeft, ChevronRight, Ellipsis, House, IdCard, Moon, Sun, TrendingUp, UserRound, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ChartColumn, ChevronLeft, ChevronRight, Ellipsis, House, IdCard, TrendingUp, UserRound, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { SidebarRail } from '@/components/arc/blocks/sidebar-rail/sidebar-rail'
 import { GlassTabBar } from '@/components/arc/glass-tabbar/glass-tabbar'
@@ -8,22 +8,24 @@ import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
 import { Avatar } from '@/components/arc/avatar/avatar'
 import { PitchIcon } from '@/components/icons/PitchIcon'
 import { PageTitle } from '@/components/coach/PageTop'
+import { PlayerHomeBell } from '@/components/player/PlayerAlertsBell'
 import { FamilyLook, useFamilyAcademy, type FramePage } from '@/components/trak/FamilyFrame'
 import { useFeature } from '@/components/trak/parked'
 import { FamilyFramed } from '@/components/trak/NavBar'
 import { OfflineBanner, PageSaysOffline } from '@/components/player/OfflineBanner'
 import { useSideMenuScreen } from '@/lib/side-menu-screen'
+import { useUpcomingEvents, type PlayerEvent } from '@/lib/player-events'
 import { useTranslation } from '@/lib/i18n'
 import { usePlayerShirt } from '@/lib/player-shirt'
 import { bandOfScore, overallOf, ratingsOn, useFamilyReports } from '@/lib/player-report'
 import { useMySeason } from '@/lib/my-season'
 import { ShirtBadge } from '@/components/player/ShirtBadge'
-import { setPlayerTheme, usePlayerPalette, usePlayerTheme } from '@/lib/player-theme'
+import { usePlayerPalette, usePlayerTheme } from '@/lib/player-theme'
 
 /* TRAK-695 (Player frame 1/14, index TRAK-690; Imad, 2 Dec): the player app's seven sections in one frame, from
    shell.js in player_app_proposal_gold.html, behind the academy's player_frame switch. Structure only: today's look,
    Trak's names (R2: Schedule is Events, Games is Matches). R5, three sizes:
-   - a laptop: the side menu with all seven, the academy at the top, the player at the bottom, Theme in the top bar (TRAK-752);
+   - a laptop: the side menu with all seven, the academy at the top, the player at the bottom, the bell in the top bar;
    - a tablet held sideways (1,024–1,279 px): the same menu, starting folded to its icon rail;
    - a tablet held upright and a phone: Home, Events, Development and Matches in the tab bar, and More, a sheet with
      Stats, My card and Profile. More stays marked on those three.
@@ -90,22 +92,12 @@ function useMedia(query: string) {
   return matches
 }
 
-/** TRAK-752: Theme, where the bell was. One press changes Dark to Light and back; the icon shows the theme on now. */
-function ThemeToggle() {
-  const { t } = useTranslation()
-  const theme = usePlayerTheme()
-  const now = t(theme === 'dark' ? 'common:themeDark' : 'common:themeLight')
-  const Icon = theme === 'dark' ? Moon : Sun
-  return <button type="button" aria-label={t('common:themeIs', { theme: now })} title={t('common:themeIs', { theme: now })}
-    onClick={() => setPlayerTheme(theme === 'dark' ? 'light' : 'dark')}
-    className="grid min-h-11 min-w-11 place-items-center rounded-xl text-ink-2 hover:bg-raised hover:text-ink focus-visible:ring-2 focus-visible:ring-brand">
-    <Icon size={20} aria-hidden="true" />
-  </button>
-}
+const NO_EVENTS: PlayerEvent[] = []
 
 export function PlayerFrame() {
   const { t } = useTranslation()
   const { user, profile } = useAuth()
+  const upcoming = useUpcomingEvents(user?.id ?? '')
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const wide = useSideMenuScreen()
@@ -122,22 +114,24 @@ export function PlayerFrame() {
     root.dataset.layout = 'coach'
     return () => { delete root.dataset.layout }
   }, [wide])
-  // TRAK-724: the academy's player_look switch turns the frame the next-gen look (.trak-nextgen in src/index.css). On <html>, so
-  // sheets, dialogs and toasts portalled to <body> take it too; gone when the frame closes. TRAK-726: data-theme="dark"
-  // gives Arc's own materials (the tab bar's glass, scrims, badges) their dark set; Tailwind's dark: needs .dark, untouched.
-  // TRAK-752: the player's Theme can turn the look's dark colours off; the rest of the look stays.
+  // TRAK-724: the academy's player_look switch turns the frame dark. On <html>, so sheets, dialogs and toasts portalled
+  // to <body> take it too; gone when the frame closes. TRAK-726: data-theme="dark" gives Arc's own materials (the tab
+  // bar's glass, scrims, badges) their dark set; Tailwind's dark: needs .dark, untouched.
+  // The Application theme (Profile, src/lib/player-theme.ts) chooses which dark: Trak, the default, is dark Pine as
+  // TRAK-723 planned it (.trak-pine); Next-gen, Hellenic Olympic and Gold are .trak-nextgen, the last two with data-palette.
+  // Light, chosen beside it in Profile (TRAK-754), turns the look's dark colours off; the rest of the look stays.
   const look = useFeature('player_look')
+  const palette = usePlayerPalette()
   const playerTheme = usePlayerTheme()
   const dark = look && playerTheme === 'dark'
-  // The Application theme (Profile): which dark colours. Next-gen is the look's own; the others are data-palette.
-  const palette = usePlayerPalette()
   useLayoutEffect(() => {
     if (!dark) return
     const root = document.documentElement
-    root.classList.add('trak-nextgen')
+    const theme = palette === 'trak' ? 'trak-pine' : 'trak-nextgen'
+    root.classList.add(theme)
     root.dataset.theme = 'dark'
-    if (palette !== 'nextgen') root.dataset.palette = palette
-    return () => { root.classList.remove('trak-nextgen'); delete root.dataset.theme; delete root.dataset.palette }
+    if (palette === 'hellenic' || palette === 'gold') root.dataset.palette = palette
+    return () => { root.classList.remove(theme); delete root.dataset.theme; delete root.dataset.palette }
   }, [dark, palette])
   // TRAK-726: in the look the frame carries the player: his shirt number (the badge), squad and academy, and in More his
   // latest level and position. Read only where the look is on.
@@ -161,8 +155,8 @@ export function PlayerFrame() {
   const active = page?.under ? sectionOf(page.under) : sectionOf(pathname)
   const current = PLAYER_SECTIONS.find(section => section.id === active)!
   const title = page?.title ?? label(current)
-  // TRAK-752: no bell in the frame; in the look, Theme takes its place.
-  const theme = look ? <ThemeToggle /> : null
+  // TRAK-707: the bell has his events from today on (as Home and Events read them), each opening its pop-up.
+  const bell = user ? <PlayerHomeBell key={user.id} userId={user.id} look frame events={upcoming.data ?? NO_EVENTS} /> : null
   const go = (id: string) => { const section = PLAYER_SECTIONS.find(s => s.id === id); if (section) navigate(section.path) }
   const brand = academy?.name || t('nav:trak')
   // TRAK-697 (R7): one offline banner at the top of every page; the page's parts don't say it again.
@@ -182,7 +176,7 @@ export function PlayerFrame() {
         profile={look
           ? { name, detail: where || t('nav:player'), avatar: badge(true) }
           : { name, detail: t('nav:player'), avatar: <Avatar name={name} size="sm" /> }}
-        active={active} onSelect={go} actions={theme && <div className="flex items-center gap-2">{theme}</div>}>
+        active={active} onSelect={go} actions={<div className="flex items-center gap-2">{bell}</div>}>
         {/* The top bar shows the title; the page still has its one heading. */}
         <h1 className="sr-only">{title}</h1>
         {body}
@@ -195,10 +189,10 @@ export function PlayerFrame() {
   const behind = PLAYER_SECTIONS.filter(section => !PORTRAIT_TABS.includes(section.id))
   // TRAK-726: in the look, My card leads More.
   const rest = look ? [...behind.filter(section => section.id === 'card'), ...behind.filter(section => section.id !== 'card')] : behind
-  // TRAK-726: in the look, Home's top bar is the player (badge, first name, squad and academy) with Theme; every other
+  // TRAK-726: in the look, Home's top bar is the player (badge, first name, squad and academy) with the bell; every other
   // section has its title and the badge, and My card and Profile only their title.
   const lookHome = look && active === 'home' && !page
-  const right = !look || active === 'card' || active === 'profile' ? null : toCard
+  const right = !look ? bell : active === 'card' || active === 'profile' ? null : toCard
   return <InPlayerFrame.Provider value={true}><FamilyFramed.Provider value={true}><FamilyLook.Provider value={context}>
     <div className="min-h-screen bg-ground pb-28">
       {lookHome ? <header className="arc mx-auto flex trak-page items-center justify-between gap-3 px-5 pb-4 pt-3">
@@ -210,7 +204,7 @@ export function PlayerFrame() {
             {where && <p className="truncate text-sm text-ink-2">{where}</p>}
           </div>
         </div>
-        <div className="flex flex-none items-center">{theme}</div>
+        <div className="flex flex-none items-center">{bell}</div>
       </header> : <header className="arc mx-auto flex trak-page items-end justify-between gap-3 px-5 pb-4 pt-3">
         <div className="min-w-0">
           {page && <Link to={current.path} className="mb-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-ink-2 hover:text-ink">

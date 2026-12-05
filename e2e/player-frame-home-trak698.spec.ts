@@ -93,14 +93,12 @@ for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']
     await expect(page.getByRole('region', { name: 'Latest from your coach' }).getByText('Great month. Keep scanning.')).toBeVisible({ timeout: 15_000 })
 
     const boxes = await partTops(page)
-    if (label === 'phone') {
-      // One column: each part starts below the one before.
-      for (let i = 1; i < boxes.length; i++) expect(boxes[i].y, `part ${i + 1} below part ${i}`).toBeGreaterThan(boxes[i - 1].y)
-    } else {
-      // Two columns under today's line: This week and My tasks on the left; This season to Latest on the right.
-      for (const i of [1, 2]) expect(boxes[i].x).toBeLessThan(boxes[3].x)
-      for (const [a, b] of [[0, 1], [1, 2], [3, 4], [4, 5], [5, 6]]) expect(boxes[b].y, `part ${b + 1} below part ${a + 1}`).toBeGreaterThan(boxes[a].y)
-    }
+    // TRAK-754: one column on every screen: each part starts below the one before. The five sections share a left
+    // edge; today's line and This week are text inside their cards, so they only need to start in that column's left half.
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].y, `part ${i + 1} below part ${i}`).toBeGreaterThan(boxes[i - 1].y)
+    const column = boxes[2]
+    for (const i of [3, 4, 5, 6]) expect(Math.abs(boxes[i].x - column.x), `part ${i + 1} in the same column`).toBeLessThan(2)
+    for (const i of [0, 1]) expect(boxes[i].x, `part ${i + 1} in the same column`).toBeLessThan(column.x + column.width / 2)
 
     const season = page.getByRole('region', { name: 'This season' })
     await expect(season.getByText('Midfielder, U18')).toBeVisible()

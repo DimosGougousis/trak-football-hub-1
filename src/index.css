@@ -167,8 +167,24 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* TRAK-725 (player look): Big Shoulders for the look's kit lettering, inside :root.trak-nextgen .font-kit only (below).
-   SIL Open Font License, Latin and Latin-ext only: Greek falls back to Inter. The look's text is Inter. */
+/* TRAK-725 (player look): the look's two fonts. In the Trak theme (:root.trak-pine, below) Instrument Sans for its text and
+   Big Shoulders for kit lettering, both SIL Open Font License, Latin and Latin-ext only: Greek falls back to Inter. */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/instrument-sans-normal-variable-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/instrument-sans-normal-variable-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 @font-face {
   font-family: 'Big Shoulders';
   font-style: normal;
@@ -358,8 +374,46 @@
   :root[data-layout="coach"] .text-\[22px\] { font-size: 26px; }
 }
 
+/* TRAK-724 (Player look 1/15, index TRAK-723): the player frame in dark Pine, behind the academy's player_look switch.
+   Since 5 Dec it is the Application theme "Trak", the default (src/lib/player-theme.ts); the other themes are
+   .trak-nextgen below. None of .trak-nextgen's finishes (corners, marks, glow, gradient) apply here.
+   PlayerFrame sets .trak-pine on <html> while the frame is open, so sheets, dialogs and toasts portalled to <body> take
+   it too; coach and parent screens never have it. :root.trak-pine sits after the coach's laptop rules above so it wins
+   over their grey. Lines are white at 12% (on a card), written as solid colours so Tailwind's /alpha still works.
+   design-standard-tokens.test.ts checks every text's contrast here. */
+:root.trak-pine {
+  color-scheme: dark;
+  --t-ground: 20 61 48; --t-surface: 28 74 59; --t-raised: 40 89 74; --t-rail: 28 74 59;
+  --t-ink: 243 246 241; --t-ink-2: 168 194 182; --t-ink-3: 184 207 196;
+  --t-line: 55 96 83; --t-line-soft: 46 88 75; --t-line-strong: 130 160 148;
+  --t-brand: 238 242 236; --t-on-brand: 20 61 48;
+  --t-you: 255 107 53; --t-on-you: 15 46 36;
+  --t-danger: 252 165 165; --t-success: 60 203 108; --t-pitch: 14 44 34; --t-info: 147 197 253;
+  --t-warning: 242 184 28; --t-attention: 242 184 28; --t-orange: 253 186 116;
+  --background: 161 50.6% 15.9%; --foreground: 96 21.7% 95.5%;
+  --card: 160.4 45.1% 20%; --card-foreground: 96 21.7% 95.5%;
+  --popover: 160.4 45.1% 20%; --popover-foreground: 96 21.7% 95.5%;
+  --primary: 100 18.7% 93.7%; --primary-foreground: 161 50.6% 15.9%;
+  --secondary: 161.6 38% 25.3%; --secondary-foreground: 96 21.7% 95.5%;
+  --muted: 161.6 38% 25.3%; --muted-foreground: 151.3 19.3% 76.7%;
+  --accent: 100 18.7% 93.7%; --accent-foreground: 161 50.6% 15.9%;
+  --destructive: 0 93.5% 81.8%; --destructive-foreground: 161 50.6% 15.9%;
+  --border: 0 0% 100% / 0.12; --input: 156 13.6% 56.9%; --ring: 100 18.7% 93.7%;
+  /* TRAK-725: the look's text font; Greek letters fall back to Inter. */
+  --t-font: 'Instrument Sans', 'Inter', system-ui, sans-serif;
+  --t-font-mono: 'Instrument Sans', 'Inter', system-ui, sans-serif;
+}
+/* TRAK-725: kit lettering (the shirt number, the surname on the card, clock times, scores, big counts). Only in the
+   look: outside it the class does nothing. A Greek surname falls back to the look's text font, then Inter, in bold. */
+:root.trak-pine .font-kit { font-family: 'Big Shoulders', var(--t-font); font-weight: 800; }
+/* TRAK-729: an event's photo darkened from the look's ground so the text over it reads, as in .trak-nextgen below. */
+:root.trak-pine [data-event-photo]::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(180deg, rgb(var(--t-ground) / 0.35) 0%, rgb(var(--t-ground) / 0.55) 45%, rgb(var(--t-ground) / 0.96) 100%);
+}
 /* The player look (index TRAK-723): the player frame in the next-gen obsidian and mint-teal, behind the academy's
-   player_look switch. It replaced Pine on 4 Dec 2026 (docs/superpowers/specs/2026-12-04-player-nextgen-look-design.md).
+   player_look switch, when the Application theme is Next-gen, Hellenic Olympic or Gold
+   (docs/superpowers/specs/2026-12-04-player-nextgen-look-design.md). Trak, the default, is .trak-pine above.
    PlayerFrame sets .trak-nextgen on <html> while the frame is open, so sheets, dialogs and toasts portalled to <body>
    take it too; coach and parent screens never have it. :root.trak-nextgen sits after the coach's laptop rules above so
    it wins over their grey. Lines are white at 11% and 6% on a card, written as solid colours so Tailwind's /alpha still
@@ -429,6 +483,7 @@
   --radius: 8px;
 }
 /* Profile's Application theme: each choice shows its own ground, main colour and second colour, whatever theme is on. */
+[data-swatch="trak"] { --sw-ground: 20 61 48; --sw-brand: 238 242 236; --sw-second: 255 107 53; }
 [data-swatch="nextgen"] { --sw-ground: 14 17 22; --sw-brand: 60 227 194; --sw-second: 242 201 76; }
 [data-swatch="hellenic"] { --sw-ground: 8 18 36; --sw-brand: 232 190 75; --sw-second: 56 189 248; }
 [data-swatch="gold"] { --sw-ground: 11 10 8; --sw-brand: 229 184 75; --sw-second: 250 246 237; }

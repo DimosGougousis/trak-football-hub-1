@@ -55,8 +55,10 @@ describe('TRAK-441: the player Home in the coach\'s look', () => {
     // The coach's Home top: the bell is on the page; the details line is not said a second time.
     expect(screen.getByRole('button', { name: /^Alerts/ })).toBeInTheDocument()
     expect(screen.queryByText('Rehearsal FC · U16')).toBeNull()
-    // TRAK-752: Season so far is off Home.
-    expect(screen.queryByRole('region', { name: 'Season so far' })).toBeNull()
+    // Slice 2.5b: Season so far, counts only.
+    const soFar = await screen.findByRole('region', { name: 'Season so far' })
+    expect(within(soFar).getByText('Matches').nextElementSibling).toHaveTextContent('2')
+    expect(within(soFar).getByText('Training').nextElementSibling).toHaveTextContent('5/6')
     await userEvent.click(within(forYou).getByRole('button', { name: 'Open game plan' }))
     await waitFor(() => expect(window.location.pathname + window.location.hash).toBe('/player/event/parkview#game-plan'))
   })
@@ -91,7 +93,7 @@ describe('TRAK-441: the player Home in the coach\'s look', () => {
   it('TRAK-529: no report yet, no card', async () => {
     screenIs(false)
     renderApp('/player/home')
-    await screen.findByRole('region', { name: /^For you/ }, { timeout: 5000 })
+    await screen.findByRole('region', { name: 'Season so far' }, { timeout: 5000 })
     expect(screen.queryByRole('region', { name: 'Latest report' })).toBeNull()
   })
 

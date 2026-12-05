@@ -23,6 +23,7 @@ import { SeenOnOpen, changedEventZones, useMyTasks } from '@/lib/tasks'
 import { usePlansReady } from '@/lib/player-plans'
 import { PlanInSheet } from '@/components/player/TrainingPlan'
 import { LatestReport } from '@/components/player/LatestEvaluation'
+import { SeasonSoFar } from '@/components/player/SeasonSoFar'
 import { ParentAssessmentCarousel } from '@/components/parent/ParentAssessmentCarousel'
 import { progressSummary, useEvaluationProgress } from '@/lib/evaluation-progress'
 import { useMySeason } from '@/lib/my-season'
@@ -371,6 +372,7 @@ export default function PlayerHome() {
             that assessment; the coach's message on the latest stays below (TRAK-71). */}
         {/* TRAK-441 slice 2.5, TRAK-529: the coach's look shows the latest report's bands; the rest is on its page. */}
         {look && user && <LatestReport childId={user.id} readerId={user.id} as="player" />}
+        {look && user && <SeasonSoFar key={user.id} childId={user.id} />}
         {!look && coachAssessment && (
           <div className="mt-5">
             <ParentAssessmentCarousel key={recentAssessments.map(a => a.id).join(',')} assessments={recentAssessments}
