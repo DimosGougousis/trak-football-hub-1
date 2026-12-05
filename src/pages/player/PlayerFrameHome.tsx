@@ -7,7 +7,11 @@ import { useAuth } from '@/contexts/AuthContext'
 import { LoadError, MobileShell } from '@/components/trak'
 import { Skeleton } from '@/components/arc/skeleton/skeleton'
 import { useFeature } from '@/components/trak/parked'
-import { FromCoach, HomeLead, TodayEvents, WeekDayRows, WorkingOn, YourSeason, leadOf, useAcademyZone } from '@/components/player/HomeLook'
+import {
+  AfterMatch, FromCoach, HomeLead, MatchdayDetails, NextMatchRow, TodayEvents, WeekDayRows, WorkingOn, YourSeason, leadOf, useAcademyZone,
+} from '@/components/player/HomeLook'
+import { homeDay } from '@/lib/home-day'
+import { usePlayerMatches } from '@/lib/player-matches'
 import { Badge } from '@/components/arc/badge/badge'
 import { CategoryBar } from '@/components/trak/CategoryBar'
 import { PlayerFace } from '@/components/trak/PlayerFace'
@@ -210,13 +214,29 @@ function HomeLook({ userId }: { userId: string }) {
   const plansReady = usePlansReady().data?.events
   const upcoming = useUpcomingEvents(userId)
   const zone = useAcademyZone()
-  const lead = upcoming.data ? leadOf(upcoming.data) : undefined
+  // TRAK-737: matchday, the day after a match, or the usual Home. Without the results (none read, or no Games), only
+  // matchday or the usual Home.
+  const matches = usePlayerMatches(userId)
+  const results = matches.data ?? (matches.isError ? [] : undefined)
+  const day = upcoming.data && results ? homeDay(upcoming.data, results, new Date(), zone) : undefined
+  const lead = day?.kind === 'usual' ? leadOf(upcoming.data!) : undefined
+  const fromCoach = <FromCoach childId={userId} />
   return <MobileShell width="page">
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-4 laptop:pt-6">
       {upcoming.isError && !upcoming.data ? <LoadError what={t('common:yourEvents')} onRetry={() => { void upcoming.refetch() }} retrying={upcoming.isFetching} />
-        : !upcoming.data ? <Skeleton loading lines={4} label={t('common:loading')}>{null}</Skeleton>
+        : !day ? <Skeleton loading lines={4} label={t('common:loading')}>{null}</Skeleton>
+        : day.kind === 'matchday' ? <>
+          <HomeLead event={day.match} childId={userId} zone={zone} matchday />
+          <MatchdayDetails event={day.match} childId={userId} />
+        </>
+        : day.kind === 'after' ? <>
+          <AfterMatch result={day.result} />
+          {fromCoach}
+          {day.next && <NextMatchRow childId={userId} event={day.next} changed={changed} />}
+        </>
         : lead && <HomeLead event={lead} childId={userId} zone={zone} />}
-      {upcoming.data && <TodayEvents childId={userId} events={upcoming.data} leadId={lead?.id} changed={changed} />}
+      {day && <TodayEvents childId={userId} events={upcoming.data!} changed={changed}
+        leave={day?.kind === 'matchday' ? [day.match.id] : day?.kind === 'after' ? [day.result.event_id, day.next?.id] : [lead?.id]} />}
       <LoadedWeekStrip key={userId} loadKey={userId} absentFor={userId} picker changed={changed} planned={plansReady}
         renderSheet={(event, trigger) => cloneElement(trigger, { onClick: () => navigate(eventPath(event)) })}
         renderDay={events => <WeekDayRows childId={userId} events={events} changed={changed} />}
@@ -224,7 +244,7 @@ function HomeLook({ userId }: { userId: string }) {
           .gte('event_date', from).lte('event_date', to).order('event_date', { ascending: true })} />
       <ConsentCards />
       <PlayerParentInviteCard playerUserId={userId} hideWhenLinked />
-      <FromCoach childId={userId} />
+      {day && day.kind !== 'after' && fromCoach}
       <WorkingOn />
       <YourSeason childId={userId} />
     </div>
