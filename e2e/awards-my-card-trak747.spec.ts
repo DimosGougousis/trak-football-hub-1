@@ -48,7 +48,7 @@ async function backend(context: BrowserContext, unexpected: string[], awards: un
     const path = url.pathname
     if (path === '/auth/v1/user') return json(user)
     if (path === '/rest/v1/telemetry_events') return route.fulfill({ status: 201, body: '' })
-    if (path === '/rest/v1/rpc/family_feature_on') return json(['events', 'family_look', 'player_frame', 'player_look'].includes(req.postDataJSON()?.p_feature))
+    if (path === '/rest/v1/rpc/family_feature_on') return json(['events', 'family_look', 'player_frame', 'player_look', 'awards'].includes(req.postDataJSON()?.p_feature))
     if (path in rows) return json(rows[path])
     // Every other read is empty.
     if (path.startsWith('/rest/v1/')) return json(req.method() === 'GET' || path.startsWith('/rest/v1/rpc/') ? [] : null)

@@ -2,7 +2,7 @@
  * TRAK-747 (Awards 4/5, index TRAK-743): My card has an Awards section under Your game: newest first, each with its icon,
  * its name and why it was given; Player of the match also names its match. With none: "Your first award is waiting for
  * you." A failed read is the frame's Section (Retry), and the card still shows. With the look off, the card's back lists
- * them. Test people are footballers.
+ * them. With the academy's awards switch off, none of it (Tarek, 5 Dec). Test people are footballers.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, screen, within } from '@testing-library/react'
@@ -31,7 +31,7 @@ const LAKESIDE = { id: 'ev-lak', event_type: 'match', title: 'Match', event_date
 let me = { id: '' }
 let n = 0
 let awardsUrl = ''
-function backend({ awards = AWARDS, look = true, failed = false }: { awards?: Record<string, unknown>[]; look?: boolean; failed?: boolean } = {}) {
+function backend({ awards = AWARDS, look = true, failed = false, awardsOn = true }: { awards?: Record<string, unknown>[]; look?: boolean; failed?: boolean; awardsOn?: boolean } = {}) {
   server.use(
     table('profiles', [{ id: 'p', user_id: me.id, role: 'player', full_name: 'Bukayo Saka' }]),
     table('player_details', [{ shirt_number: null, age_group: 'U18' }]),
@@ -40,7 +40,8 @@ function backend({ awards = AWARDS, look = true, failed = false }: { awards?: Re
     table('game_for_family', []), table('game_review_for_family', []), table('game_for_player', []),
     rpcRows('matches_for_player', []), rpcRows('child_events', [LAKESIDE]), rpcRows('child_training_attendance', [{ attended: 0, total: 0 }]),
     rpc('family_training_history', () => []), rpc('my_consent_status', () => ({ required: false, invited_parent: null })),
-    rpc('family_feature_on', ({ p_feature }) => ['family_look', 'player_frame', ...(look ? ['player_look'] : [])].includes(p_feature as string)),
+    rpc('family_feature_on', ({ p_feature }) => ['family_look', 'player_frame', ...(look ? ['player_look'] : []), ...(awardsOn ? ['awards'] : [])]
+      .includes(p_feature as string)),
     rpcRows('family_academy', [{ name: 'Trak Test Academy', logo_url: null }]),
     rpc('season_plan_for_player', () => []),
     // First, so it sees the read and passes it on to the next handler.
@@ -102,5 +103,18 @@ describe('TRAK-747: Awards on My card', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Flip' }))
     const back = screen.getByRole('region', { name: /back/i })
     expect(back).toHaveTextContent('AwardsPlayer of the match, Player of the Week, Award')
+  }, 20_000)
+
+  // Tarek, 5 Dec: only where the academy's awards switch is on.
+  it.each([[true], [false]])("the academy's awards switch off (look %s): no Awards, no line on the back, no read", async look => {
+    backend({ awardsOn: false, look })
+    renderApp('/player/card')
+    expect(await screen.findByRole('region', { name: look ? 'My card' : 'Your card, front' }, { timeout: 8000 })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Awards' })).toBeNull()
+    if (!look) {
+      await userEvent.click(screen.getByRole('button', { name: 'Flip' }))
+      expect(screen.getByRole('region', { name: /back/i })).not.toHaveTextContent('Awards')
+    }
+    expect(awardsUrl).toBe('')
   }, 20_000)
 })

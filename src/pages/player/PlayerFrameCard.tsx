@@ -8,7 +8,7 @@ import { CategoryBar } from '@/components/trak/CategoryBar'
 import { PlayerFace } from '@/components/trak/PlayerFace'
 import { useFamilyAcademy } from '@/components/trak/FamilyFrame'
 import { familyH2 } from '@/components/trak/FamilyPage'
-import { useFeature } from '@/components/trak/parked'
+import { useFamilyFeature, useFeature } from '@/components/trak/parked'
 import { ShirtCard } from '@/components/player/ShirtCard'
 import { Section, type SectionRead } from '@/components/player/Section'
 import { BandBars } from '@/components/player/LatestEvaluation'
@@ -29,7 +29,8 @@ import { useSideMenuScreen } from '@/lib/side-menu-screen'
    attended. Flip turns it over. "Your card was updated" shows once, the first visit after a new report changes the
    level; the opened marks remember it, on the account since TRAK-681, so it shows once across devices. Below: the report behind it. No numbers, comparisons, tiers, character values,
    streak or badges (TRAK-691; R1). Switch off: no Card tab (PlayerSection opens Home); /player/passport stays parked.
-   TRAK-747 (Awards 4/5): the badges come back as Awards, under Your game, with its own read; the back lists them. */
+   TRAK-747 (Awards 4/5): the badges come back as Awards, under Your game, with its own read; the back lists them. Only
+   where the academy's awards switch is on (Tarek, 5 Dec). */
 
 const card = 'rounded-2xl border border-line bg-surface p-5 laptop:p-6'
 const link = 'rounded-md font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
@@ -124,7 +125,7 @@ function Awards({ read }: { read: SectionRead<PlayerAward[]> }) {
 /** TRAK-727 (player look 4/15): the card as the back of the shirt, then Your game (the latest report's six parts in
  *  steps; its name opens it), Awards (TRAK-747) and Best match, under it on every screen (TRAK-752). No flip; trainings
  *  are in Stats. Before the first report: the card with no level, Awards and Best match. */
-function LookCard({ who, latest, matches, awards }: { who: Who; latest?: FamilyReport; matches: PlayerMatch[]; awards: SectionRead<PlayerAward[]> }) {
+function LookCard({ who, latest, matches, awards }: { who: Who; latest?: FamilyReport; matches: PlayerMatch[]; awards?: SectionRead<PlayerAward[]> }) {
   const { t } = useTranslation()
   const { now, before } = latest ? reportSummary(latest.report) : { now: null, before: null }
   const best = matches.find(m => againstOf(m) === 'above')
@@ -142,7 +143,7 @@ function LookCard({ who, latest, matches, awards }: { who: Who; latest?: FamilyR
         </div>
         <div className={card}><BandBars assessment={now} before={before} steps /></div>
       </section>}
-      <Awards read={awards} />
+      {awards && <Awards read={awards} />}
       {best && <section aria-labelledby="best-match" className="grid gap-3">
         <h2 id="best-match" className={`${familyH2} m-0`}>{t('common:bestMatch')}</h2>
         <Link to={`/player/matches/${encodeURIComponent(best.event_id)}`} className={`${card} ${link} flex items-center justify-between gap-3 text-[15px] text-ink`}>
@@ -153,7 +154,7 @@ function LookCard({ who, latest, matches, awards }: { who: Who; latest?: FamilyR
   </div>
 }
 
-function MyCard({ who, latest, matches, training, readerId, look, awards }: { who: Who; latest: FamilyReport; matches: PlayerMatch[]; training: Attendance; readerId: string; look: boolean; awards: SectionRead<PlayerAward[]> }) {
+function MyCard({ who, latest, matches, training, readerId, look, awards }: { who: Who; latest: FamilyReport; matches: PlayerMatch[]; training: Attendance; readerId: string; look: boolean; awards?: SectionRead<PlayerAward[]> }) {
   const { t } = useTranslation()
   // Decided once, on arriving: marking it shown below mustn't swap it for the card before the player moves on.
   const [reveal, setReveal] = useState(() => cardUpdateDue(readerId, latest))
@@ -171,14 +172,14 @@ function MyCard({ who, latest, matches, training, readerId, look, awards }: { wh
 
   return <div className="grid gap-4">
     <section aria-label={t(back ? 'common:cardBack' : 'common:cardFront')} className={`${card} grid gap-5`}>
-      {back ? <Back matches={matches} training={training} awards={awards.data} /> : <Front who={who} latest={latest} />}
+      {back ? <Back matches={matches} training={training} awards={awards?.data} /> : <Front who={who} latest={latest} />}
       <Button variant="secondary" className="justify-self-start" onClick={() => setBack(b => !b)}>{t('common:flip')}</Button>
     </section>
     <Link to={`/player/development/reports/${encodeURIComponent(latest.evaluation_id)}`}
       className={`${link} inline-flex min-h-11 items-center gap-1 justify-self-start text-sm text-brand`}>
       {t('common:readReportBehind')} <ArrowRight size={16} aria-hidden="true" />
     </Link>
-    <Awards read={awards} />
+    {awards && <Awards read={awards} />}
   </div>
 }
 
@@ -193,7 +194,10 @@ export default function PlayerFrameCard() {
   // TRAK-726: the same number as the frame's badge: the roster's, else the one given at sign-up.
   const roster = usePlayerShirt(user?.id)
   const look = useFeature('player_look')
-  const awards = usePlayerAwards(user?.id)
+  // Tarek, 5 Dec: Awards only where the academy's awards switch is on; off, no section, no line on the back, no read.
+  const awardsOn = useFamilyFeature('awards')
+  const awardsRead = usePlayerAwards(awardsOn ? user?.id : undefined)
+  const awards = awardsOn ? awardsRead : undefined
   const wide = useSideMenuScreen()
   if (!user) return null
 

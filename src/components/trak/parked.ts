@@ -53,3 +53,19 @@ export function useFeatureState(feature?: Feature): { on: boolean; known: boolea
   })
   return { on: data === true, known: isSuccess || isError }
 }
+
+/** TRAK-747: a switch as a player or parent reads it (family_feature_on), for one a coach reads through feature_on:
+ *  awards. Loading, a failed read or no feature count as off. */
+export function useFamilyFeature(feature: Feature): boolean {
+  const { user } = useAuth()
+  const { data } = useQuery({
+    queryKey: ['family-feature', user?.id, feature],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('family_feature_on', { p_feature: feature })
+      if (error) throw error
+      return data === true
+    },
+    enabled: !!user,
+  })
+  return data === true
+}
