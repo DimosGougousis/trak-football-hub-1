@@ -21,6 +21,9 @@ import { bandChange, overallOf, ratingsOn, reportDate, reportMonth, useFamilyRep
 import { BANDS } from '@/lib/types'
 import { useTranslation } from '@/lib/i18n'
 import { useSeenMarks } from '@/lib/seen-marks'
+import { useFeature } from '@/components/trak/parked'
+import { ReportRowsLook, SeasonColumns, YourLevel } from '@/components/player/ReportsLook'
+import { nextEvaluation, useMySeason } from '@/lib/my-season'
 
 /* TRAK-700 (Player frame 7/14, index TRAK-690; Imad, 2 Dec): Development › Reports in the player frame, from
    development.js (subtabs, assessmentsPage, assessmentModal, bandLadder). Development opens here, with the Reports |
@@ -29,7 +32,7 @@ import { useSeenMarks } from '@/lib/seen-marks'
    each report on the ladder; the band key. A report opens over the list at /player/development/reports/<id> (TRAK-696):
    its overall band and the change from the report before, the six bands, the coach's message, its objectives with their
    answers, and a link to Objectives. Structure only (R1); bands as CategoryBar, never pills. Switch off: Home, and
-   /player/report/<id> stays today's page. */
+   /player/report/<id> stays today's page. TRAK-732: with player_look on, the look's list (ReportsLook). */
 
 const LIST = '/player/development/reports'
 const rows = 'm-0 list-none divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface p-0'
@@ -129,10 +132,23 @@ export default function PlayerFrameReports() {
   const { id } = useParams()
   const reports = useFamilyReports(user?.id, true)
   const shown = id ? reports.data?.find(r => r.evaluation_id === id) : undefined
+  const look = useFeature('player_look')
+  const season = useMySeason(undefined, look)
   if (!user) return null
+  const rated = (data: FamilyReport[]) => data.some(r => ratingsOn(r.report, r.report.report_day))
 
-  return <MobileShell width={wide ? 'wide' : 'page'}>
-    <div className="arc grid gap-6 pb-4">
+  return <MobileShell width={wide && !look ? 'wide' : 'page'}>
+    {look ? <div className="arc grid gap-6 pb-4 laptop:gap-8">
+      {/* TRAK-732: Your level, This season, then Reports, in one column (TRAK-752). No report yet: Reports' empty line only. */}
+      <DevelopmentTabs active="reports" />
+      {reports.data && rated(reports.data) && <YourLevel reports={reports.data} />}
+      {reports.data && rated(reports.data) && <Section label={t('common:thisSeason')} read={reports} empty="">
+        {data => <SeasonColumns reports={data} next={season.data ? nextEvaluation(season.data) : null} />}
+      </Section>}
+      <Section label={t('common:reports')} read={reports} what={t('common:yourReports')} empty={t('common:noReportYet')}>
+        {data => <ReportRowsLook reports={data} list={LIST} tagOf={r => tagOf(user.id, r)} />}
+      </Section>
+    </div> : <div className="arc grid gap-6 pb-4">
       <DevelopmentTabs active="reports" />
       <div className={familyColumns}>
         <Section label={t('common:reports')} read={reports} what={t('common:yourReports')} empty={t('common:noReportYet')}>
@@ -146,7 +162,7 @@ export default function PlayerFrameReports() {
           <BandKey />
         </div>
       </div>
-    </div>
+    </div>}
     <DetailOverList list={LIST} title={shown ? t('coachSquad:sentReportName', { month: reportMonth(shown.report.report_day) }) : t('common:reports')}>
       {shown ? <ReportDetail one={shown} readerId={user.id} />
         : reports.isError ? <LoadError what={t('common:yourReports')} onRetry={() => { void reports.refetch() }} retrying={reports.isFetching} />

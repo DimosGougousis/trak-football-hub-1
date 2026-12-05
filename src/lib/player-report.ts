@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 import { format, parseISO } from 'date-fns'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/integrations/supabase/client'
-import { dateLocale } from '@/lib/i18n'
+import { dateLocale, i18n } from '@/lib/i18n'
 import { scoreToBand } from '@/lib/rating-engine'
-import { bandConfig, type BandConfig } from '@/lib/types'
+import { BANDS, bandConfig, type BandConfig } from '@/lib/types'
 import { evaluationDates, rhythmOf, type EvaluationDue } from '@/lib/evaluation'
 import type { Progress } from '@/lib/objective-progress'
 import { ATTRIBUTES, type AttributeKey } from '@/lib/squad/attributes'
@@ -184,3 +184,29 @@ export function bandChange(report: PlayerReport): { way: 'up' | 'down' | 'same';
 /** The month a report is named for (the report day's), and a day as the report shows it ("29 Nov"). */
 export const reportMonth = (day: string) => format(parseISO(day), 'LLLL', { locale: dateLocale() })
 export const reportDate = (day: string) => format(parseISO(day), 'd MMM', { locale: dateLocale() })
+
+/* TRAK-732 (Player look 9/15, index TRAK-723): Reports in the look. */
+
+/** The latest report with ratings (they come newest first): its band, and the line against the report before ("Up from
+ *  Steady in October"), or null at the first report. */
+export function levelOf(reports: FamilyReport[]) {
+  const latest = reports.find(r => ratingsOn(r.report, r.report.report_day))
+  if (!latest) return null
+  const band = reportSummary(latest.report).overall!
+  const change = bandChange(latest.report)
+  const line = change ? i18n.t(`common:level${change.way === 'up' ? 'Up' : change.way === 'down' ? 'Down' : 'Same'}`, { band: change.before.word, month: change.month }) : null
+  return { band, way: change?.way ?? null, line }
+}
+
+/** A band's step out of five: Difficult one, Exceptional five, as the band bar's steps. */
+export const bandStep = (band: BandConfig) => BANDS.length - BANDS.findIndex(b => b.word === band.word)
+
+/** This season, one column per report with ratings, oldest first: its band, its step and its month ("Nov"). */
+export function seasonColumns(reports: FamilyReport[]) {
+  return reports.flatMap(r => {
+    const now = ratingsOn(r.report, r.report.report_day)
+    if (!now) return []
+    const band = bandOfScore(overallOf(now))
+    return [{ id: r.evaluation_id, band, step: bandStep(band), month: format(parseISO(r.report.report_day), 'LLL', { locale: dateLocale() }) }]
+  }).reverse()
+}
