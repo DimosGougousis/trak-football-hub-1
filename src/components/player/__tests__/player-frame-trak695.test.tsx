@@ -39,6 +39,7 @@ beforeEach(() => {
   look = true
   server.use(
     table('squad_players', []),
+    table('recognition_awards', []), // TRAK-747: My card reads the player's awards
     table('matches', []),
     rpcRows('child_events', []),
     rpc('family_training_history', () => []),
