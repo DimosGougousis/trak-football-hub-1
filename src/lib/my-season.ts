@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import type { Database } from '@/integrations/supabase/types'
-import type { Progress } from '@/lib/objective-progress'
+import { PROGRESS_OPTIONS, type Progress } from '@/lib/objective-progress'
 import { squadEvaluation } from '@/lib/evaluation'
 
 /* TRAK-397, TRAK-398 (Season plan 18/18 builds 2 and 3, spec TRAK-366): what a player reads of their season plan. One
@@ -72,4 +72,16 @@ export function seasonYears(plan: Pick<MySeason, 'starts_on' | 'ends_on'>): stri
   const [from, to] = [plan.starts_on, plan.ends_on].map(day => day?.slice(0, 4))
   if (!from) return null
   return to && to !== from ? `${from}/${to.slice(2)}` : from
+}
+
+/** TRAK-731 (Player look 8/15): one objective's card. Its step now (Met once closed; null before its first answer),
+ *  the step before, the next step to reach (none once Met), and every answer newest first. */
+export function objectiveSteps(o: Pick<MyObjective, 'status' | 'history'>) {
+  const history = [...o.history].sort((a, b) => b.due_on.localeCompare(a.due_on))
+  const now: Progress | null = o.status === 'met' ? 'met' : history[0]?.status ?? null
+  // The answer before the one that set `now`.
+  const before = (history[0]?.status === now ? history[1] : history[0])?.status ?? null
+  const at = now ? PROGRESS_OPTIONS.findIndex(p => p.value === now) : -1
+  const next = now && now !== 'met' ? PROGRESS_OPTIONS[at + 1].value : null
+  return { now, before: before === now ? null : before, next, history }
 }

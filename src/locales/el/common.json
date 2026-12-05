@@ -298,5 +298,11 @@
   "matchScore": "Σκορ",
   "notInSquad": "Εκτός αποστολής",
   "nextUp": "Επόμενος αγώνας",
-  "yourTeam": "Η ομάδα σου"
+  "yourTeam": "Η ομάδα σου",
+  "yours": "Δικοί σου",
+  "theSquad": "Η ομάδα",
+  "nextStep": "Επόμενο: {{step}}",
+  "partOf": "Μέρος του: {{objective}}",
+  "metOnDay": "Επιτεύχθηκε στις {{day}}",
+  "objectiveAnswers": "Απαντήσεις για {{title}}"
 }

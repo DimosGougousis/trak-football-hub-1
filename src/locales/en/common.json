@@ -298,5 +298,11 @@
   "matchScore": "Score",
   "notInSquad": "Not in the squad",
   "nextUp": "Next",
-  "yourTeam": "Your team"
+  "yourTeam": "Your team",
+  "yours": "Yours",
+  "theSquad": "The squad",
+  "nextStep": "Next: {{step}}",
+  "partOf": "Part of: {{objective}}",
+  "metOnDay": "Met on {{day}}",
+  "objectiveAnswers": "Answers for {{title}}"
 }

@@ -15,6 +15,10 @@ import { reportDate, useFamilyReports, type FamilyReport } from '@/lib/player-re
 import { progressLabel } from '@/lib/objective-progress'
 import { dayInZone, evalDay } from '@/lib/evaluation'
 import { useTranslation } from '@/lib/i18n'
+import { useFeature } from '@/components/trak/parked'
+import { ObjectivePath } from '@/components/player/ObjectivePath'
+import { ObjectiveCard, SquadObjectives } from '@/components/player/ObjectivesLook'
+import { objectiveSteps } from '@/lib/my-season'
 
 /* TRAK-701 (Player frame 8/14, index TRAK-690; Imad, 2 Dec): Development › Objectives in the player frame, from
    development.js (objectivesPage, objectiveRow, objectiveModal). Your objectives (the open ones, with their word), the
@@ -22,7 +26,7 @@ import { useTranslation } from '@/lib/i18n'
    opens over the list at /player/development/objectives/<id> (TRAK-696): its word, the day it was set (first shared;
    TRAK-721 adds it to season_plan_for_player) or met, and its latest check-in from a sent report. Structure only (R1).
    Left out: New and Got it (TRAK-694) and Your plan (TRAK-693). The Reports | Objectives sub-tabs are TRAK-700's
-   DevelopmentTabs. Switch off: this route opens Home. */
+   DevelopmentTabs. Switch off: this route opens Home. TRAK-731: with player_look on, the look's cards (ObjectivesLook). */
 
 const LIST = '/player/development/objectives'
 const rows = 'm-0 list-none divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface p-0'
@@ -68,7 +72,7 @@ function LatestCheckIn({ id, childId }: { id: string; childId: string }) {
   </Section>
 }
 
-function ObjectiveDetail({ objective, childId, zone }: { objective: MyObjective; childId: string; zone: string }) {
+function ObjectiveDetail({ objective, childId, zone, look = false }: { objective: MyObjective; childId: string; zone: string; look?: boolean }) {
   const { t } = useTranslation()
   const word = objectiveWord(objective)
   const met = objective.status === 'met' ? metOn(objective) : null
@@ -80,7 +84,9 @@ function ObjectiveDetail({ objective, childId, zone }: { objective: MyObjective;
     <dl className="m-0 grid gap-5">
       <div className="grid gap-3 justify-items-start">
         <dt className={term}>{t('common:objectiveStatus')}</dt>
-        <dd className="m-0">{word ? <ObjectiveStatusChip status={word} /> : <span className="text-[15px] text-ink-2">{progressLabel('unrated')}</span>}</dd>
+        {/* TRAK-731: in the look, the status is its path. */}
+        <dd className={look ? 'm-0 w-full' : 'm-0'}>{look ? <ObjectivePath label={objective.title} {...pathOf(objective)} />
+          : word ? <ObjectiveStatusChip status={word} /> : <span className="text-[15px] text-ink-2">{progressLabel('unrated')}</span>}</dd>
       </div>
       {(met ?? set) && <div className="grid gap-3">
         <dt className={term}>{t(met ? 'common:metOn' : 'common:setOn')}</dt>
@@ -90,6 +96,8 @@ function ObjectiveDetail({ objective, childId, zone }: { objective: MyObjective;
     <LatestCheckIn id={objective.id} childId={childId} />
   </div>
 }
+
+const pathOf = (o: MyObjective) => { const { now, before } = objectiveSteps(o); return { now, before } }
 
 export default function PlayerFrameObjectives() {
   const { t } = useTranslation()
@@ -101,10 +109,25 @@ export default function PlayerFrameObjectives() {
   const open = plan?.objectives.filter(o => o.status !== 'met') ?? []
   const done = plan?.objectives.filter(o => o.status === 'met') ?? []
   const shown = id ? plan?.objectives.find(o => o.id === id) : undefined
+  const look = useFeature('player_look')
   if (!user) return null
 
-  return <MobileShell width={wide ? 'wide' : 'page'}>
-    <div className="arc grid gap-6 pb-4">
+  return <MobileShell width={wide && !look ? 'wide' : 'page'}>
+    {look ? <div className="arc grid gap-6 pb-4 laptop:gap-8">
+      {/* TRAK-731: Yours, The squad, then Done this season, in one column (TRAK-752). */}
+      <DevelopmentTabs active="objectives" />
+      <Section label={t('common:yours')} read={season} what={t('common:yourSeason')}
+        empty={plan === null ? t('common:seasonNotShared') : t('common:noOpenObjectives')} isEmpty={() => !open.length}>
+        {() => <div className="grid gap-3">{open.map(o => <ObjectiveCard key={o.id} objective={o} to={`${LIST}/${encodeURIComponent(o.id)}`} />)}</div>}
+      </Section>
+      <Section label={t('common:theSquad')} read={season} what={t('common:yourSeason')}
+        empty={t('common:noSquadObjectives')} isEmpty={p => !p?.season_objectives.length}>
+        {p => <SquadObjectives objectives={p!.season_objectives} />}
+      </Section>
+      {done.length > 0 && <Section label={t('common:doneThisSeason')} read={season} empty="">
+        {() => <div className="grid gap-3">{done.map(o => <ObjectiveCard key={o.id} objective={o} to={`${LIST}/${encodeURIComponent(o.id)}`} />)}</div>}
+      </Section>}
+    </div> : <div className="arc grid gap-6 pb-4">
       <DevelopmentTabs active="objectives" />
       <div className={familyColumns}>
         <div className={familyStack}>
@@ -121,9 +144,9 @@ export default function PlayerFrameObjectives() {
           {p => <ul className={rows}>{p!.season_objectives.map(o => <li key={o.id} className={row}>{o.title}</li>)}</ul>}
         </Section>
       </div>
-    </div>
+    </div>}
     <DetailOverList list={LIST} title={shown?.title ?? t('common:yourObjectives')}>
-      {shown ? <ObjectiveDetail objective={shown} childId={user.id} zone={plan!.time_zone} />
+      {shown ? <ObjectiveDetail objective={shown} childId={user.id} zone={plan!.time_zone} look={look} />
         : season.isError ? <LoadError what={t('common:yourSeason')} onRetry={() => { void season.refetch() }} retrying={season.isFetching} />
           : plan === undefined ? <Skeleton loading lines={3} label={t('common:loading')}>{null}</Skeleton>
             : <p className="m-0 pb-6 text-[15px] text-ink-2">{t('common:objectiveGone')}</p>}
