@@ -40,14 +40,16 @@ const ROLE_GUARDED: Record<string, string> = {
   organizations: 'is_club_admin',
 }
 
-interface Policy { name: string; table: string; op: string; body: string; file: string }
+interface Policy { name: string; table: string; op: string; body: string; file: string; restrictive: boolean }
 
 // A literal false WITH CHECK admits no new row on INSERT or UPDATE. It needs
 // no role/ownership predicate. Keep checking every policy that can admit one;
 // do not treat a broader expression such as (false OR true) as a denial.
 // Actual privileges and overlapping policies are exercised by the SQL suite.
+// A RESTRICTIVE policy admits no row on its own either: it only narrows what the
+// permissive ones admit (TRAK-744's awards switch, as the calendar's events switch).
 const deniesEveryWrite = (policy: Policy) =>
-  /\bWITH\s+CHECK\s*\(\s*false\s*\)\s*$/i.test(policy.body)
+  policy.restrictive || /\bWITH\s+CHECK\s*\(\s*false\s*\)\s*$/i.test(policy.body)
 
 function loadPolicies(): Policy[] {
   const files = readdirSync(MIGRATIONS).filter(f => f.endsWith('.sql')).sort()
@@ -61,9 +63,9 @@ function loadPolicies(): Policy[] {
       dropped.push({ name: m[1], table: m[2], file })
     }
     const createRe =
-      /CREATE POLICY\s+"([^"]+)"\s+ON\s+(?:public\.)?(\w+)\s+(?:AS\s+\w+\s+)?FOR\s+(INSERT|UPDATE|ALL|SELECT|DELETE)([\s\S]*?);/gi
+      /CREATE POLICY\s+"([^"]+)"\s+ON\s+(?:public\.)?(\w+)\s+(?:AS\s+(\w+)\s+)?FOR\s+(INSERT|UPDATE|ALL|SELECT|DELETE)([\s\S]*?);/gi
     for (let m; (m = createRe.exec(sql)); ) {
-      created.push({ name: m[1], table: m[2], op: m[3].toUpperCase(), body: m[4], file })
+      created.push({ name: m[1], table: m[2], restrictive: m[3]?.toUpperCase() === 'RESTRICTIVE', op: m[4].toUpperCase(), body: m[5], file })
     }
   }
 
