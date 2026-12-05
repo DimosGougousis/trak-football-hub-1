@@ -20,13 +20,13 @@ import { isTechnicalChildAddress, childUsername } from '@/lib/child-login'
 import { seasonYears, useMySeason } from '@/lib/my-season'
 import { rosterSquad } from '@/lib/roster-squad'
 import { playerShirtKey } from '@/lib/player-shirt'
-import { PLAYER_PALETTES, setPlayerPalette, usePlayerPalette, usePlayerTheme, type PlayerPalette } from '@/lib/player-theme'
+import { PLAYER_PALETTES, setPlayerPalette, usePlayerPalette, type PlayerPalette } from '@/lib/player-theme'
 import { useLanguage } from '@/lib/i18n'
 
 /* Profile inside the player frame (TRAK-703), one column: a catalogue of what the player can change, each with its value.
    - Your details: name, position and squad are read only (the roster owns the name, TRAK-103; the coach sets position
      and squad, TRAK-437/674). The shirt number is the player's own until the coach puts one on the roster.
-   - App: Application theme (where the academy's player look is on: Next-gen, Hellenic Olympic or Gold), language and,
+   - App: Application theme (where the academy's player look is on: Trak, Next-gen, Hellenic Olympic or Gold), language and,
      for a player with their own email, event reminders.
    - The parent invite card, and Account (password, How Trak works, all settings, sign out).
    Calendar and "Who can see your Trak" left this page; the calendar stays in Settings. */
@@ -203,23 +203,23 @@ function ShirtRow({ userId, read }: { userId: string; read?: Squad }) {
   </li>
 }
 
-const PALETTE_WORDS: Record<PlayerPalette, { name: 'themeNextgen' | 'themeHellenic' | 'themeGold'; hint: 'themeNextgenHint' | 'themeHellenicHint' | 'themeGoldHint' }> = {
+const PALETTE_WORDS: Record<PlayerPalette, { name: 'themeTrak' | 'themeNextgen' | 'themeHellenic' | 'themeGold'; hint: 'themeTrakHint' | 'themeNextgenHint' | 'themeHellenicHint' | 'themeGoldHint' }> = {
+  trak: { name: 'themeTrak', hint: 'themeTrakHint' },
   nextgen: { name: 'themeNextgen', hint: 'themeNextgenHint' },
   hellenic: { name: 'themeHellenic', hint: 'themeHellenicHint' },
   gold: { name: 'themeGold', hint: 'themeGoldHint' },
 }
 
-/** The Application theme: three choices, each with its own colours. Kept on this device; choosing one turns Dark on. */
+/** The Application theme: four choices, each with its own colours, Trak first. Kept on this device. */
 function ThemeChoice() {
   const { t } = useLanguage()
   const palette = usePlayerPalette()
-  const dark = usePlayerTheme() === 'dark'
   const labelId = useId()
   return <div className="grid gap-2">
     <span id={labelId} className="text-sm font-medium text-ink">{t('common:appTheme')}</span>
     <div role="radiogroup" aria-labelledby={labelId} className="grid gap-2">
       {PLAYER_PALETTES.map(option => {
-        const chosen = dark && option === palette
+        const chosen = option === palette
         return <button key={option} type="button" role="radio" aria-checked={chosen}
           onClick={() => setPlayerPalette(option)}
           className={`flex min-h-[56px] items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand ${chosen ? 'border-brand bg-brand/10' : 'border-line hover:bg-raised'}`}>

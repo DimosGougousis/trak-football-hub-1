@@ -2,6 +2,7 @@
  * TRAK-724 (Player look 1/15, index TRAK-723; Imad, 4 Dec): the academy's player_look switch turns the player frame
  * dark Pine. The look is a class on <html> (so sheets portalled to <body> take it), set only inside the frame, which
  * itself needs player_frame; leaving the frame removes it. Every text in the look meets AA on its background.
+ * Since 5 Dec dark Pine is the Application theme "Trak", the default; Next-gen (.trak-nextgen) is one of the others.
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,8 +17,9 @@ import { PINE_EVENT_COLOR } from '@/lib/coach-events'
 
 const ROOT = join(__dirname, '..', '..', '..', '..')
 const css = readFileSync(join(ROOT, 'src', 'index.css'), 'utf8')
-const look = css.match(/:root\.trak-nextgen\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
-const t = Object.fromEntries([...look.matchAll(/--t-([\w-]+):\s*(\d+ \d+ \d+);/g)].map(m => [m[1], m[2]]))
+const tokensOf = (selector: RegExp) => Object.fromEntries([...(css.match(selector)?.[1] ?? '').matchAll(/--t-([\w-]+):\s*(\d+ \d+ \d+);/g)].map(m => [m[1], m[2]]))
+const t = tokensOf(/:root\.trak-pine\s*\{([\s\S]*?)\n\}/)
+const nextgen = tokensOf(/:root\.trak-nextgen\s*\{([\s\S]*?)\n\}/)
 const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(' ')
 
 const luminance = (rgb: string) => {
@@ -30,14 +32,12 @@ const contrast = (a: string, b: string) => {
 }
 const passes = (fg: string, bgs: string[], min: number) => bgs.every(bg => contrast(fg, bg) >= min)
 
-describe('the next-gen player look colours', () => {
-  it("sets the next-gen colours", () => {
+describe('TRAK-724: the dark Pine colours', () => {
+  it("sets the issue's colours", () => {
     expect(t).toMatchObject({
-      ground: hex('#0E1116'), surface: hex('#161A22'), raised: hex('#1D222C'), rail: hex('#10131A'),
-      ink: hex('#F3F6FA'), 'ink-2': hex('#C5CEDB'), 'ink-3': hex('#8B95A5'),
-      line: hex('#30333A'), 'line-soft': hex('#24282F'), 'line-strong': hex('#6B7380'),
-      brand: hex('#3CE3C2'), 'on-brand': hex('#071512'), you: hex('#F2C94C'), 'on-you': hex('#071512'),
-      attention: hex('#F2C94C'), warning: hex('#F2C94C'), success: hex('#34D399'), danger: hex('#F87171'), info: hex('#7DD3FC'),
+      ground: hex('#143D30'), surface: hex('#1C4A3B'), raised: hex('#28594A'), pitch: hex('#0E2C22'),
+      ink: hex('#F3F6F1'), 'ink-2': hex('#A8C2B6'), brand: hex('#EEF2EC'), 'on-brand': hex('#143D30'),
+      you: hex('#FF6B35'), 'on-you': hex('#0F2E24'),
     })
   })
 
@@ -62,13 +62,23 @@ describe('the next-gen player look colours', () => {
 
   it("comes after the coach's laptop grey, so it wins over it", () => {
     // The rule itself, not a comment that names it.
-    expect(css.search(/^:root\.trak-nextgen \{/m)).toBeGreaterThan(css.indexOf(':root[data-layout="coach"] { --t-ink-3'))
+    expect(css.search(/^:root\.trak-pine \{/m)).toBeGreaterThan(css.indexOf(':root[data-layout="coach"] { --t-ink-3'))
   })
 
   it('today\'s look has "you" too, and Tailwind knows it', () => {
     expect(css).toContain('--t-you: 255 107 53;')
     const config = readFileSync(join(ROOT, 'tailwind.config.ts'), 'utf8')
     for (const name of ['you', 'on-you']) expect(config).toContain(`"${name}": "rgb(var(--t-${name}) / <alpha-value>)"`)
+  })
+})
+
+describe('the Next-gen Application theme colours', () => {
+  it('sets the next-gen colours', () => {
+    expect(nextgen).toMatchObject({
+      ground: hex('#0E1116'), surface: hex('#161A22'), raised: hex('#1D222C'), rail: hex('#10131A'),
+      ink: hex('#F3F6FA'), 'ink-2': hex('#C5CEDB'), 'ink-3': hex('#8B95A5'),
+      brand: hex('#3CE3C2'), 'on-brand': hex('#071512'), you: hex('#F2C94C'), 'on-you': hex('#071512'),
+    })
   })
 })
 
@@ -96,18 +106,28 @@ beforeEach(() => {
   )
   player()
 })
-afterEach(() => { cleanup(); vi.restoreAllMocks(); html().remove('trak-nextgen'); delete document.documentElement.dataset.layout; localStorage.clear() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); html().remove('trak-pine', 'trak-nextgen'); delete document.documentElement.dataset.layout; localStorage.clear() })
 
 describe('TRAK-724: the player_look switch', () => {
-  it('both switches on: the frame takes the next-gen look, and leaving it removes the look', async () => {
+  it('both switches on: the frame is dark Pine, and leaving it removes the look', async () => {
     const { unmount } = renderApp('/player/home')
     await screen.findByRole('tablist', { name: 'Player' }, { timeout: 5000 })
-    await waitFor(() => expect(html().contains('trak-nextgen')).toBe(true))
+    await waitFor(() => expect(html().contains('trak-pine')).toBe(true))
+    // Trak is the default theme: none of the next-gen finishes apply.
+    expect(html().contains('trak-nextgen')).toBe(false)
     // TRAK-726: Arc's materials (the tab bar's glass) take their dark set with it.
     expect(document.documentElement.dataset.theme).toBe('dark')
     unmount()
-    expect(html().contains('trak-nextgen')).toBe(false)
+    expect(html().contains('trak-pine')).toBe(false)
     expect(document.documentElement.dataset.theme).toBeUndefined()
+  }, 15_000)
+
+  it('the Next-gen theme chosen on this device: .trak-nextgen instead of Pine', async () => {
+    localStorage.setItem('trak.player-palette', 'nextgen')
+    renderApp('/player/home')
+    await screen.findByRole('tablist', { name: 'Player' }, { timeout: 5000 })
+    await waitFor(() => expect(html().contains('trak-nextgen')).toBe(true))
+    expect(html().contains('trak-pine')).toBe(false)
   }, 15_000)
 
   it('player_look off: the frame keeps today\'s look', async () => {
@@ -115,7 +135,7 @@ describe('TRAK-724: the player_look switch', () => {
     renderApp('/player/home')
     await screen.findByRole('tablist', { name: 'Player' }, { timeout: 5000 })
     await new Promise(resolve => setTimeout(resolve, 300))
-    expect(html().contains('trak-nextgen')).toBe(false)
+    expect(html().contains('trak-pine')).toBe(false)
     expect(document.documentElement.dataset.theme).toBeUndefined()
   }, 15_000)
 
@@ -124,6 +144,6 @@ describe('TRAK-724: the player_look switch', () => {
     renderApp('/player/home')
     await screen.findByRole('tablist', { name: 'Player' }, { timeout: 5000 })
     await new Promise(resolve => setTimeout(resolve, 300))
-    expect(html().contains('trak-nextgen')).toBe(false)
+    expect(html().contains('trak-pine')).toBe(false)
   }, 15_000)
 })

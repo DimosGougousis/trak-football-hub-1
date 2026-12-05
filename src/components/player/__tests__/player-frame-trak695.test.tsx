@@ -75,7 +75,7 @@ describe('TRAK-695: the player frame', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/player/home'), { timeout: 5000 })
   })
 
-  it('a laptop: the seven sections, the academy at the top, the player at the foot, no bell (TRAK-752)', async () => {
+  it('a laptop: the seven sections, the academy at the top, the player at the foot, the bell in the top bar', async () => {
     screenIs('laptop')
     renderApp('/player/home')
     const menu = await screen.findByRole('navigation', { name: 'Player' }, { timeout: 5000 })
@@ -84,32 +84,13 @@ describe('TRAK-695: the player frame', () => {
     expect(await screen.findByText('Trak Test Academy')).toBeInTheDocument()
     expect(screen.getAllByText('Giourkas Seitaridis').length).toBeGreaterThan(0)
     expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /alerts|notifications|bell/i })).toBeNull()
+    expect(await screen.findByRole('button', { name: /alerts|notifications|bell/i })).toBeInTheDocument()
     expect(screen.queryByRole('tablist')).toBeNull()
     expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toHaveAttribute('aria-expanded', 'true')
     await userEvent.click(within(menu).getByRole('button', { name: /^Stats/ }))
     await waitFor(() => expect(window.location.pathname).toBe('/player/stats'))
     expect(await screen.findByRole('heading', { level: 1, name: 'Stats' })).toBeInTheDocument()
   }, 15_000)
-
-  for (const kind of ['laptop', 'phone'] as const) {
-    it(`TRAK-752: in the look, Theme takes the bell's place and switches Dark and Light (${kind})`, async () => {
-      server.use(rpc('family_feature_on', ({ p_feature }) => ['player_frame', 'player_look', 'family_look'].includes(p_feature as string)))
-      screenIs(kind)
-      renderApp('/player/home')
-      const toggle = await screen.findByRole('button', { name: 'Theme: Dark' }, { timeout: 5000 })
-      expect(document.documentElement).toHaveClass('trak-nextgen')
-      expect(screen.queryByRole('button', { name: /alerts|notifications|bell/i })).toBeNull()
-      await userEvent.click(toggle)
-      expect(await screen.findByRole('button', { name: 'Theme: Light' })).toBeInTheDocument()
-      expect(document.documentElement).not.toHaveClass('trak-nextgen')
-      expect(document.documentElement.dataset.theme).toBeUndefined()
-      expect(localStorage.getItem('trak.player-theme')).toBe('light')
-      await userEvent.click(screen.getByRole('button', { name: 'Theme: Light' }))
-      expect(await screen.findByRole('button', { name: 'Theme: Dark' })).toBeInTheDocument()
-      expect(document.documentElement).toHaveClass('trak-nextgen')
-    }, 15_000)
-  }
 
   it('a tablet held sideways: the same menu, starting folded to its rail', async () => {
     screenIs('sideways')

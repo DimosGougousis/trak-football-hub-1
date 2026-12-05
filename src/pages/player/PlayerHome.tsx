@@ -23,6 +23,7 @@ import { SeenOnOpen, changedEventZones, useMyTasks } from '@/lib/tasks'
 import { usePlansReady } from '@/lib/player-plans'
 import { PlanInSheet } from '@/components/player/TrainingPlan'
 import { LatestReport } from '@/components/player/LatestEvaluation'
+import { SeasonSoFar } from '@/components/player/SeasonSoFar'
 import { ParentAssessmentCarousel } from '@/components/parent/ParentAssessmentCarousel'
 import { progressSummary, useEvaluationProgress } from '@/lib/evaluation-progress'
 import { useMySeason } from '@/lib/my-season'
@@ -308,7 +309,7 @@ export default function PlayerHome() {
     onRetry={() => setReloadKey(k => k + 1)} />
   const name = profile?.full_name || 'Player'
   // TRAK-441 slice 2 (Imad, 13 Nov), behind family_look: the coach's Home. A phone: avatar, name, calendar, bell. A
-  // laptop: no header, the bell in the top bar. One column on every screen (TRAK-752).
+  // laptop: no header, the bell in the top bar; two columns, as the coach's Home.
   const header = look
     ? <FrameActions fallback={<HomeHeader calendarTo="/player/calendar" left={<span className="arc flex"><Avatar name={name} size="md" /></span>}
         center={<HomeTitle>{name}</HomeTitle>} right={bell} />}>{bell}</FrameActions>
@@ -322,7 +323,7 @@ export default function PlayerHome() {
         {!look && details && <p className="text-xs text-muted-foreground text-center -mt-1 pb-4">
           {[position, details.current_club, rosterSquad(rosterRows, details.age_group)].filter(Boolean).join(' · ')}
         </p>}
-        <div className={look ? 'grid grid-cols-[minmax(0,1fr)] gap-5 laptop:gap-6' : ''}>
+        <div className={look ? 'grid grid-cols-[minmax(0,1fr)] gap-5 laptop:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] laptop:items-start laptop:gap-6' : ''}>
         <div className={look ? 'grid grid-cols-[minmax(0,1fr)] content-start gap-5' : ''}>
         {user && <LoadedWeekStrip key={user.id} loadKey={user.id} absentFor={user.id} picker={look} changed={changedEvents} planned={plansReady} renderSheet={(event, trigger) => <EventSheet event={event} role="player" trigger={trigger}>
           <SeenOnOpen eventId={event.id} />
@@ -371,6 +372,7 @@ export default function PlayerHome() {
             that assessment; the coach's message on the latest stays below (TRAK-71). */}
         {/* TRAK-441 slice 2.5, TRAK-529: the coach's look shows the latest report's bands; the rest is on its page. */}
         {look && user && <LatestReport childId={user.id} readerId={user.id} as="player" />}
+        {look && user && <SeasonSoFar key={user.id} childId={user.id} />}
         {!look && coachAssessment && (
           <div className="mt-5">
             <ParentAssessmentCarousel key={recentAssessments.map(a => a.id).join(',')} assessments={recentAssessments}

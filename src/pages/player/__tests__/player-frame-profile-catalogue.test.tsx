@@ -1,7 +1,7 @@
 /**
  * Profile in the player frame, one column: a catalogue of what the player can change. Name, position and squad are read
- * only; the shirt number is his own until the coach puts one on the roster. The Application theme offers Next-gen,
- * Hellenic Olympic and Gold where the academy's player look is on. Calendar and "Who can see your Trak" are gone.
+ * only; the shirt number is his own until the coach puts one on the roster. The Application theme offers Trak (the
+ * default), Next-gen, Hellenic Olympic and Gold where the academy's player look is on. Calendar and "Who can see your Trak" are gone.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
@@ -37,7 +37,7 @@ beforeEach(() => {
   )
   player()
 })
-afterEach(() => { cleanup(); vi.restoreAllMocks(); html().classList.remove('trak-nextgen'); delete html().dataset.palette; localStorage.clear() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); html().classList.remove('trak-nextgen', 'trak-pine'); delete html().dataset.palette; localStorage.clear() })
 
 describe('Profile: a catalogue of options', () => {
   it('lists the details and the settings, with no Calendar and no "Who can see your Trak"', async () => {
@@ -51,31 +51,29 @@ describe('Profile: a catalogue of options', () => {
     expect(screen.queryByRole('region', { name: 'Calendar' })).toBeNull()
   }, 15_000)
 
-  it('the Application theme offers the three themes and switches the look to the one chosen', async () => {
+  it('the Application theme offers Trak first, as the default, and switches the look to the one chosen', async () => {
     renderApp('/player/profile')
     const themes = await screen.findByRole('radiogroup', { name: 'Application theme' }, { timeout: 5000 })
     expect(within(themes).getAllByRole('radio').map(radio => radio.textContent)).toEqual([
-      expect.stringContaining('Next-gen'), expect.stringContaining('Hellenic Olympic'), expect.stringContaining('Gold'),
+      expect.stringContaining('Trak'), expect.stringContaining('Next-gen'), expect.stringContaining('Hellenic Olympic'), expect.stringContaining('Gold'),
     ])
-    expect(within(themes).getByRole('radio', { name: /Next-gen/ })).toHaveAttribute('aria-checked', 'true')
+    expect(within(themes).getByRole('radio', { name: /^Trak/ })).toHaveAttribute('aria-checked', 'true')
+    await waitFor(() => expect(html()).toHaveClass('trak-pine'))
+    expect(html()).not.toHaveClass('trak-nextgen')
     await userEvent.click(within(themes).getByRole('radio', { name: /Hellenic Olympic/ }))
     await waitFor(() => expect(html().dataset.palette).toBe('hellenic'))
     expect(html()).toHaveClass('trak-nextgen')
+    expect(html()).not.toHaveClass('trak-pine')
     expect(localStorage.getItem('trak.player-palette')).toBe('hellenic')
     await userEvent.click(within(themes).getByRole('radio', { name: /Gold/ }))
     await waitFor(() => expect(html().dataset.palette).toBe('gold'))
     await userEvent.click(within(themes).getByRole('radio', { name: /Next-gen/ }))
     await waitFor(() => expect(html().dataset.palette).toBeUndefined())
-  }, 15_000)
-
-  it('choosing a theme while Light is on turns Dark back on', async () => {
-    localStorage.setItem('trak.player-theme', 'light')
-    renderApp('/player/profile')
-    const themes = await screen.findByRole('radiogroup', { name: 'Application theme' }, { timeout: 5000 })
+    expect(html()).toHaveClass('trak-nextgen')
+    await userEvent.click(within(themes).getByRole('radio', { name: /^Trak/ }))
+    await waitFor(() => expect(html()).toHaveClass('trak-pine'))
     expect(html()).not.toHaveClass('trak-nextgen')
-    await userEvent.click(within(themes).getByRole('radio', { name: /Gold/ }))
-    await waitFor(() => expect(html()).toHaveClass('trak-nextgen'))
-    expect(html().dataset.palette).toBe('gold')
+    expect(html().dataset.palette).toBeUndefined()
   }, 15_000)
 
   it('without the player look there is no Application theme', async () => {

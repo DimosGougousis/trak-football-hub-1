@@ -1,12 +1,11 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 
-// TRAK-724 (Player look 1/15, index TRAK-723; Imad, 4 Dec): the academy's player_look switch turns the player frame dark,
-// now the next-gen obsidian and mint-teal look (it replaced Pine on 4 Dec), at a phone's size and a laptop's. The look
-// sits on <html>, so a sheet opened from the frame is dark too. Switch off: today's look. Production build, synthetic
-// intercepted backend.
+// TRAK-724 (Player look 1/15, index TRAK-723; Imad, 4 Dec): the academy's player_look switch turns the player frame dark
+// Pine, at a phone's size and a laptop's. The look sits on <html>, so a sheet opened from the frame is dark too. Switch
+// off: today's look. Production build, synthetic intercepted backend.
 const PLAYER = '97724000-0000-4000-8000-000000000001'
-const LOOK_GROUND = 'rgb(14, 17, 22)'
-const LOOK = ['rgb(14, 17, 22)', 'rgb(22, 26, 34)', 'rgb(29, 34, 44)', 'rgb(16, 19, 26)']
+const PINE_GROUND = 'rgb(20, 61, 48)'
+const PINE = ['rgb(20, 61, 48)', 'rgb(28, 74, 59)', 'rgb(40, 89, 74)', 'rgb(14, 44, 34)']
 
 async function backend(context: BrowserContext, features: string[], unexpected: string[]) {
   const user = { id: PLAYER, email: 'player@look724.test', email_confirmed_at: '2026-10-01T00:00:00Z',
@@ -52,7 +51,7 @@ async function open(page: Page, context: BrowserContext, width: number, height: 
 }
 
 const look = (page: Page) => page.evaluate(() => ({
-  nextgen: document.documentElement.classList.contains('trak-nextgen'),
+  pine: document.documentElement.classList.contains('trak-pine'),
   ground: getComputedStyle(document.body).backgroundColor,
 }))
 /** The first painted background from an element up: what a person sees behind its words. */
@@ -67,12 +66,13 @@ const paintedBehind = (page: Page, selector: string) => page.locator(selector).f
 const FRAME = ['events', 'family_look', 'player_frame']
 
 for (const [width, height, label] of [[390, 844, 'phone'], [1440, 900, 'laptop']] as const) {
-  test(`switch on: Home is the next-gen look, on a ${label}`, async ({ page, context }) => {
+  test(`switch on: Home is dark Pine, on a ${label}`, async ({ page, context }) => {
     const { unexpected, errors } = await open(page, context, width, height, [...FRAME, 'player_look'])
-    await expect.poll(() => look(page)).toEqual({ nextgen: true, ground: LOOK_GROUND })
-    expect(LOOK).toContain(await paintedBehind(page, 'h1'))
-    // The look's text is Inter, as everywhere else.
-    expect(await page.evaluate(() => getComputedStyle(document.querySelector('h1')!).fontFamily)).toBe('Inter, system-ui, sans-serif')
+    await expect.poll(() => look(page)).toEqual({ pine: true, ground: PINE_GROUND })
+    expect(PINE).toContain(await paintedBehind(page, 'h1'))
+    // TRAK-725: the look's text font, from our own site, with Inter behind it for Greek.
+    expect(await page.evaluate(async () => (await document.fonts.load("16px 'Instrument Sans'", 'a')).length)).toBeGreaterThan(0)
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('h1')!).fontFamily)).toBe('"Instrument Sans", Inter, system-ui, sans-serif')
     expect(errors).toEqual([])
     expect(unexpected).toEqual([])
   })
@@ -80,19 +80,19 @@ for (const [width, height, label] of [[390, 844, 'phone'], [1440, 900, 'laptop']
   test(`switch off: Home keeps today's look, on a ${label}`, async ({ page, context }) => {
     const { unexpected, errors } = await open(page, context, width, height, FRAME)
     await page.waitForTimeout(500)
-    expect(await look(page)).toEqual({ nextgen: false, ground: 'rgb(255, 255, 255)' })
+    expect(await look(page)).toEqual({ pine: false, ground: 'rgb(255, 255, 255)' })
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('h1')!).fontFamily)).toBe('Inter, system-ui, sans-serif')
     expect(errors).toEqual([])
     expect(unexpected).toEqual([])
   })
 }
 
-test('switch on: a sheet opened from the frame takes the look too', async ({ page, context }) => {
+test('switch on: a sheet opened from the frame is dark Pine too', async ({ page, context }) => {
   const { unexpected, errors } = await open(page, context, 390, 844, [...FRAME, 'player_look'])
   await page.getByRole('tablist', { name: 'Player' }).getByRole('tab', { name: 'More' }).click()
   const sheet = page.getByRole('dialog', { name: 'More' })
   await expect(sheet.getByRole('link', { name: 'Stats' })).toBeVisible()
-  expect(LOOK).toContain(await paintedBehind(page, '[role="dialog"] a'))
+  expect(PINE).toContain(await paintedBehind(page, '[role="dialog"] a'))
   expect(errors).toEqual([])
   expect(unexpected).toEqual([])
 })
