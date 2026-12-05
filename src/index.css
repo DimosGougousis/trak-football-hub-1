@@ -509,6 +509,11 @@
 :root.trak-nextgen .rounded-3xl {
   border-radius: 8px;
 }
+/* TRAK-761: a row link that fills a rounded-2xl list with a 1 px border takes the list's corner − 1, so its focus
+   ring follows the list: Trak 15, Next-gen 7, Hellenic and Gold 9 (docs/design-system/spacing-and-corners.md). */
+.rounded-2xl-inset { border-radius: 15px; }
+:root.trak-nextgen .rounded-2xl-inset { border-radius: 7px; }
+:root.trak-nextgen[data-palette] .rounded-2xl-inset { border-radius: 9px; }
 :root.trak-nextgen [data-section-label] {
   display: inline-flex; align-items: center; gap: 8px;
 }

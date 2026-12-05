@@ -47,7 +47,7 @@ export function PreviousMatches({ matches, reviewed, readerId, childId, open }: 
         const word = COMPETITION_WORD[competition.toLowerCase() as keyof typeof COMPETITION_WORD]
         return <li key={match.id}>
           <Link to={link.to} state={link.state}
-            className="flex items-center gap-3 rounded-2xl px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            className="flex items-center gap-3 rounded-2xl-inset px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             <span className="grid min-w-0 flex-1 gap-0.5">
               <span className="truncate text-[15px] font-medium text-ink">{match.opponent ? `vs ${match.opponent}` : competition || t('coachSchedule:kindMatch')}</span>
               <span className="truncate text-sm text-ink-3">

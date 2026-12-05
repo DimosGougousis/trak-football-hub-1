@@ -17,7 +17,7 @@ Four sizes. Round things (avatars, pills, dots) stay round.
 | 4 px | Tiny things: checkboxes, small marks | `rounded` | |
 
 - Thin bars and chart keys (2 px tall or wide) may use 2 px.
-- No one-off sizes such as `rounded-[14px]`. Use the nearest size above.
+- No one-off sizes such as `rounded-[14px]`. Use the nearest size above (except a corner worked out by the rule below).
 - A button joined to another (split button) keeps the outer corners at 12 px and squares the inner ones.
 
 ### A shape close inside a card follows the card's corner
@@ -47,6 +47,20 @@ the corner. So the inner corner follows the outer one:
 - The week picker's day buttons, time slots and empty box take the theme's control corner (`--radius-control`), so they are
   never rounder than their card.
 - The Settings save bar is a pill, so its Discard and Save buttons are pills.
+
+One-off places (TRAK-761):
+
+| Where | Outer / border / gap | Inner |
+|---|---|---|
+| Season plan › formation › View (Pitch / List) | 12 / 2 / 2 | 8 px (`rounded-sm`) |
+| Drill card bookmark (Drill Library, club drills) | 16 / 1 / 5; on a tablet 16 / 1 / 7 | 10 px (`rounded-[10px]`); 8 px (`tablet:rounded-sm`) |
+| Row links in a list (player Matches, family Events, previous matches): the focus ring | 16 / 1 / 0 | 15 px (`rounded-2xl-inset`: Next-gen 7, Hellenic and Gold 9) |
+
+- A corner worked out by this rule may be written as `rounded-[Npx]`, with the sum in a comment beside it. It is
+  the one exception to "no one-off sizes".
+- Round buttons near a box's corner sit 8 px or more from its edges, so the rule doesn't apply to them: the clear (×)
+  button in the Squad search, the open select list's close circle (24 px, drawn inside its 36 px hit area) and the
+  close button in the open Create menu.
 
 The tokens are worked out from `--radius-panel` on each `.arc` element, so a theme with smaller corners
 (Next-gen 8 px: 4 px; Hellenic and Gold 10 px: 5 px) gets its own result, the floor included. Use a token,

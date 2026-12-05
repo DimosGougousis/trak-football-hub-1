@@ -325,7 +325,7 @@ export function PlanView({ coachId, squad, plan, seasonObjectives }: {
               </div>
               {pitch && <div role="group" aria-label="View" className="ml-auto flex items-center rounded-xl border-2 border-line bg-surface p-0.5 print:hidden">
                 {(['pitch', 'list'] as const).map(v => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${FOCUS} ${view === v ? 'bg-brand text-on-brand' : 'text-ink-2 hover:text-ink'}`}>
+                  className={`rounded-sm px-3 py-1.5 text-xs font-extrabold transition-colors ${FOCUS} ${view === v ? 'bg-brand text-on-brand' : 'text-ink-2 hover:text-ink'}`}>
                   {v === 'pitch' ? `${formation!.shape} Pitch` : 'List'}
                 </button>)}
               </div>}

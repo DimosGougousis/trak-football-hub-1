@@ -52,6 +52,9 @@
 
 .header { display: flex; min-height: 40px; align-items: center; gap: var(--space-1); padding-left: 10px; }
 .form .header { padding-left: 0; margin-bottom: 6px; }
+/* TRAK-761: the close button sits 8 px from the open menu's top and right edges, clear of the 24 px corner. The face
+   sits 1 px up and left of the border (the shape is as wide as the face), so the header moves down 1 px and in 1 px. */
+.menuFace > .header { margin-top: 1px; padding-right: 1px; }
 .title { min-width: 0; flex: 1; margin: 0; overflow: hidden; color: var(--foreground); font-size: var(--text-sm); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .form .title { padding-left: 2px; }
 .iconButton { display: grid; width: 36px; height: 36px; flex: none; place-items: center; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
