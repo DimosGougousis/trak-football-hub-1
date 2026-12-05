@@ -258,5 +258,14 @@
   "themeHellenic": "Hellenic Olympic",
   "themeHellenicHint": "Aegean night and Olympic gold",
   "themeGold": "Gold",
-  "themeGoldHint": "Warm obsidian and championship gold"
+  "themeGoldHint": "Warm obsidian and championship gold",
+  "youreGoing": "You're going",
+  "youCantMakeIt": "You can't make it",
+  "youCantMakeItWhy": "You can't make it, {{reason}}",
+  "youreStarting": "You're starting",
+  "youreStartingAs": "You're starting, {{line}}",
+  "atOpponent": "at {{opponent}}",
+  "sideMeet": "{{side}}, meet {{time}}",
+  "eventKey": "Key",
+  "undoAnswer": "Undo"
 }
