@@ -24,14 +24,15 @@ function useBookmark(drill: Marked) {
   return { on, flip, ready: bookmarks.isSuccess }
 }
 
-/** The bookmark in a card's corner. */
+/** The bookmark in a card's corner. Its corner follows the card's (TRAK-761): 16 − 1 border − 5 px gap = 10 px on a phone,
+ *  16 − 1 − 7 = 8 px (rounded-sm) on a tablet, where it sits 8 px in. */
 export function CardBookmark({ drill }: { drill: Marked }) {
   const { t } = useTranslation()
   const { on, flip, ready } = useBookmark(drill)
   if (!ready) return null
   return (
     <button type="button" aria-pressed={on} aria-label={t('coachTraining:libBookmarkAria', { label: on ? t('coachTraining:tagInMyDrills') : t('coachTraining:libAddMine'), name: drill.name })} onClick={flip}
-      className="absolute right-1.5 top-1.5 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-brand hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary tablet:right-2 tablet:top-2">
+      className="absolute right-1.5 top-1.5 inline-flex h-10 w-10 items-center justify-center rounded-[10px] tablet:rounded-sm border border-line bg-surface text-brand hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary tablet:right-2 tablet:top-2">
       <Bookmark aria-hidden size={19} strokeWidth={2} fill={on ? 'currentColor' : 'none'} />
     </button>
   )

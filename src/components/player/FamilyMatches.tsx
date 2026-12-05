@@ -78,7 +78,7 @@ export function FamilyMatches() {
                 <h2 id="coming-up" className={`${h2} mb-2`}>{t('common:comingUp')}</h2>
                 <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">{coming.map(event => <li key={event.id}>
                   <Link to={`/player/event/${event.id}`}
-                    className="flex items-center gap-3 rounded-2xl px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    className="flex items-center gap-3 rounded-2xl-inset px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span className="grid min-w-0 flex-1 gap-0.5">
                       <span className="truncate text-[15px] font-medium text-ink">{title(event)}</span>
                       <span className="truncate text-sm text-ink-3">{[day(event), event.time, side(event)].filter(Boolean).join(' · ')}</span>

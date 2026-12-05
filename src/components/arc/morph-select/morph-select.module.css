@@ -47,9 +47,11 @@
 .input::placeholder { color: var(--text-muted); }
 .clear { display: grid; width: 24px; height: 24px; flex: none; place-items: center; padding: 0; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--foreground) 8%, transparent); color: var(--text-secondary); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* Sits exactly over the shared chevron, so the chevron closes the list in both lid states. */
-.closeHit { width: 36px; height: 36px; flex: none; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--duration-fast) var(--ease-standard); }
+.closeHit { position: relative; width: 36px; height: 36px; flex: none; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* TRAK-761: the hover circle is 24 px, so it sits 8 px from the list's side (2 + 6), clear of its corner; the 36 px hit area stays. */
+.closeHit::before { content: ""; position: absolute; inset: 6px; border-radius: var(--radius-pill); background: transparent; transition: background-color var(--duration-fast) var(--ease-standard); }
 @media (hover: hover) and (pointer: fine) {
-  .closeHit:hover, .clear:hover { background: color-mix(in oklab, var(--foreground) 8%, transparent); }
+  .closeHit:hover::before, .clear:hover { background: color-mix(in oklab, var(--foreground) 8%, transparent); }
   .clear:hover { color: var(--foreground); }
 }
 

@@ -91,7 +91,7 @@ export function FamilyEvents() {
                   {weekTitle(differenceInCalendarWeeks(parseISO(week.monday), new Date(), { weekStartsOn: 1 }), week.monday)}</h2>
                 <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">{week.events.map(event => <li key={event.id}>
                   <Link to={`/parent/event/${event.id}`}
-                    className="flex items-center gap-3.5 rounded-2xl px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    className="flex items-center gap-3.5 rounded-2xl-inset px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <span className="grid w-11 flex-none justify-items-center rounded-xl border border-line py-1.5">
                       <span className="text-[12px] text-ink-3">{format(parseISO(event.date), 'EEE', { locale: dateLocale() })}</span>
                       <span className="text-[17px] font-medium leading-tight text-ink tabular-nums">{format(parseISO(event.date), 'd')}</span>
