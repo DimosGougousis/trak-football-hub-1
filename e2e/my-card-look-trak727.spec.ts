@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 
 // TRAK-727 (Player look 4/15, index TRAK-723): with player_frame and player_look on, My card is the back of the shirt, in
 // a real browser on a phone (390×844) and a laptop (1440×900): a long surname shrinks to one line in kit lettering and is
-// never cut; Your game and Best match under the card on a phone and beside it on a laptop; Best match opens the match's
+// never cut; Your game and Best match under the card on both (one column, 5 Dec; TRAK-755); Best match opens the match's
 // pop-up; no flip. Switch off: TRAK-706's spec. Production build, synthetic intercepted backend.
 const PLAYER = '97727000-0000-4000-8000-000000000001'
 const base = { title: 'Match', published_at: '2026-11-29T18:00:00Z', goals: 0, assists: 0, job: null, did_job: null,
@@ -108,12 +108,9 @@ for (const [width, height, label] of [[390, 844, 'phone'], [1440, 900, 'laptop']
     const game = page.getByRole('region', { name: 'Your game' })
     await expect(game.getByRole('img', { name: 'Work Rate: Exceptional, up' })).toBeVisible()
     await expect(game.getByRole('link', { name: 'November report' })).toHaveAttribute('href', '/player/development/reports/ev-nov')
+    // One column on both: Your game under the card.
     const [c, g] = [await card.boundingBox(), await game.boundingBox()]
-    if (label === 'laptop') {
-      // Two columns: Your game beside the card, both from the top.
-      expect(g!.x).toBeGreaterThan(c!.x + c!.width)
-      expect(Math.abs(g!.y - c!.y)).toBeLessThan(80)
-    } else expect(g!.y).toBeGreaterThan(c!.y + c!.height)
+    expect(g!.y).toBeGreaterThan(c!.y + c!.height)
     await expect(page.getByRole('button', { name: 'Flip' })).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 

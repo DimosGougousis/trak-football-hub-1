@@ -1,8 +1,9 @@
 import { test, expect, type BrowserContext } from '@playwright/test'
 
-// TRAK-703 (Player frame 12/14, index TRAK-690): Profile in the player frame, in a real browser on a laptop (1440×900)
-// and a phone (390×844): You, Who can see your Trak, Calendar and Settings, the parent invite card, and no reports
-// list; nothing scrolls sideways. Production build, synthetic intercepted backend.
+// TRAK-703 (Player frame 12/14, index TRAK-690), as TRAK-753 (#928) left it; TRAK-755 brought this test up to date.
+// Profile in the player frame with the player look off, in a real browser on a laptop (1440×900) and a phone (390×844):
+// one column on both, You, Your details, App, the parent invite card and Account, top to bottom; no Who can see your
+// Trak, Calendar or reports list; nothing scrolls sideways. Production build, synthetic intercepted backend.
 const PLAYER = '97703000-0000-4000-8000-000000000001'
 const PLAN = {
   squad_player_id: 'sq-703', squad: 'U16', coach_name: 'Synthetic Coach', time_zone: 'Asia/Dubai', starts_on: '2026-08-01',
@@ -55,7 +56,7 @@ async function backend(context: BrowserContext, unexpected: string[]) {
 }
 
 for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']] as const) {
-  test(`Profile in the player frame, on a ${label}: four parts, the invite card, no reports list`, async ({ page, context }) => {
+  test(`Profile in the player frame, on a ${label}: one column, the invite card, no reports list`, async ({ page, context }) => {
     const unexpected: string[] = [], errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.setViewportSize({ width, height })
@@ -64,29 +65,23 @@ for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']
     const you = page.getByRole('region', { name: 'You', exact: true })
     await expect(you.getByText('Synthetic Coach')).toBeVisible({ timeout: 15_000 })
 
-    const parts = [you, page.getByRole('region', { name: 'Who can see your Trak' }),
-      page.getByRole('region', { name: 'Calendar' }), page.getByRole('region', { name: 'Settings' })]
+    const details = page.getByRole('region', { name: 'Your details' }), app = page.getByRole('region', { name: 'App', exact: true })
+    const account = page.getByRole('region', { name: 'Account' })
+    const parts = [you, details, app, page.getByRole('region', { name: 'Parent invitations' }), account]
     for (const part of parts) await expect(part).toBeVisible()
+    // One column on both: each part starts below the one before it ends.
     const boxes = await Promise.all(parts.map(async part => (await part.boundingBox())!))
-    if (label === 'phone') {
-      for (let i = 1; i < boxes.length; i++) expect(boxes[i].y, `part ${i + 1} below part ${i}`).toBeGreaterThan(boxes[i - 1].y)
-    } else {
-      // Two columns: You and Who can see on the left, Calendar and Settings on the right.
-      expect(boxes[2].x).toBeGreaterThan(boxes[0].x)
-      expect(boxes[1].y).toBeGreaterThan(boxes[0].y)
-      expect(boxes[3].y).toBeGreaterThan(boxes[2].y)
-    }
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i].y, `part ${i + 1} below part ${i}`).toBeGreaterThanOrEqual(boxes[i - 1].y + boxes[i - 1].height)
 
     await expect(you.getByText('Right back, U16')).toBeVisible()
     await expect(you.getByText('Trak Test Academy')).toBeVisible()
-    await expect(you.getByText('2026/27')).toBeVisible()
     await expect(you.getByRole('button')).toHaveCount(0)
-    await expect(parts[1].getByText('Synthetic Parent')).toBeVisible()
-    await expect(parts[1].getByText('Your coaches at Trak Test Academy')).toBeVisible()
-    await expect(parts[2].getByText('Not added yet')).toBeVisible()
-    await expect(parts[3].getByRole('button', { name: 'Sign out' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Parent invitations' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Reports' })).toHaveCount(0)
+    await expect(details).toContainText('Synthetic Player')
+    await expect(details).toContainText('2026/27')
+    await expect(details).toContainText('player@profile703.test')
+    await expect(app).toContainText('Language')
+    await expect(account.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    for (const gone of ['Who can see your Trak', 'Calendar', 'Reports']) await expect(page.getByRole('region', { name: gone })).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
     expect(unexpected).toEqual([])
     expect(errors).toEqual([])

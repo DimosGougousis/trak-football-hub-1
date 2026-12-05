@@ -38,7 +38,7 @@ const MATCHES = [
 
 let me = { id: '' }
 let n = 0
-function backend(reports: unknown[]) {
+function backend(reports: Record<string, unknown>[]) {
   server.use(
     table('profiles', [{ id: 'p', user_id: me.id, role: 'player', full_name: 'Virgil van Dijk' }]),
     table('player_details', [{ shirt_number: null, age_group: 'U18' }]),
