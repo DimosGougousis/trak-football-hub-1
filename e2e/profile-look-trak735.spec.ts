@@ -72,7 +72,10 @@ for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']
     const rows = page.getByRole('navigation', { name: 'Profile' }).getByRole('listitem')
     await expect(rows).toHaveText(['CalendarIn your calendar', 'LanguageEnglish', 'Your parentLinked', 'How Trak works', 'Settings'])
     const who = page.getByRole('region', { name: 'Who can see your Trak' })
-    await expect(who.getByRole('listitem')).toHaveText(['You', 'Your coachesLuis Enrique', 'Your parentSheila Ebana',
+    // TRAK-756: each with what they see.
+    await expect(who.getByRole('listitem')).toHaveText(['YouEverything your coaches share with you',
+      'Your coachesWhat they write about you, and your repliesLuis Enrique',
+      'Your parentYour reports, objectives, events and attendanceSheila Ebana',
       'Your teammatesThe line-up and what the squad is working on'])
     await expect(page.getByRole('region', { name: 'Parent invitations' })).toHaveCount(0)
     await expect(page.getByRole('radiogroup', { name: 'Application theme' })).toBeVisible()

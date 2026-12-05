@@ -127,10 +127,12 @@ export default function PlayerFrameProfile() {
 /* TRAK-735 (player look 12/15), one column on phone and laptop (L13): who you are, five rows, the App's theme, and who
    sees your Trak; Sign out last. Event reminders stay in Settings. The player's own shirt number stays editable until
    the coach puts one on the roster (#928).
-   Who sees your Trak: a "what they see" line only where the access rules back it (5 Dec check of the migrations).
-   Teammates: the shared line-up (game_lineup_for_players) and the squad's objectives (season_plan_for_player). The
-   drafts for you, coaches and parents were not true ("Everything" misses coach-only notes and drafts; a parent can't
-   read the job, tasks or line-up but does read the report-day note), so those rows have no line. */
+   Who sees your Trak: each row's "what they see" line is what the access rules back (5 Dec check, TRAK-756).
+   - You: what a coach shares; coach-only notes and drafts never are.
+   - Coaches: each reads what they wrote, plus the player's Can't make it (with the reason) and task answers; not
+     player_details, the profile or matches the player logged.
+   - Parents: reports (the family copy), shared objectives, events and attendance; not the job, tasks or line-up.
+   - Teammates: the shared line-up (game_lineup_for_players) and the squad's objectives (season_plan_for_player). */
 function ProfileLook({ userId, name, position, season, academy, coaches, parents, squad, signOut }: {
   userId: string; name: string; position?: string | null; season: string | null; academy?: string
   coaches: string[]; parents?: (string | undefined)[]; squad?: Squad; signOut: () => void
@@ -174,9 +176,9 @@ function ProfileLook({ userId, name, position, season, academy, coaches, parents
 
       <Group id="profile-who-sees" label={t('common:whoCanSee')}>
         <FamilyRows rows={[
-          { key: 'you', icon: <User />, label: t('common:you') },
-          ...(coaches.length ? [{ key: 'coaches', icon: <ClipboardList />, label: t('common:yourCoaches'), value: coaches.join(', ') }] : []),
-          ...(parentNames.length ? [{ key: 'parents', icon: <Users />, label: t(parentNames.length > 1 ? 'common:yourParents' : 'common:yourParent'), value: parentNames.join(', ') }] : []),
+          { key: 'you', icon: <User />, label: t('common:you'), line: t('common:seesYou') },
+          ...(coaches.length ? [{ key: 'coaches', icon: <ClipboardList />, label: t('common:yourCoaches'), line: t('common:seesCoaches'), value: coaches.join(', ') }] : []),
+          ...(parentNames.length ? [{ key: 'parents', icon: <Users />, label: t(parentNames.length > 1 ? 'common:yourParents' : 'common:yourParent'), line: t('common:seesParents'), value: parentNames.join(', ') }] : []),
           ...(squad?.squad ? [{ key: 'teammates', icon: <UsersRound />, label: t('common:yourTeammates'), line: t('common:seesTeammates') }] : []),
         ]} />
       </Group>

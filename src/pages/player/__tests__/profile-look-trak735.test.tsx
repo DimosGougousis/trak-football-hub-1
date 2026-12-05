@@ -50,13 +50,14 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); document.documentElement.clas
 const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 describe('TRAK-735: Profile in the player look', () => {
-  it('a parent linked: Who sees your Trak lists You, the coach and the parent by name, and teammates with what they see', async () => {
+  it('a parent linked: Who sees your Trak lists You, the coach and the parent by name, each with what they see (TRAK-756)', async () => {
     backend({ parents: [{ parent_user_id: 'parent-1' }] })
     renderApp('/player/profile')
     const who = await screen.findByRole('region', { name: 'Who can see your Trak' }, { timeout: 8000 })
     await within(who).findByText('Sheila Ebana')
     expect(within(who).getAllByRole('listitem').map(row => row.textContent)).toEqual([
-      'You', 'Your coachesLuis Enrique', 'Your parentSheila Ebana', 'Your teammatesThe line-up and what the squad is working on',
+      'YouEverything your coaches share with you', 'Your coachesWhat they write about you, and your repliesLuis Enrique',
+      'Your parentYour reports, objectives, events and attendanceSheila Ebana', 'Your teammatesThe line-up and what the squad is working on',
     ])
     expect(screen.queryByRole('region', { name: 'Parent invitations' })).toBeNull()
 
@@ -89,7 +90,8 @@ describe('TRAK-735: Profile in the player look', () => {
     const who = await screen.findByRole('region', { name: 'Who can see your Trak' }, { timeout: 8000 })
     await within(who).findByText('Luis Enrique')
     expect(within(who).getAllByRole('listitem').map(row => row.textContent)).toEqual([
-      'You', 'Your coachesLuis Enrique', 'Your teammatesThe line-up and what the squad is working on',
+      'YouEverything your coaches share with you', 'Your coachesWhat they write about you, and your repliesLuis Enrique',
+      'Your teammatesThe line-up and what the squad is working on',
     ])
     const list = screen.getByRole('navigation', { name: 'Profile' })
     expect(await within(list).findByText('Not connected')).toBeInTheDocument()
