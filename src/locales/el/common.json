@@ -353,5 +353,8 @@
   "award_player_of_month": "Παίκτης του μήνα",
   "award_player_of_season": "Παίκτης της σεζόν",
   "award_most_improved": "Η μεγαλύτερη πρόοδος",
-  "award_top_scorer": "Πρώτος σκόρερ"
+  "award_top_scorer": "Πρώτος σκόρερ",
+  "newAward": "Νέο βραβείο: {{award}}",
+  "openAwards": "Δες τα βραβεία σου",
+  "seeTheAward": "Δείτε το βραβείο"
 }
