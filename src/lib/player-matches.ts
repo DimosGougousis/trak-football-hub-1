@@ -56,6 +56,10 @@ export function seasonTotals(matches: PlayerMatch[]) {
   }
 }
 
+/** TRAK-734 Stats' strip: one square per match played, oldest first (the matches come newest first), with how the job
+ *  went; null when the match had no job. */
+export const jobStrip = (matches: PlayerMatch[]) => matches.filter(m => m.played).reverse().map(match => ({ match, did: didJobOf(match) }))
+
 /* TRAK-730 (Player look 7/15, index TRAK-723): Matches in the look. */
 
 export type Letter = 'W' | 'D' | 'L'

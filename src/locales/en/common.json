@@ -317,5 +317,15 @@
   "movedDownLabel": "Moved down",
   "fromCoachOn": "From {{coach}}, {{day}}",
   "done": "Done",
-  "ofTotal": "of {{total}}"
+  "ofTotal": "of {{total}}",
+  "yourJobs": "Your jobs",
+  "matchJobsDone": "Match jobs done",
+  "jobKey_yes": "Did it",
+  "jobKey_partly": "Part of it",
+  "jobKey_not_yet": "Not this time",
+  "wentBeyond": "Went beyond what we asked",
+  "objectivesOnTrack": "Objectives on track",
+  "noJobGiven": "No job given",
+  "noMatchesPlayedYet": "No matches played yet",
+  "jobSquare": "{{match}}, {{day}}: {{how}}"
 }
