@@ -2,14 +2,16 @@ import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Check, ChevronRight } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, CircleHelp, ClipboardList, Languages, Settings as SettingsIcon, User, Users, UsersRound } from 'lucide-react'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import { MobileShell } from '@/components/trak'
 import { SectionLabel } from '@/components/trak/standard/SectionLabel'
 import { PlayerFace } from '@/components/trak/PlayerFace'
 import { useFamilyAcademy } from '@/components/trak/FamilyFrame'
-import { familyCard } from '@/components/trak/FamilyPage'
+import { FamilyRows, familyCard } from '@/components/trak/FamilyPage'
+import { useCalendarLinkStatus } from '@/components/trak/AddToCalendar'
+import { ShirtBadge } from '@/components/player/ShirtBadge'
 import { useFeature } from '@/components/trak/parked'
 import { Button } from '@/components/arc/button/button'
 import { Input } from '@/components/arc/input/input'
@@ -22,16 +24,15 @@ import { seasonYears, useMySeason } from '@/lib/my-season'
 import { rosterSquad } from '@/lib/roster-squad'
 import { playerShirtKey } from '@/lib/player-shirt'
 import { PLAYER_PALETTES, setPlayerPalette, setPlayerTheme, usePlayerPalette, usePlayerTheme, type PlayerPalette } from '@/lib/player-theme'
-import { useLanguage } from '@/lib/i18n'
+import { languageOf, useLanguage } from '@/lib/i18n'
 
 /* Profile inside the player frame (TRAK-703), one column: a catalogue of what the player can change, each with its value.
    - Your details: name, position and squad are read only (the roster owns the name, TRAK-103; the coach sets position
      and squad, TRAK-437/674). The shirt number is the player's own until the coach puts one on the roster.
-   - App: Application theme (where the academy's player look is on: Trak, Next-gen, Hellenic Olympic or Gold), Dark or Light
-     beside it (TRAK-754), language and,
-     for a player with their own email, event reminders.
+   - App: language and, for a player with their own email, event reminders.
    - The parent invite card, and Account (password, How Trak works, all settings, sign out).
-   Calendar and "Who can see your Trak" left this page; the calendar stays in Settings. */
+   Calendar and "Who can see your Trak" left this page; the calendar stays in Settings.
+   Where the academy's player look is on, ProfileLook (TRAK-735) is the page instead. */
 
 type Squad = { squad: string | null; rosterShirt: number | null; ownShirt: number | null }
 
@@ -66,6 +67,9 @@ export default function PlayerFrameProfile() {
   const name = profile?.full_name || ''
   const childLogin = isTechnicalChildAddress(user.email)
   const coaches = connections.data?.coaches.map(coach => coach || t('common:linked')) ?? []
+  if (look) return <ProfileLook userId={user.id} name={name} position={plan?.position} season={plan ? seasonYears(plan) : null}
+    academy={academy?.name} coaches={coaches} parents={connections.data?.parents} squad={squad.data}
+    signOut={() => { void signOut(user.id).then(({ error }) => { if (error) toast.error(t('settings:signOutError')) }) }} />
   const where = [academy?.name, coaches.length ? t('common:coachNamed', { name: coaches.join(', ') }) : null].filter(Boolean).join(' · ')
 
   return <MobileShell width="page">
@@ -92,8 +96,6 @@ export default function PlayerFrameProfile() {
 
       <Group id="profile-app" label={t('common:appSettings')}>
         <div className={`${familyCard} grid gap-5`}>
-          {look && <ThemeChoice />}
-          {look && <DarkOrLight />}
           <div className="grid gap-2">
             <span aria-hidden="true" className="text-sm font-medium text-ink">{t('settings:language')}</span>
             <LanguageChoice userId={user.id} />
@@ -118,6 +120,68 @@ export default function PlayerFrameProfile() {
           </li>
         </Rows>
       </Group>
+    </div>
+  </MobileShell>
+}
+
+/* TRAK-735 (player look 12/15), one column on phone and laptop (L13): who you are, five rows, the App's theme, and who
+   sees your Trak; Sign out last. Event reminders stay in Settings. The player's own shirt number stays editable until
+   the coach puts one on the roster (#928).
+   Who sees your Trak: a "what they see" line only where the access rules back it (5 Dec check of the migrations).
+   Teammates: the shared line-up (game_lineup_for_players) and the squad's objectives (season_plan_for_player). The
+   drafts for you, coaches and parents were not true ("Everything" misses coach-only notes and drafts; a parent can't
+   read the job, tasks or line-up but does read the report-day note), so those rows have no line. */
+function ProfileLook({ userId, name, position, season, academy, coaches, parents, squad, signOut }: {
+  userId: string; name: string; position?: string | null; season: string | null; academy?: string
+  coaches: string[]; parents?: (string | undefined)[]; squad?: Squad; signOut: () => void
+}) {
+  const { t, language } = useLanguage()
+  const calendar = useCalendarLinkStatus()
+  const shirt = squad ? squad.rosterShirt ?? squad.ownShirt : undefined
+  const parentNames = parents?.map(parent => parent || t('common:linked')) ?? []
+  const where = [academy, coaches.length ? t('common:coachNamed', { name: coaches.join(', ') }) : null, season].filter(Boolean).join(', ')
+  return <MobileShell width="page">
+    <div className="arc grid grid-cols-[minmax(0,1fr)] gap-6 pb-4 laptop:pt-6">
+      <section aria-label={t('common:you')} className="flex items-center gap-4">
+        <ShirtBadge shirt={shirt} name={name || '?'} large />
+        <div className="grid min-w-0 gap-0.5">
+          <p className="truncate text-[20px] font-medium tracking-[-0.01em] text-ink">{name}</p>
+          {(position || squad?.squad) && <p className="text-[15px] text-ink-2">{[position, squad?.squad].filter(Boolean).join(', ')}</p>}
+          {where && <p className="text-sm text-ink-2">{where}</p>}
+        </div>
+      </section>
+
+      {squad && squad.rosterShirt == null && <Rows><ShirtRow userId={userId} read={squad} /></Rows>}
+      {parents?.length === 0 && <ParentInviteCard />}
+
+      <nav aria-label={t('nav:profile')}>
+        <FamilyRows rows={[
+          { icon: <CalendarDays />, label: t('common:calendar'), to: '/settings#calendar', value: calendar.data ? t('common:inYourCalendar') : undefined },
+          { icon: <Languages />, label: t('settings:language'), to: '/settings#language', value: languageOf(language).name },
+          // Opens nothing today, as on the family look's Profile; the invite card above is where a parent is asked.
+          ...(parents ? [{ icon: <Users />, label: t('common:yourParent'), value: t(parents.length ? 'common:linked' : 'common:notConnected') }] : []),
+          { icon: <CircleHelp />, label: t('nav:howTrakWorks'), to: '/how-it-works' },
+          { icon: <SettingsIcon />, label: t('nav:settings'), to: '/settings' },
+        ]} />
+      </nav>
+
+      <Group id="profile-app" label={t('common:appSettings')}>
+        <div className={`${familyCard} grid gap-5`}>
+          <ThemeChoice />
+          <DarkOrLight />
+        </div>
+      </Group>
+
+      <Group id="profile-who-sees" label={t('common:whoCanSee')}>
+        <FamilyRows rows={[
+          { key: 'you', icon: <User />, label: t('common:you') },
+          ...(coaches.length ? [{ key: 'coaches', icon: <ClipboardList />, label: t('common:yourCoaches'), value: coaches.join(', ') }] : []),
+          ...(parentNames.length ? [{ key: 'parents', icon: <Users />, label: t(parentNames.length > 1 ? 'common:yourParents' : 'common:yourParent'), value: parentNames.join(', ') }] : []),
+          ...(squad?.squad ? [{ key: 'teammates', icon: <UsersRound />, label: t('common:yourTeammates'), line: t('common:seesTeammates') }] : []),
+        ]} />
+      </Group>
+
+      <Button variant="secondary" className="w-full laptop:w-auto laptop:justify-self-start" onClick={signOut}>{t('settings:signOut')}</Button>
     </div>
   </MobileShell>
 }
