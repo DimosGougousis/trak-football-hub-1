@@ -3,9 +3,9 @@ import { test, expect, type BrowserContext } from '@playwright/test'
 // TRAK-736 (Player look 13/15, index TRAK-723): with player_frame and player_look on, Home in a real browser on a laptop
 // (1440×900) and a phone (390×844): the next match leads on the stadium photo (how far off, the day and kick-off in
 // kit lettering, "at" the opponent, where you start, Game plan opening the event's pop-up, Can't make it); Tonight's
-// training as an event row; This week with its key; From Coach with the coach's name and the count; Working on with the
+// training as an event row; From Coach with the coach's name and the count; Working on with the
 // objective's path; Your season in kit lettering. One column at both sizes, in that order; nothing scrolls sideways.
-// Switch off: TRAK-698's spec. Production build, synthetic intercepted backend. Footballers' names.
+// TRAK-763: no week picker on Home (it moved to Events). Switch off: TRAK-698's spec. Production build, synthetic intercepted backend. Footballers' names.
 const PLAYER = '97736000-0000-4000-8000-000000000001'
 const iso = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return d.toLocaleDateString('en-CA') }
 const EVENTS = [
@@ -74,7 +74,7 @@ async function backend(context: BrowserContext, unexpected: string[]) {
 }
 
 for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']] as const) {
-  test(`Home in the player look, on a ${label}: the next match leads, then Tonight, This week, From Coach, Working on and Your season`, async ({ page, context }) => {
+  test(`Home in the player look, on a ${label}: the next match leads, then Tonight, From Coach, Working on and Your season`, async ({ page, context }) => {
     const unexpected: string[] = [], errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.setViewportSize({ width, height })
@@ -95,12 +95,6 @@ for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']
     const tonight = page.getByRole('region', { name: 'Tonight' })
     await expect(tonight.getByRole('article', { name: 'Transition games' })).toBeVisible()
     await expect(tonight.getByText("You're going")).toBeVisible()
-    const week = page.getByRole('heading', { name: 'This week' })
-    await expect(week).toBeVisible()
-    // The key, and the chosen day (today) as event rows.
-    const weekPart = page.locator('section', { has: week })
-    await expect(weekPart).toContainText('TrainingMatch')
-    await expect(weekPart.getByRole('article', { name: 'Transition games' })).toBeVisible()
 
     const from = page.getByRole('region', { name: /From Coach Xabi Alonso/ })
     await expect(from.getByLabel('2 waiting')).toHaveText('2')
@@ -117,10 +111,11 @@ for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']
 
     // One column, in this order. Polled: each part grows into place as it loads.
     await expect.poll(async () => {
-      const boxes = await Promise.all([lead, tonight, week, from, working, season].map(part => part.boundingBox()))
+      const boxes = await Promise.all([lead, tonight, from, working, season].map(part => part.boundingBox()))
       return boxes.every((box, i) => i === 0 || box!.y >= boxes[i - 1]!.y + boxes[i - 1]!.height)
     }).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    await expect(page.getByRole('heading', { name: 'This week' })).toHaveCount(0)
 
     await gamePlan.click()
     await expect(page).toHaveURL(/\/player\/events\/ev-match$/)

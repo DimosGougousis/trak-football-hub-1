@@ -105,12 +105,11 @@ describe('TRAK-728: Events in the player look', () => {
     expect(within(await coming()).queryByRole('button', { name: /Can't make it|Undo/ })).toBeNull()
   }, 20_000)
 
-  it('the month has its key; "In your calendar" opens the calendar setting', async () => {
+  it('"In your calendar" opens the calendar setting; no month (TRAK-763)', async () => {
     renderApp('/player/events')
-    const month = await screen.findByRole('region', { name: 'Month' }, { timeout: 8000 })
-    const key = await within(month).findByRole('list', { name: 'Key' })
-    expect(within(key).getAllByRole('listitem').map(li => li.textContent)).toEqual(['Training', 'Match', 'Other', 'Cancelled'])
+    await coming()
     expect(screen.getByRole('link', { name: 'In your calendar' }).getAttribute('href')).toBe('/settings#calendar')
+    expect(screen.queryByRole('region', { name: 'Month' })).toBeNull()
   }, 20_000)
 })
 

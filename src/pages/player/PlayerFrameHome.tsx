@@ -8,7 +8,7 @@ import { LoadError, MobileShell } from '@/components/trak'
 import { Skeleton } from '@/components/arc/skeleton/skeleton'
 import { useFeature } from '@/components/trak/parked'
 import {
-  AfterMatch, FromCoach, HomeLead, MatchdayDetails, NextMatchRow, TodayEvents, WeekDayRows, WorkingOn, YourSeason, leadOf, useAcademyZone,
+  AfterMatch, FromCoach, HomeLead, MatchdayDetails, NextMatchRow, TodayEvents, WorkingOn, YourSeason, leadOf, useAcademyZone,
 } from '@/components/player/HomeLook'
 import { homeDay } from '@/lib/home-day'
 import { usePlayerMatches } from '@/lib/player-matches'
@@ -205,13 +205,11 @@ function LatestFromCoach({ childId }: { childId: string }) {
   </Section>
 }
 
-/** TRAK-736: the lead, Today, This week (its chosen day as event rows), the consent and invite cards, From Coach,
- *  Working on and Your season. */
+/** TRAK-736: the lead, Today, the consent and invite cards, From Coach, Working on and Your season. TRAK-763: This week
+ *  moved to Events (Imad, 5 Dec). */
 function HomeLook({ userId }: { userId: string }) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const changed = changedEventZones(useMyTasks().data)
-  const plansReady = usePlansReady().data?.events
   const upcoming = useUpcomingEvents(userId)
   const zone = useAcademyZone()
   // TRAK-737: matchday, the day after a match, or the usual Home. Without the results (none read, or no Games), only
@@ -237,11 +235,6 @@ function HomeLook({ userId }: { userId: string }) {
         : lead && <HomeLead event={lead} childId={userId} zone={zone} />}
       {day && <TodayEvents childId={userId} events={upcoming.data!} changed={changed}
         leave={day?.kind === 'matchday' ? [day.match.id] : day?.kind === 'after' ? [day.result.event_id, day.next?.id] : [lead?.id]} />}
-      <LoadedWeekStrip key={userId} loadKey={userId} absentFor={userId} picker changed={changed} planned={plansReady}
-        renderSheet={(event, trigger) => cloneElement(trigger, { onClick: () => navigate(eventPath(event)) })}
-        renderDay={events => <WeekDayRows childId={userId} events={events} changed={changed} />}
-        load={(from, to) => supabase.rpc('child_events', { p_child: userId })
-          .gte('event_date', from).lte('event_date', to).order('event_date', { ascending: true })} />
       <ConsentCards />
       <PlayerParentInviteCard playerUserId={userId} hideWhenLinked />
       {day && day.kind !== 'after' && fromCoach}
