@@ -76,11 +76,28 @@ describe('Profile: a catalogue of options', () => {
     expect(html().dataset.palette).toBeUndefined()
   }, 15_000)
 
+  it('TRAK-754: Dark and Light sit beside the Application theme; choosing a theme turns Dark back on', async () => {
+    renderApp('/player/profile')
+    const mode = await screen.findByRole('group', { name: 'Appearance' }, { timeout: 5000 })
+    expect(within(mode).getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(html()).toHaveClass('trak-pine'))
+    await userEvent.click(within(mode).getByRole('button', { name: 'Light' }))
+    await waitFor(() => expect(html()).not.toHaveClass('trak-pine'))
+    expect(html().dataset.theme).toBeUndefined()
+    expect(localStorage.getItem('trak.player-theme')).toBe('light')
+    expect(within(mode).getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Application theme' })).getByRole('radio', { name: /Gold/ }))
+    await waitFor(() => expect(html()).toHaveClass('trak-nextgen'))
+    expect(html().dataset.palette).toBe('gold')
+    expect(within(mode).getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')
+  }, 15_000)
+
   it('without the player look there is no Application theme', async () => {
     lookOn = false
     renderApp('/player/profile')
     await screen.findByRole('region', { name: 'App' }, { timeout: 5000 })
     expect(screen.queryByRole('radiogroup', { name: 'Application theme' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Appearance' })).toBeNull()
   }, 15_000)
 
   it('the player changes his own shirt number, which is saved on his details', async () => {

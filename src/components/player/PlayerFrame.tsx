@@ -20,7 +20,7 @@ import { usePlayerShirt } from '@/lib/player-shirt'
 import { bandOfScore, overallOf, ratingsOn, useFamilyReports } from '@/lib/player-report'
 import { useMySeason } from '@/lib/my-season'
 import { ShirtBadge } from '@/components/player/ShirtBadge'
-import { usePlayerPalette } from '@/lib/player-theme'
+import { usePlayerPalette, usePlayerTheme } from '@/lib/player-theme'
 
 /* TRAK-695 (Player frame 1/14, index TRAK-690; Imad, 2 Dec): the player app's seven sections in one frame, from
    shell.js in player_app_proposal_gold.html, behind the academy's player_frame switch. Structure only: today's look,
@@ -119,17 +119,20 @@ export function PlayerFrame() {
   // bar's glass, scrims, badges) their dark set; Tailwind's dark: needs .dark, untouched.
   // The Application theme (Profile, src/lib/player-theme.ts) chooses which dark: Trak, the default, is dark Pine as
   // TRAK-723 planned it (.trak-pine); Next-gen, Hellenic Olympic and Gold are .trak-nextgen, the last two with data-palette.
+  // Light, chosen beside it in Profile (TRAK-754), turns the look's dark colours off; the rest of the look stays.
   const look = useFeature('player_look')
   const palette = usePlayerPalette()
+  const playerTheme = usePlayerTheme()
+  const dark = look && playerTheme === 'dark'
   useLayoutEffect(() => {
-    if (!look) return
+    if (!dark) return
     const root = document.documentElement
     const theme = palette === 'trak' ? 'trak-pine' : 'trak-nextgen'
     root.classList.add(theme)
     root.dataset.theme = 'dark'
     if (palette === 'hellenic' || palette === 'gold') root.dataset.palette = palette
     return () => { root.classList.remove(theme); delete root.dataset.theme; delete root.dataset.palette }
-  }, [look, palette])
+  }, [dark, palette])
   // TRAK-726: in the look the frame carries the player: his shirt number (the badge), squad and academy, and in More his
   // latest level and position. Read only where the look is on.
   const shirt = usePlayerShirt(look ? user?.id : undefined).data
