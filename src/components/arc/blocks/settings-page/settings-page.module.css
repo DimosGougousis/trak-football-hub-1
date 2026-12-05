@@ -46,6 +46,8 @@
 .bar { display: flex; max-width: 100%; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); box-shadow: var(--shadow-floating); pointer-events: auto; }
 .barContent { position: relative; display: flex; flex: none; align-items: center; }
 .barEdit { display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 16px; white-space: nowrap; }
+/* TRAK-760: the bar is a pill, so its buttons are too. */
+.barEdit > button { border-radius: var(--radius-pill); }
 .barCount { display: inline-flex; align-items: baseline; margin-right: 12px; font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
 .barSaved { display: flex; height: 40px; align-items: center; gap: 8px; padding: 0 16px 0 14px; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
 .barSaved svg { flex: none; color: var(--success); }

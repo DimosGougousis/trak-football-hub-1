@@ -1,6 +1,6 @@
 .root {
-  /* Concentric with the panel: its radius minus the 1px border and the 4px list padding. */
-  --row-radius: var(--radius-control);
+  /* Concentric with the panel (TRAK-760): its radius minus the 1px border and the 4px list padding, never below half. */
+  --row-radius: max(calc(var(--radius-panel) - 5px), calc(var(--radius-panel) / 2));
   /* Search row, six workspace rows, two action rows and two hairlines. Fixed, so filtering and the create and join views never resize the menu. */
   --panel-h: calc(48px + 296px + 88px + 2px);
   position: relative;
