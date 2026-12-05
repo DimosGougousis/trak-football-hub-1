@@ -52,7 +52,7 @@ const fadeVariants = { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { op
  * coach, the chosen day's events in the colour key, and a footer with the chosen event's one next step beside Details.
  * The caller renders both buttons: `renderDetails` wraps its trigger in the event sheet.
  */
-export function WeekPicker({ title, subtitle, days, onPrevWeek, onNextWeek, renderPrimary, renderDetails, family = false, loading = false }: {
+export function WeekPicker({ title, subtitle, days, onPrevWeek, onNextWeek, renderPrimary, renderDetails, renderDay, family = false, loading = false }: {
   /** A player or parent reads the week: nothing "needs you", and nothing to plan. */
   family?: boolean;
   title: string;
@@ -62,6 +62,9 @@ export function WeekPicker({ title, subtitle, days, onPrevWeek, onNextWeek, rend
   onNextWeek?: () => void;
   renderPrimary?: (eventId: string) => ReactNode;
   renderDetails?: (eventId: string, trigger: ReactElement) => ReactNode;
+  /** Trak (TRAK-736): the chosen day's events drawn by the caller (the player look's event rows), in place of the
+   *  slots and the buttons under them. */
+  renderDay?: (eventIds: string[]) => ReactNode;
   /** Trak (TRAK-496): the week's events are still loading. The header and days show; the events grow in from a skeleton. */
   loading?: boolean;
 }) {
@@ -134,7 +137,7 @@ export function WeekPicker({ title, subtitle, days, onPrevWeek, onNextWeek, rend
         <span className={styles.legend}><i style={{ ["--dot" as string]: EVENT_COLOR.training }} aria-hidden="true" />{t("coachHome:legendTraining")}<i style={{ ["--dot" as string]: EVENT_COLOR.match }} aria-hidden="true" />{t("coachHome:legendMatch")}{days.some(entry => entry.events.some(item => item.state === "cancelled")) && <><i data-hollow style={{ ["--dot" as string]: CANCELLED_COLOR }} aria-hidden="true" />{t("coachHome:noteCancelled")}</>}{!family && <><i className={styles.needs} aria-hidden="true" />{t("coachHome:needsYouTitle")}</>}</span>
       </div>
 
-      <div className={styles.slotsStage}>
+      {renderDay ? <div key={day.id}>{renderDay(day.events.map(entry => entry.id))}</div> : <div className={styles.slotsStage}>
         <Grow morph={morph} loading={loading}>
         <AnimatePresence mode="popLayout" initial={false} custom={direction}>
           <motion.ul key={day.id} className={styles.slots} aria-label={t("coachHome:eventsOn", { day: day.full })} custom={direction} variants={reduce ? fadeVariants : slideVariants}
@@ -161,11 +164,11 @@ export function WeekPicker({ title, subtitle, days, onPrevWeek, onNextWeek, rend
           </motion.ul>
         </AnimatePresence>
         </Grow>
-      </div>
+      </div>}
 
       {/* Trak (TRAK-443): the chosen event's buttons; its line is on its row. An empty day has no bar: the list says
           "Nothing planned" once. TRAK-445 (Imad, 17 Nov): nor its name and time, which the chosen row above shows. */}
-      {event && <footer className={styles.footer}>
+      {event && !renderDay && <footer className={styles.footer}>
         <div className={styles.footerActions}>
           {renderDetails?.(event.id, <Button variant="secondary" size="sm">{t("coachHome:details")}</Button>)}
           {renderPrimary?.(event.id)}

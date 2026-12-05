@@ -44,8 +44,11 @@ function useWhen(date: string) {
   return when ? t('common:dayWhen', { day, when: when.toLocaleLowerCase() }) : day
 }
 
-/** The top: the event's photo with its kind, its day and start, and for a match the opponent and your place. */
-export function EventHero({ event, childId, updated }: { event: PlayerEvent; childId: string; updated?: ReactNode }) {
+/** The top: the event's photo with its kind, its day and start, and for a match the opponent and your place.
+ *  TRAK-736: Home's lead passes its own `label`, `when` ("In 4 days") and `start` ("Sun 16:00"), and its buttons. */
+export function EventHero({ event, childId, updated, label, when: whenWords, start, children }: {
+  event: PlayerEvent; childId: string; updated?: ReactNode; label?: string; when?: string; start?: string; children?: ReactNode
+}) {
   const { t } = useTranslation()
   const when = useWhen(event.date)
   const plan = useSharedPlan(event, childId, true)
@@ -58,7 +61,7 @@ export function EventHero({ event, childId, updated }: { event: PlayerEvent; chi
   const place = match ? placeWords(plan.data?.plan.role, ownSlot(plan.data?.lineUp)) : null
   const planUpdated = plan.data && planBadge(plan.data.plan.updated, event) === 'updated'
   const photo = PHOTO[event.kind]
-  return <section aria-label={t('common:eventTop')} data-event-photo
+  return <section aria-label={label ?? t('common:eventTop')} data-event-photo
     className="relative isolate flex min-h-[248px] flex-col justify-between overflow-hidden rounded-2xl p-5 laptop:min-h-[288px] laptop:p-6">
     <img src={`/events/${photo}.jpg`} srcSet={`/events/${photo}-phone.jpg 720w, /events/${photo}.jpg 1280w`}
       sizes="(min-width: 1024px) 42rem, 100vw" alt="" aria-hidden="true" className="absolute inset-0 -z-10 size-full object-cover" />
@@ -73,10 +76,11 @@ export function EventHero({ event, childId, updated }: { event: PlayerEvent; chi
       </span>
     </div>
     <div className="relative z-10 grid justify-items-start gap-1">
-      <p className="m-0 text-sm text-ink-2">{when}</p>
-      <p className="m-0 font-kit text-[72px] leading-[0.9] text-ink laptop:text-[88px]">{event.time ?? '–'}</p>
+      <p className="m-0 text-sm text-ink-2">{whenWords ?? when}</p>
+      <p className="m-0 font-kit text-[72px] leading-[0.9] text-ink laptop:text-[88px]">{start ?? event.time ?? '–'}</p>
       <p className="m-0 text-[22px] font-medium text-ink">{line}</p>
       {place && <p className="m-0 mt-2"><YouPill>{place}</YouPill></p>}
+      {children && <div className="arc mt-3 flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   </section>
 }
