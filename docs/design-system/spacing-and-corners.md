@@ -12,13 +12,34 @@ Four sizes. Round things (avatars, pills, dots) stay round.
 | Size | Used for | Tailwind | CSS token |
 |---|---|---|---|
 | 16 px | Cards, sheets, panels, menus | `rounded-2xl` (`rounded-3xl` is also 16 px) | `--radius-panel`, `--radius-surface` |
-| 12 px | Boxes, inputs and buttons inside a card; list rows | `rounded-xl`, `rounded-lg`, `rounded-md` | `--radius-control`, `--radius` |
+| 12 px | Boxes, inputs and buttons inside a card (unless they sit 8 px or less from the card's edge: see below); list rows | `rounded-xl`, `rounded-lg`, `rounded-md` | `--radius-control`, `--radius` |
 | 8 px | Small labels and chips | `rounded-sm` | |
 | 4 px | Tiny things: checkboxes, small marks | `rounded` | |
 
 - Thin bars and chart keys (2 px tall or wide) may use 2 px.
 - No one-off sizes such as `rounded-[14px]`. Use the nearest size above.
 - A button joined to another (split button) keeps the outer corners at 12 px and squares the inner ones.
+
+### A shape close inside a card follows the card's corner
+
+Set by Imad on 5 Dec 2026 (TRAK-758, TRAK-759). When a rounded shape sits 8 px or less from the edge of the
+card, menu or panel around it, the same corner on both would leave an even gap on the sides but a wider one in
+the corner. So the inner corner follows the outer one:
+
+- **Inner corner = outer corner − border − padding.** E.g. a card of 16 px with a 1 px border and 5 px of
+  padding: 16 − 1 − 5 = 10 px.
+- **Never below half the outer corner.**
+- **Only within 8 px of the edge.** A button further in keeps 12 px.
+- **Pills stay pills.**
+
+| Where | Outer / border / padding | Inner | CSS token |
+|---|---|---|---|
+| The items in a menu, and their highlight: Dropdown menu, ButtonGroup's overflow menu, SplitButton's menu, PageHeader's menu, TimePicker, Combobox | 16 / 1 / 5 | 10 px | `--radius-menu-item` |
+| Select's items | 16 / 1 / 6 | 9 px | `--radius-select-item` |
+
+The tokens are worked out from `--radius-panel` on each `.arc` element, so a theme with smaller corners
+(Next-gen 8 px: 4 px; Hellenic and Gold 10 px: 5 px) gets its own result, the floor included. Use a token,
+never a number in a component's file.
 
 ## Spacing
 
@@ -41,6 +62,6 @@ Arc components use the `--space-*` tokens in `src/components/arc/arc-theme.css` 
 
 ## Where the sizes live
 
-- `src/components/arc/arc-theme.css`: `--radius-*` and `--space-*`.
+- `src/components/arc/arc-theme.css`: `--radius-*` (including `--radius-menu-item` and `--radius-select-item`) and `--space-*`.
 - `src/index.css`: `--radius` (12 px).
 - `tailwind.config.ts`: `rounded-md` and `rounded-3xl` overrides.
