@@ -1,8 +1,8 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { CalendarDays, Check, ChevronRight, CircleHelp, ClipboardList, Languages, Settings as SettingsIcon, User, Users, UsersRound } from 'lucide-react'
+import { Bell, CalendarDays, Check, ChevronRight, CircleHelp, ClipboardList, KeyRound, Languages, User, Users, UsersRound } from 'lucide-react'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
 import { MobileShell } from '@/components/trak'
@@ -12,13 +12,15 @@ import { useFamilyAcademy } from '@/components/trak/FamilyFrame'
 import { FamilyRows, familyCard } from '@/components/trak/FamilyPage'
 import { useCalendarLinkStatus } from '@/components/trak/AddToCalendar'
 import { ShirtBadge } from '@/components/player/ShirtBadge'
-import { useFeature } from '@/components/trak/parked'
+import { useFeatureState } from '@/components/trak/parked'
 import { Button } from '@/components/arc/button/button'
 import { Input } from '@/components/arc/input/input'
 import SegmentedControl from '@/components/arc/segmented-control/segmented-control'
 import { ParentInviteCard } from '@/components/player/ParentInviteCard'
 import { loadConnections } from '@/components/player/PlayerConnections'
 import { EventReminders, LanguageChoice } from '@/pages/Settings'
+import { ProfilePage } from '@/pages/player/ProfilePages'
+import { isProfilePage, useRemindersOn } from '@/lib/profile-pages'
 import { isTechnicalChildAddress, childUsername } from '@/lib/child-login'
 import { seasonYears, useMySeason } from '@/lib/my-season'
 import { rosterSquad } from '@/lib/roster-squad'
@@ -32,7 +34,8 @@ import { languageOf, useLanguage } from '@/lib/i18n'
    - App: language and, for a player with their own email, event reminders.
    - The parent invite card, and Account (password, How Trak works, all settings, sign out).
    Calendar and "Who can see your Trak" left this page; the calendar stays in Settings.
-   Where the academy's player look is on, ProfileLook (TRAK-735) is the page instead. */
+   Where the academy's player look is on, ProfileLook (TRAK-735) is the page instead, and Settings folds into it
+   (TRAK-765): its rows open /player/profile/<page> (ProfilePages). With the look off, those addresses open Settings. */
 
 type Squad = { squad: string | null; rosterShirt: number | null; ownShirt: number | null }
 
@@ -40,7 +43,9 @@ export default function PlayerFrameProfile() {
   const { t } = useLanguage()
   const { user, profile, signOut } = useAuth()
   const academy = useFamilyAcademy('player')
-  const look = useFeature('player_look')
+  const lookState = useFeatureState('player_look')
+  const look = lookState.on
+  const { page } = useParams()
   // TRAK-437: the position the coach set, nothing if none.
   const plan = useMySeason().data
   const connections = useQuery({
@@ -64,12 +69,17 @@ export default function PlayerFrameProfile() {
     },
   })
   if (!user) return null
+  // TRAK-765: one of Profile's own pages. Until the look switch answers, nothing, so the page never bounces.
+  if (page !== undefined) {
+    if (!lookState.known) return null
+    if (!look) return <Navigate to={`/settings#${encodeURIComponent(page)}`} replace />
+    return isProfilePage(page) ? <ProfilePage page={page} userId={user.id} /> : <Navigate to="/player/profile" replace />
+  }
   const name = profile?.full_name || ''
   const childLogin = isTechnicalChildAddress(user.email)
   const coaches = connections.data?.coaches.map(coach => coach || t('common:linked')) ?? []
   if (look) return <ProfileLook userId={user.id} name={name} position={plan?.position} season={plan ? seasonYears(plan) : null}
-    academy={academy?.name} coaches={coaches} parents={connections.data?.parents} squad={squad.data}
-    signOut={() => { void signOut(user.id).then(({ error }) => { if (error) toast.error(t('settings:signOutError')) }) }} />
+    academy={academy?.name} coaches={coaches} parents={connections.data?.parents} squad={squad.data} childLogin={childLogin} />
   const where = [academy?.name, coaches.length ? t('common:coachNamed', { name: coaches.join(', ') }) : null].filter(Boolean).join(' · ')
 
   return <MobileShell width="page">
@@ -124,21 +134,24 @@ export default function PlayerFrameProfile() {
   </MobileShell>
 }
 
-/* TRAK-735 (player look 12/15), one column on phone and laptop (L13): who you are, five rows, the App's theme, and who
-   sees your Trak; Sign out last. Event reminders stay in Settings. The player's own shirt number stays editable until
-   the coach puts one on the roster (#928).
+/* TRAK-735 (player look 12/15), one column on phone and laptop (L13): who you are, the rows, the App's theme, and who
+   sees your Trak. The player's own shirt number stays editable until the coach puts one on the roster (#928).
+   TRAK-765 (Imad, 5 Dec): Profile takes in Settings. The rows are Calendar, Language, Notifications, Your parent, How
+   Trak works and Account, each with an arrow to its page; no Settings row, and Sign out moved into Account. A child's
+   username login gets no email, so no Notifications row (TRAK-136).
    Who sees your Trak: each row's "what they see" line is what the access rules back (5 Dec check, TRAK-756).
    - You: what a coach shares; coach-only notes and drafts never are.
    - Coaches: each reads what they wrote, plus the player's Can't make it (with the reason) and task answers; not
      player_details, the profile or matches the player logged.
    - Parents: reports (the family copy), shared objectives, events and attendance; not the job, tasks or line-up.
    - Teammates: the shared line-up (game_lineup_for_players) and the squad's objectives (season_plan_for_player). */
-function ProfileLook({ userId, name, position, season, academy, coaches, parents, squad, signOut }: {
+function ProfileLook({ userId, name, position, season, academy, coaches, parents, squad, childLogin }: {
   userId: string; name: string; position?: string | null; season: string | null; academy?: string
-  coaches: string[]; parents?: (string | undefined)[]; squad?: Squad; signOut: () => void
+  coaches: string[]; parents?: (string | undefined)[]; squad?: Squad; childLogin: boolean
 }) {
   const { t, language } = useLanguage()
   const calendar = useCalendarLinkStatus()
+  const reminders = useRemindersOn(userId, !childLogin)
   const shirt = squad ? squad.rosterShirt ?? squad.ownShirt : undefined
   const parentNames = parents?.map(parent => parent || t('common:linked')) ?? []
   const where = [academy, coaches.length ? t('common:coachNamed', { name: coaches.join(', ') }) : null, season].filter(Boolean).join(', ')
@@ -158,12 +171,14 @@ function ProfileLook({ userId, name, position, season, academy, coaches, parents
 
       <nav aria-label={t('nav:profile')}>
         <FamilyRows rows={[
-          { icon: <CalendarDays />, label: t('common:calendar'), to: '/settings#calendar', value: calendar.data ? t('common:inYourCalendar') : undefined },
-          { icon: <Languages />, label: t('settings:language'), to: '/settings#language', value: languageOf(language).name },
+          { icon: <CalendarDays />, label: t('common:calendar'), to: '/player/profile/calendar', value: calendar.data ? t('common:inYourCalendar') : undefined },
+          { icon: <Languages />, label: t('settings:language'), to: '/player/profile/language', value: languageOf(language).name },
+          ...(!childLogin ? [{ icon: <Bell />, label: t('settings:notifications'), to: '/player/profile/notifications',
+            value: reminders.isSuccess ? t(reminders.data ? 'common:on' : 'common:off') : undefined }] : []),
           // Opens nothing today, as on the family look's Profile; the invite card above is where a parent is asked.
           ...(parents ? [{ icon: <Users />, label: t('common:yourParent'), value: t(parents.length ? 'common:linked' : 'common:notConnected') }] : []),
           { icon: <CircleHelp />, label: t('nav:howTrakWorks'), to: '/how-it-works' },
-          { icon: <SettingsIcon />, label: t('nav:settings'), to: '/settings' },
+          { icon: <KeyRound />, label: t('settings:account'), to: '/player/profile/account' },
         ]} />
       </nav>
 
@@ -182,8 +197,6 @@ function ProfileLook({ userId, name, position, season, academy, coaches, parents
           ...(squad?.squad ? [{ key: 'teammates', icon: <UsersRound />, label: t('common:yourTeammates'), line: t('common:seesTeammates') }] : []),
         ]} />
       </Group>
-
-      <Button variant="secondary" className="w-full laptop:w-auto laptop:justify-self-start" onClick={signOut}>{t('settings:signOut')}</Button>
     </div>
   </MobileShell>
 }

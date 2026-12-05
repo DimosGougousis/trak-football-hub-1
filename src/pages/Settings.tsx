@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { ArrowLeft, Bell, BookOpen, Building2, CalendarDays, KeyRound, Languages, LogOut, ShieldCheck, UserRound, Users } from 'lucide-react'
@@ -7,7 +7,11 @@ import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useParentChildren } from '@/contexts/ParentChildrenContext'
 import { RouteGuard } from '@/components/layout/RouteGuard'
+import { useFeatureState } from '@/components/trak/parked'
+import { isProfilePage, remindersKey } from '@/lib/profile-pages'
 import { assertSettingsAccount, getSettingsAccount } from '@/lib/settings-account'
+import { useAccountActions } from '@/hooks/use-account-actions'
+import { useChooseLanguage } from '@/hooks/use-choose-language'
 import { supabase } from '@/integrations/supabase/client'
 import { isTechnicalChildAddress, childUsername } from '@/lib/child-login'
 import { WIDE_COLUMN } from '@/components/trak/MobileShell'
@@ -41,38 +45,39 @@ const nameSchema = z
 export default function Settings() {
   const { user, profile } = useAuth()
   return <RouteGuard allowedRole={profile?.role ?? ''}>
-    {user && <AccountSettings key={user.id} userId={user.id} />}
+    {user && (profile?.role === 'player' ? <PlayerSettings userId={user.id} /> : <AccountSettings key={user.id} userId={user.id} />)}
   </RouteGuard>
 }
 
-type Operation = 'name' | 'player' | 'delete' | 'password' | 'signout' | 'photo'
+/** TRAK-765 (Imad, 5 Dec): in the player look, Settings is part of Profile, so a player's /settings goes there, to the
+    page its section names (/settings#calendar → /player/profile/calendar); any other section, Profile itself. Coaches
+    and parents keep this page, and so does a player whose academy has the look off. */
+function PlayerSettings({ userId }: { userId: string }) {
+  const { hash } = useLocation()
+  const frame = useFeatureState('player_frame')
+  const look = useFeatureState('player_look')
+  if (!frame.known || !look.known) return null
+  if (frame.on && look.on) {
+    const section = hash.slice(1)
+    return <Navigate to={isProfilePage(section) ? `/player/profile/${section}` : '/player/profile'} replace />
+  }
+  return <AccountSettings key={userId} userId={userId} />
+}
 
 function AccountSettings({ userId }: { userId: string }) {
   const navigate = useNavigate()
-  const { user, profile, signOut, refreshProfile } = useAuth()
+  const { user, profile, refreshProfile } = useAuth()
   const { t } = useTranslation()
   const role = profile?.role
   const queryClient = useQueryClient()
   const photo = useOwnAvatarUrl() // TRAK-460: a coach's own photo, or null
   const photoInput = useRef<HTMLInputElement>(null)
-  const childLogin = isTechnicalChildAddress(user?.email)
-  const mounted = useRef(false)
-  useLayoutEffect(() => {
-    mounted.current = true
-    return () => { mounted.current = false }
-  }, [])
-  const isCurrent = () => mounted.current
-  const operation = useRef<Operation | null>(null)
-  const [pending, setPending] = useState<Operation | null>(null)
-  const begin = (next: Operation) => {
-    if (!isCurrent() || operation.current) return false
-    operation.current = next
-    setPending(next)
-    return true
-  }
-  const finish = () => {
-    if (isCurrent()) { operation.current = null; setPending(null) }
-  }
+  // TRAK-460: delete_my_account cannot reach storage, so a coach's picture is removed first. If that fails the account
+  // stays, with a message, rather than leaving a photo behind with nobody left to remove it.
+  const { mounted, pending, begin, finish, isCurrent, childLogin, changePassword, deleteAccount, signOutAccount } = useAccountActions(userId, async client => {
+    if (role !== 'coach' || !profile?.avatar_url) return true
+    try { await removeStoredPhoto(client); return true } catch { if (isCurrent()) toast.error(t('settings:photoRemoveBeforeDelete')); return false }
+  })
   const [displayName, setDisplayName] = useState(profile?.full_name ?? '')
   // TRAK-261: the save bar says "Changes saved" for a moment after a confirmed save.
   const [justSaved, setJustSaved] = useState(false)
@@ -129,7 +134,7 @@ function AccountSettings({ userId }: { userId: string }) {
       if (current()) setRoleData('ready')
     })().catch(() => { if (current()) setRoleData('error') })
     return () => { cancelled = true; controller.abort() }
-  }, [userId, role, loadAttempt])
+  }, [userId, role, loadAttempt, mounted])
 
   const saveName = async () => {
     const parsed = nameSchema.safeParse(nameDraft)
@@ -194,50 +199,6 @@ function AccountSettings({ userId }: { userId: string }) {
       await queryClient.invalidateQueries({ queryKey: [OWN_AVATAR_KEY] })
       if (isCurrent()) toast.success(t('settings:photoRemoved'))
     } catch { if (isCurrent()) toast.error(t('settings:photoError')) }
-    finally { finish() }
-  }
-
-  const changePassword = async () => {
-    if (childLogin) {toast.info(t('settings:childPassword'));return}
-    if (!user?.email || !begin('password')) return
-    try {
-      const account = await getSettingsAccount(userId, isCurrent)
-      if (isTechnicalChildAddress(account.user.email)) return
-      const { error } = await supabase.auth.resetPasswordForEmail(account.user.email!, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      })
-      if (error) throw error
-      if (isCurrent()) toast.success(t('settings:resetSent'))
-    } catch { if (isCurrent()) toast.error(t('settings:resetError')) }
-    finally { finish() }
-  }
-
-  const deleteAccount = async () => {
-    // TRAK-155: deleting a guardian account withdraws the approvals they gave.
-    const approvals = role === 'parent' ? t('settings:deleteApprovals') : ''
-    if (operation.current || !window.confirm(t('settings:deleteConfirm', { approvals })) || !begin('delete')) return
-    try {
-      const { client } = await getSettingsAccount(userId, isCurrent)
-      // TRAK-460: delete_my_account cannot reach storage, so a coach's picture is removed first. If that fails the account
-      // stays, with a message, rather than leaving a photo behind with nobody left to remove it.
-      if (role === 'coach' && profile?.avatar_url) {
-        try { await removeStoredPhoto(client) } catch { if (isCurrent()) toast.error(t('settings:photoRemoveBeforeDelete')); return }
-      }
-      const { error } = await client.rpc('delete_my_account')
-      if (error) throw error
-      await assertSettingsAccount(userId, isCurrent)
-      // RouteGuard owns navigation after a confirmed sign-out.
-      await signOut(userId)
-    } catch { if (isCurrent()) toast.error(t('settings:deleteError')) }
-    finally { finish() }
-  }
-
-  const signOutAccount = async () => {
-    if (!begin('signout')) return
-    try {
-      await assertSettingsAccount(userId, isCurrent)
-      await signOut(userId)
-    } catch { if (isCurrent()) toast.error(t('settings:signOutError')) }
     finally { finish() }
   }
 
@@ -416,24 +377,7 @@ function Bare({ children }: { label: string; children: ReactNode }) {
  */
 export function LanguageChoice({ userId }: { userId: string }) {
   const { t, language } = useLanguage()
-  const { refreshProfile } = useAuth()
-  const busy = useRef(false)
-  const choose = async (value: string) => {
-    if (!isLanguage(value) || value === language || busy.current) return
-    busy.current = true
-    try {
-      try { await showLanguage(value) } catch { toast.error(t('settings:languageLoadError')); return }
-      // From here the words are the new language's: i18n.t, not this render's t.
-      try {
-        const { client } = await getSettingsAccount(userId, () => true)
-        const { data, error } = await client.from('profiles').update({ language: value })
-          .eq('user_id', userId).select('language').maybeSingle()
-        if (error || data?.language !== value) throw error ?? new Error('Language save was not confirmed')
-        await refreshProfile()
-        toast.success(i18n.t('settings:languageNow'))
-      } catch { toast.error(i18n.t('settings:languageDeviceOnly')) }
-    } finally { busy.current = false }
-  }
+  const choose = useChooseLanguage(userId)
   return <SegmentedControl label={t('settings:language')} value={language} onValueChange={value => { void choose(value) }}
     options={LANGUAGES.map(option => ({ value: option.code, label: option.name }))} />
 }
@@ -458,16 +402,17 @@ type SwitchColumn = 'event_reminders' | 'cant_make_it_alerts'
  * No row means on. Shows only what the database confirmed; a failed read
  * offers a retry rather than a switch that may be wrong.
  */
-export function EventReminders({ userId }: { userId: string }) {
-  return <NotificationSwitch userId={userId} column="event_reminders" words="eventReminders" />
+export function EventReminders({ userId, hint }: { userId: string; hint?: string }) {
+  return <NotificationSwitch userId={userId} column="event_reminders" words="eventReminders" hint={hint} />
 }
 
 /** One switch on the person's own notification_settings row (TRAK-136; TRAK-261 adds the coach's two). */
 /** TRAK-406: `words` names the switch's words in settings.json: its label, its hint, and the noun its messages use. */
-function NotificationSwitch({ userId, column, words }: { userId: string; column: SwitchColumn; words: 'cantMakeIt' | 'eventReminders' }) {
+/** `hint` replaces the switch's own line (TRAK-765: a player's Notifications page has a shorter one). */
+function NotificationSwitch({ userId, column, words, hint: ownHint }: { userId: string; column: SwitchColumn; words: 'cantMakeIt' | 'eventReminders'; hint?: string }) {
   const { t } = useTranslation()
   const label = t(`settings:${words}`)
-  const hint = t(`settings:${words}Hint`)
+  const hint = ownHint ?? t(`settings:${words}Hint`)
   const noun = t(`settings:${words}Noun`)
   const client = useQueryClient()
   const [on, setOn] = useState<boolean | null>(null)
@@ -503,6 +448,8 @@ function NotificationSwitch({ userId, column, words }: { userId: string; column:
       setOn(next)
       // Home's Needs you and the bell read the same row (TRAK-262).
       void client.invalidateQueries({ queryKey: ['coach', userId] })
+      // TRAK-765: the player's Profile shows On or Off beside Notifications.
+      void client.invalidateQueries({ queryKey: remindersKey(userId) })
       toast.success(next ? t('settings:switchOn', { label }) : t('settings:switchOff', { label }))
     } catch {
       toast.error(t('settings:switchSaveError', { noun, label }))
