@@ -30,7 +30,9 @@ export const closed = (event: PlayerEvent) => event.status === 'cancelled' || ev
 /** `self`: the player reporting for themselves, at or above their academy's
  *  consent age (TRAK-183). The words say "you"; the database decides.
  *  `onDone`: inside CantMakeItButton's sheet, it opens on the reasons and closes the sheet when sent or cancelled. */
-export function CantMakeIt({ event, child, self = false, onDone }: { event: PlayerEvent; child: { id: string; name: string }; self?: boolean; onDone?: () => void }) {
+export function CantMakeIt({ event, child, self = false, onDone, full = false }: { event: PlayerEvent; child: { id: string; name: string }; self?: boolean; onDone?: () => void
+  /** TRAK-729 (player look): the event pop-up's foot, where the answer is only a full-width Can't make it. */
+  full?: boolean }) {
   const reasonId = useId()
   const client = useQueryClient()
   const [writing, setWriting] = useState(!!onDone)
@@ -78,7 +80,7 @@ export function CantMakeIt({ event, child, self = false, onDone }: { event: Play
             <button type="button" onClick={() => { change.reset(); if (onDone) onDone(); else setWriting(false) }} className={button}>Cancel</button>
           </div>
           {refusal}
-        </> : <>
+        </> : full ? <ArcButton variant="danger" className="w-full" onClick={() => setWriting(true)}>Can't make it</ArcButton> : <>
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">Everyone counts as coming. Only say if {self ? 'you' : child.name} can't.</p>
             {/* Arc's danger button (Imad, 16 Oct): the one action here that changes the default. */}

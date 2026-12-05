@@ -25,6 +25,7 @@ import { venueName } from '@/lib/venue-link'
 import { dateLocale, useTranslation } from '@/lib/i18n'
 import { useFeature } from '@/components/trak/parked'
 import { EventRow } from '@/components/player/EventRow'
+import { EventFacts, EventHero, MatchPlanLook } from '@/components/player/EventPopUpLook'
 import { useOwnSlots, useSharedRoles } from '@/lib/games/shared-plans'
 
 /* TRAK-699 (Player frame 5/14, index TRAK-690; Imad, 2 Dec): Events in the player frame, from schedule.js
@@ -181,7 +182,7 @@ function PlanPart({ event }: { event: PlayerEvent }) {
  *  role first, then what the team will try; Can't make it at the foot for a player who reports their own absence
  *  (TRAK-183). A cancelled event says so with the coach's reason, and has no plan and no answer. Opening it records that
  *  the player saw the coach's change (TRAK-580). A played match's evaluation is Matches' (slice 9). */
-function EventPopUp({ opened, userId }: { opened: ReturnType<typeof useOpenedEvent>; userId: string }) {
+function EventPopUp({ opened, userId, look }: { opened: ReturnType<typeof useOpenedEvent>; userId: string; look: boolean }) {
   const { t } = useTranslation()
   const forThemselves = useReportsOwnAbsence(userId)
   const { current, retry } = opened
@@ -193,6 +194,14 @@ function EventPopUp({ opened, userId }: { opened: ReturnType<typeof useOpenedEve
   if (!event) return <p className="m-0 pb-6 text-[15px] text-ink-2">{t('common:eventGone')}</p>
   const on = event.status !== 'cancelled'
   const updated = sawChange && on && event.updatedAt ? <UpdatedBadge at={event.updatedAt} timeZone={zone} /> : null
+  // TRAK-729: the look's pop-up, for an event that's on. A cancelled one keeps TRAK-704's.
+  if (look && on) return <div className="grid gap-6 pb-6">
+    <EventHero event={event} childId={userId} updated={updated} />
+    <EventFacts event={event} changes={current.changes} />
+    {event.kind === 'training' && <PlanPart event={event} />}
+    {(event.kind === 'match' || event.kind === 'tournament') && <MatchPlanLook event={event} childId={userId} />}
+    {forThemselves && <CantMakeIt event={event} child={{ id: userId, name: 'you' }} self full />}
+  </div>
   return <div className="grid gap-6 pb-6">
     <EventDetails event={event} changes={current.changes} updated={updated} heading={false} />
     {on && event.kind === 'training' && <PlanPart event={event} />}
@@ -220,7 +229,7 @@ export default function PlayerFrameEvents() {
       {look && <InYourCalendar />}
     </div>
     <DetailOverList list={LIST} title={shown ? eventHeading(shown) : t('nav:events')}>
-      <EventPopUp opened={opened} userId={user.id} />
+      <EventPopUp opened={opened} userId={user.id} look={look} />
     </DetailOverList>
   </MobileShell>
 }

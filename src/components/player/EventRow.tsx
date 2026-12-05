@@ -8,7 +8,7 @@ import { lineName } from '@/lib/games/formations'
 import { lineWord } from '@/lib/position-words'
 import { eventHeading, type PlayerEvent } from '@/lib/player-events'
 import { venueName } from '@/lib/venue-link'
-import { useTranslation } from '@/lib/i18n'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 /* TRAK-728 (Player look 5/15, index TRAK-723): one event as a row of a fixture list, in the player look. The start in
    kit lettering beside a bar in its kind's colour; the title and the place, or for a match "vs"/"at" the opponent, then
@@ -82,16 +82,24 @@ export function EventRow({ event, to, childId, self, absence, role, slot, update
   </article>
 }
 
-/** A match's place for this player: starting (with the line, when the line-up is shared) or on the bench in orange,
- *  "Not in the squad" quiet. Nothing before the coach shares the plan. */
+/** The player's place in a match, in words: starting (with the line, when the line-up is shared) or on the bench.
+ *  Null for anything else. Also the event pop-up's (TRAK-729). */
+export function placeWords(role?: string, slot?: { formation: string; slot: number }) {
+  if (role === 'bench') return i18n.t('common:you_bench')
+  if (role !== 'starter') return null
+  return slot ? i18n.t('common:youreStartingAs', { line: lineWord(lineName(slot.formation, slot.slot)).toLocaleLowerCase() }) : i18n.t('common:youreStarting')
+}
+
+/** Starting or on the bench, in the look's "you" colour (L4). */
+export function YouPill({ children }: { children: string }) {
+  return <span className="inline-flex min-h-8 items-center rounded-full bg-you px-3 text-sm font-medium text-on-you">{children}</span>
+}
+
+/** A match's place for this player: starting or on the bench in orange, "Not in the squad" quiet. Nothing before the
+ *  coach shares the plan. */
 function Place({ role, slot }: { role?: string; slot?: { formation: string; slot: number } }) {
   const { t } = useTranslation()
   if (role === 'not_selected') return <p className="m-0 px-4 pb-3 text-sm text-ink-3">{t('common:you_not_selected')}</p>
-  if (role !== 'starter' && role !== 'bench') return null
-  const words = role === 'bench' ? t('common:you_bench')
-    : slot ? t('common:youreStartingAs', { line: lineWord(lineName(slot.formation, slot.slot)).toLocaleLowerCase() })
-    : t('common:youreStarting')
-  return <p className="m-0 px-4 pb-3">
-    <span className="inline-flex min-h-8 items-center rounded-full bg-you px-3 text-sm font-medium text-on-you">{words}</span>
-  </p>
+  const words = placeWords(role, slot)
+  return words ? <p className="m-0 px-4 pb-3"><YouPill>{words}</YouPill></p> : null
 }

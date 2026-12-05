@@ -12,7 +12,8 @@ import { Badge } from '@/components/arc/badge/badge'
 const first = (name: string) => name.split(/\s+/)[0] ?? name
 const chips = 'mt-2 flex flex-wrap gap-2'
 
-export function LineUpCard({ lineUp }: { lineUp: LineUp }) {
+/** `look` (TRAK-729, player look): the player's own place in the look's "you" colour, not brand (L4). */
+export function LineUpCard({ lineUp, look = false }: { lineUp: LineUp; look?: boolean }) {
   const { t } = useTranslation()
   const wide = useSideMenuScreen()
   const { formation, starters, bench } = lineUp
@@ -28,7 +29,7 @@ export function LineUpCard({ lineUp }: { lineUp: LineUp }) {
       {formation ? <BoardPitch className="mt-3" label={t('common:startingLineUp', { formation })} shape={formation} format={format} place={(slot, at) => {
         const player = starters.get(slot)
         return player && <div key={slot} style={at}
-          className={`absolute grid w-[56px] -translate-x-1/2 -translate-y-1/2 justify-items-center gap-1 rounded-xl p-1 tablet:w-[76px] ${player.you ? 'bg-brand/15 ring-2 ring-brand' : ''}`}>
+          className={`absolute grid w-[56px] -translate-x-1/2 -translate-y-1/2 justify-items-center gap-1 rounded-xl p-1 tablet:w-[76px] ${player.you ? look ? 'bg-you/20 ring-2 ring-you' : 'bg-brand/15 ring-2 ring-brand' : ''}`}>
           <BoardFace name={player.name} size={wide ? 'md' : 'sm'} />
           <span className="max-w-full truncate rounded bg-surface/90 px-0.5 text-[11px] font-medium leading-4 text-ink tablet:text-[12px]">{shown(player)}</span>
         </div>
