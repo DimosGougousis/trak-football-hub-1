@@ -36,6 +36,17 @@ the corner. So the inner corner follows the outer one:
 |---|---|---|---|
 | The items in a menu, and their highlight: Dropdown menu, ButtonGroup's overflow menu, SplitButton's menu, PageHeader's menu, TimePicker, Combobox | 16 / 1 / 5 | 10 px | `--radius-menu-item` |
 | Select's items | 16 / 1 / 6 | 9 px | `--radius-select-item` |
+| Segmented control: buttons and the moving highlight (TRAK-760) | 12 / 1 / 3 | 8 px | from `--radius-control` |
+| Tabs: tabs and their highlight; the scroll arrows sit on the border | 12 / 1 / 4; 12 / 1 / 0 | 7 px; 11 px | from `--radius-control` |
+| Team switcher: rows, highlight and footer buttons | 16 / 1 / 4 | 11 px | `--row-radius`, from `--radius-panel` |
+| Squad list person rows | 16 / 1 / 8 | 8 px (7, floored) | from `--radius-panel` |
+| Alerts list at 380 px and below | 16 / 1 / 5 | 10 px | from `--radius-panel` |
+| Create menu (the + that opens into a menu) items | 24 / 1 / 6 | 17 px | `--morph-item-radius` |
+| Number field steppers, ButtonGroup's highlight | already outer − inset − 1 | floor added | from `--radius-control` |
+
+- The week picker's day buttons, time slots and empty box take the theme's control corner (`--radius-control`), so they are
+  never rounder than their card.
+- The Settings save bar is a pill, so its Discard and Save buttons are pills.
 
 The tokens are worked out from `--radius-panel` on each `.arc` element, so a theme with smaller corners
 (Next-gen 8 px: 4 px; Hellenic and Gold 10 px: 5 px) gets its own result, the floor included. Use a token,
@@ -58,7 +69,6 @@ Arc components use the `--space-*` tokens in `src/components/arc/arc-theme.css` 
 ## Not covered
 
 - The team-kit designer (`src/components/trak/kits/*.css`) keeps its own dark design.
-- The segmented buttons' inner highlight follows its outer corner.
 
 ## Where the sizes live
 

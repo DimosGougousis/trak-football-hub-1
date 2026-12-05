@@ -15,7 +15,7 @@
 
 /* Days: a week, so seven columns. */
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 0 20px; }
-.day { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 10px 2px 8px; border: 1px solid var(--border); border-radius: 16px; background: transparent; color: var(--foreground); font: inherit; outline: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--duration-standard) var(--ease-standard), color var(--duration-standard) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
+.day { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 10px 2px 8px; border: 1px solid var(--border); border-radius: var(--radius-control); background: transparent; color: var(--foreground); font: inherit; outline: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--duration-standard) var(--ease-standard), color var(--duration-standard) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
 .day:active { transform: scale(.97); }
 .day[data-today]:not([data-selected]) { border-color: var(--accent); }
 .day[data-selected] { border-color: transparent; color: var(--accent-foreground); }
@@ -41,8 +41,8 @@
 
 .slotsStage { position: relative; padding: 10px 20px 20px; }
 .slots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.empty { display: grid; height: 56px; place-items: center; border: 1px dashed var(--border); border-radius: 16px; color: var(--text-muted); font-size: var(--text-sm); }
-.slot { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 56px; padding: 8px 12px 8px 10px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--foreground); font: inherit; text-align: left; outline: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
+.empty { display: grid; height: 56px; place-items: center; border: 1px dashed var(--border); border-radius: var(--radius-control); color: var(--text-muted); font-size: var(--text-sm); }
+.slot { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 56px; padding: 8px 12px 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--foreground); font: inherit; text-align: left; outline: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
 .slot:active { transform: scale(.98); }
 .slot[data-selected] { border-color: var(--accent); background: var(--accent-subtle); }
 .slotBar { display: block; flex: none; align-self: stretch; width: 4px; border-radius: 2px; background: var(--dot); }
@@ -83,7 +83,7 @@
 @container (max-width: 520px) {
   .header { padding: 16px 16px 12px; }
   .days { gap: 4px; padding: 0 12px; }
-  .day { padding: 8px 0 6px; border-radius: 12px; }
+  .day { padding: 8px 0 6px; }
   .dayDate { font-size: var(--text-lg); }
   .slotsHead { padding-inline: 16px; }
   .slotsStage { padding: 10px 12px 14px; }

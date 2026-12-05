@@ -12,7 +12,7 @@
 
 /* The travelling highlight. Motion sets its box to the active segment; the visible shape sits inset so the border stays crisp. */
 .highlight { position: absolute; z-index: 0; top: 0; left: 0; pointer-events: none; }
-.highlight::before { position: absolute; inset: var(--bg-inset); border-radius: calc(var(--bg-radius) - var(--bg-inset) - 1px); background: var(--bg-highlight); content: ""; transition: background-color var(--duration-fast) var(--ease-standard); }
+.highlight::before { position: absolute; inset: var(--bg-inset); border-radius: max(calc(var(--bg-radius) - var(--bg-inset) - 1px), calc(var(--bg-radius) / 2)); background: var(--bg-highlight); content: ""; transition: background-color var(--duration-fast) var(--ease-standard); }
 .highlight[data-pressed]::before { background: var(--bg-highlight-pressed); transition-duration: var(--duration-instant); }
 
 .segment { position: relative; z-index: 1; display: inline-flex; flex: none; min-width: calc(var(--bg-h) - 2px); height: calc(var(--bg-h) - 2px); align-items: center; justify-content: center; margin: 0; padding: 0 var(--bg-pad-x); border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: var(--text-sm); font-weight: 500; letter-spacing: var(--tracking-body); line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
