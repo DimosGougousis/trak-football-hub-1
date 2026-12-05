@@ -41,6 +41,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); html().classList.remove('trak
 
 describe('Profile: a catalogue of options', () => {
   it('lists the details and the settings, with no Calendar and no "Who can see your Trak"', async () => {
+    lookOn = false // TRAK-735: with the look on, Profile is ProfileLook
     renderApp('/player/profile')
     const details = await screen.findByRole('region', { name: 'Your details' }, { timeout: 5000 })
     expect(within(details).getByText('Giorgos Karagounis')).toBeInTheDocument()
@@ -101,6 +102,7 @@ describe('Profile: a catalogue of options', () => {
   }, 15_000)
 
   it('the player changes his own shirt number, which is saved on his details', async () => {
+    lookOn = false // TRAK-735: with the look on, Profile is ProfileLook
     let saved: Record<string, unknown> | null = null
     server.use(http.patch(`${SUPABASE_URL}/rest/v1/player_details`, async ({ request }) => {
       saved = await request.json() as Record<string, unknown>
@@ -124,6 +126,7 @@ describe('Profile: a catalogue of options', () => {
   }, 15_000)
 
   it("the coach's roster number is read only", async () => {
+    lookOn = false // TRAK-735: with the look on, Profile is ProfileLook
     server.use(table('squad_players', [{ age_group: 'U14', status: 'active', shirt_number: 9 }]))
     renderApp('/player/profile')
     const details = await screen.findByRole('region', { name: 'Your details' }, { timeout: 5000 })

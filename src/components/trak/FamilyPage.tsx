@@ -39,12 +39,16 @@ export function FamilyPage({ title, status, details, from, children }: {
   </ArcProvider>
 }
 
-export type FamilyRow = { key?: string; label: string; value?: ReactNode; to?: string; onClick?: () => void; expanded?: boolean; controls?: string }
+export type FamilyRow = { key?: string; label: string; value?: ReactNode; to?: string; onClick?: () => void; expanded?: boolean; controls?: string
+  /** TRAK-735: an icon before the label, and a line under it. */
+  icon?: ReactNode; line?: string }
 
 /** Profile's lists: a row that opens a page, does something, or only says something. */
 export function FamilyRows({ rows }: { rows: FamilyRow[] }) {
   const body = (row: FamilyRow, open: boolean) => <>
-    <span className="flex-1 text-ink">{row.label}</span>
+    {row.icon && <span aria-hidden="true" className="flex-none text-ink-2 [&>svg]:size-[18px]">{row.icon}</span>}
+    {row.line ? <span className="grid flex-1 gap-0.5"><span className="font-medium text-ink">{row.label}</span><span className="text-sm text-ink-3">{row.line}</span></span>
+      : <span className="flex-1 text-ink">{row.label}</span>}
     {row.value != null && <span className="text-ink-3">{row.value}</span>}
     {open && <ChevronRight size={16} aria-hidden="true" className={`flex-none text-ink-3 transition-transform ${row.expanded ? 'rotate-90' : ''}`} />}
   </>
