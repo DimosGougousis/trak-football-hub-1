@@ -150,6 +150,8 @@ DO $$ DECLARE t text; r text; op text; BEGIN
   FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
    CONTINUE WHEN t = 'coach_calendar_events' AND r = 'authenticated';
    FOREACH op IN ARRAY ARRAY['INSERT','UPDATE','DELETE'] LOOP
+    -- TRAK-744: award writes are back too, behind the restrictive awards switch; still no DELETE.
+    CONTINUE WHEN t = 'recognition_awards' AND r = 'authenticated' AND op <> 'DELETE';
     PERFORM pg_temp.p47check(NOT has_table_privilege(r,'public.'||t,op),r||' has no '||op||' on '||t);
    END LOOP;
   END LOOP;
@@ -165,12 +167,12 @@ DO $$ DECLARE t text; r text; op text; BEGIN
     WHERE p.schemaname='public' AND p.tablename=t AND p.permissive='RESTRICTIVE' AND p.cmd IN ('INSERT','UPDATE','DELETE')
     AND coalesce(p.qual,p.with_check) LIKE '%feature_on(''events''::text)%'),t||' writes stay behind the restrictive events switch');
   ELSE
-   -- Grant re-derivation must find no enabling write policies.
-   PERFORM pg_temp.p47check(NOT EXISTS(SELECT 1 FROM pg_policies p
-    WHERE p.schemaname='public' AND p.tablename=t AND p.cmd IN ('ALL','INSERT','UPDATE','DELETE')
-    AND p.roles && ARRAY['authenticated','public']::name[]
-    AND coalesce(p.qual,'true') NOT IN ('false','(false)')
-    AND coalesce(p.with_check,'true') NOT IN ('false','(false)')),t||' policy-derived grants remain read-only');
+   -- TRAK-744: these academies have awards off, so the restrictive switch still refuses every write below.
+   PERFORM pg_temp.p47check((SELECT count(*)=2 FROM pg_policies p
+    WHERE p.schemaname='public' AND p.tablename=t AND p.permissive='RESTRICTIVE' AND p.cmd IN ('INSERT','UPDATE')
+    AND coalesce(p.qual,p.with_check) LIKE '%feature_on(''awards''::text)%'),t||' writes stay behind the restrictive awards switch');
+   PERFORM pg_temp.p47check(EXISTS(SELECT 1 FROM pg_policies p WHERE p.schemaname='public' AND p.tablename=t
+    AND p.permissive='RESTRICTIVE' AND p.cmd='DELETE' AND p.qual='false'),t||' is never deleted');
   END IF;
  END LOOP;
  FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP

@@ -1637,6 +1637,7 @@ export type Database = {
           coach_name_snapshot: string | null
           coach_user_id: string
           created_at: string | null
+          event_id: string | null
           id: string
           note: string | null
           organization_id: string | null
@@ -1648,6 +1649,7 @@ export type Database = {
           coach_name_snapshot?: string | null
           coach_user_id: string
           created_at?: string | null
+          event_id?: string | null
           id?: string
           note?: string | null
           organization_id?: string | null
@@ -1659,12 +1661,20 @@ export type Database = {
           coach_name_snapshot?: string | null
           coach_user_id?: string
           created_at?: string | null
+          event_id?: string | null
           id?: string
           note?: string | null
           organization_id?: string | null
           squad_player_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "recognition_awards_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "coach_calendar_events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "recognition_awards_squad_player_id_fkey"
             columns: ["squad_player_id"]
