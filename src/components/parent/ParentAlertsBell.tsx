@@ -12,13 +12,18 @@ import { useFamilyLook } from '@/components/trak/FamilyFrame'
 import { reportAlert, useFamilyReports } from '@/lib/player-report'
 import { useTranslation } from '@/lib/i18n'
 import { useSeenMarks } from '@/lib/seen-marks'
+import { useFamilyFeature, useFeature } from '@/components/trak/parked'
+import { useAwardName } from '@/lib/player-awards'
+import { fromCoach } from '@/lib/tasks'
 
 /* TRAK-74 (decision 25 Sep): the parent's alerts are a bell on Home instead of
    a tab. It counts the selected child's matches, assessments and events
    (TRAK-134) recorded or changed since the bell last closed on this device,
    and lists them: a match or event opens its page, an assessment shows its
    bands (never the coach's message, TRAK-63). Awards stay out while they're
-   parked (TRAK-31). TRAK-163: the panel is Arc's notification center. */
+   parked (TRAK-31). TRAK-163: the panel is Arc's notification center.
+   TRAK-748 (Awards 5/5): a new award rings it where the academy's awards switch and the player frame are on; it opens
+   Home's Recognition. */
 
 export function ParentAlertsBell() {
   // TRAK-681 fix 11: draw again when what was seen arrives from the account.
@@ -35,6 +40,9 @@ export function ParentAlertsBell() {
   const look = useFamilyLook()
   const reports = useFamilyReports(look ? selectedChild?.id : undefined, false)
   const { t } = useTranslation()
+  const awardsOn = useFamilyFeature('awards')
+  const frameOn = useFeature('player_frame')
+  const awardName = useAwardName()
   const firstSeenKey = parentId ? `trak:parent-alerts-events:${parentId}` : null
   useEffect(() => {
     if (!firstSeenKey || !parentId || !events.data) return
@@ -49,7 +57,7 @@ export function ParentAlertsBell() {
   // Read before this render's events are recorded as first seen.
   const latest = reports.data?.[0]
   const alerts = failed || loading ? [] : [...parentAlerts([], development.data,
-    { awards: false, assessments: !look, events: events.data ?? [], eventsFirstSeen: readFirstSeen(firstSeenKey),
+    { awards: awardsOn && frameOn, assessments: !look, events: events.data ?? [], eventsFirstSeen: readFirstSeen(firstSeenKey),
       eventChanges: event => changesSinceSeen(parentId, event) }),
   ...news.all.map(item => ({ ...newsAlert(item, 'parent', firstName(selectedChild)), kind: 'news' as const })),
   ...(latest ? [{ ...reportAlert(latest, parentId, selectedChild.id, 'parent'), kind: 'report' as const }] : [])]
@@ -65,6 +73,14 @@ export function ParentAlertsBell() {
         if (alert.kind === 'report') {
           const { path, month, kind: _kind, ...rest } = alert
           return { ...rest, description: t('coachSquad:sentReportName', { month }), action: { label: t('common:openReport'), onSelect: () => navigate(path) } }
+        }
+        if (alert.kind === 'award') {
+          // "New award: Player of the Week", then who gave it and why, as the player's bell.
+          const award = development.data?.awards.find(item => item.id === alert.targetId)
+          const coach = award?.coach_user_id ? development.data?.coachNames[award.coach_user_id] : undefined
+          return { ...alert, title: t('common:newAward', { award: awardName(award?.award_type ?? '') }),
+            description: [fromCoach(coach), award?.awarded_for?.trim()].filter(Boolean).join(' · '),
+            action: { label: t('common:seeTheAward'), onSelect: () => navigate('/parent/home#recognition') } }
         }
         if (alert.kind === 'news') {
           const { path, action, bellLabel, kind: _kind, ...rest } = alert

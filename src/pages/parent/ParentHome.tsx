@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { MobileShell, NavBar, MetadataLabel } from '@/components/trak'
 import { HomeHeader } from '@/components/trak/HomeHeader'
@@ -60,7 +61,14 @@ export default function ParentHome() {
       .gte('event_date', from).lte('event_date', to).order('event_date', { ascending: true })} />
   const calendarPrompt = <CalendarHomePrompt hasEvents={(eventsQuery.data?.length ?? 0) > 0} />
   const season = selectedChild && <FamilySeasonCard key={selectedChild.id} child={selectedChild} />
-  const recognition = award && <section className="mt-5" aria-label="Recognition">
+  // TRAK-748: the bell's award opens Home here (/parent/home#recognition), a frame later so arriving doesn't undo it.
+  const ready = !!award
+  useEffect(() => {
+    if (location.hash !== '#recognition' || !ready) return
+    const frame = requestAnimationFrame(() => document.getElementById('recognition')?.scrollIntoView?.({ block: 'start' }))
+    return () => cancelAnimationFrame(frame)
+  }, [location.hash, location.key, ready])
+  const recognition = award && <section id="recognition" className="mt-5" aria-label="Recognition">
     <MetadataLabel text="RECOGNITION" />
     <div className="rounded-xl p-4 mt-2 bg-card border border-border">
       <p className="text-sm text-foreground">{formatParentAward(award.award_type)}</p>

@@ -12,6 +12,8 @@ import { newsAlert, useFamilyNews, type NewsItem } from '@/lib/games/news'
 import { reportAlert, useFamilyReports, type FamilyReport } from '@/lib/player-report'
 import { useTranslation } from '@/lib/i18n'
 import { useSeenMarks } from '@/lib/seen-marks'
+import { useFamilyFeature } from '@/components/trak/parked'
+import { useAwardName, usePlayerAwards, type PlayerAward } from '@/lib/player-awards'
 
 /* TRAK-163 (Imad, 12 Oct): players get the parent's bell for their squad's
    events: new, changed (with the new time) and cancelled, counted since the
@@ -45,16 +47,21 @@ type BellProps = {
    *  plan its pop-up in Events, a report its pop-up in Development, a task from "+" Home. A task's
    *  answer is AnswerButton, as in My tasks, so it waits while the device is offline (R7; Kostas, 3 Dec). */
   frame?: boolean
+  /** TRAK-748 (Awards 5/5): his awards, in the frame where the academy's awards switch is on. Each opens My card's Awards. */
+  awards?: PlayerAward[]
 }
 
 /** Home's bell: reads his game plans and reviews itself, so their arrival re-renders the bell, not Home under it.
  *  TRAK-530: in the new look, his latest report in place of the assessment (no family screen opens one any more).
  *  TRAK-603: and his squads' announcements, with My tasks' read and answer, so the two never disagree. */
-export function PlayerHomeBell({ look = false, ...props }: Omit<BellProps, 'news' | 'report' | 'announcements'> & { look?: boolean }) {
+export function PlayerHomeBell({ look = false, ...props }: Omit<BellProps, 'news' | 'report' | 'announcements' | 'awards'> & { look?: boolean }) {
   // TRAK-681 fix 11: draw again when what was seen arrives from the account.
   useSeenMarks()
   const { t } = useTranslation()
   const news = useFamilyNews(props.userId, true).all
+  // TRAK-748: his awards, in the frame only, where the academy's awards switch is on (My card reads the same list).
+  const awardsOn = useFamilyFeature('awards')
+  const awards = usePlayerAwards(props.frame && awardsOn ? props.userId : undefined).data
   const reports = useFamilyReports(look ? props.userId : undefined, true)
   const read = useMyAnnouncements(props.userId)
   const tasks = useMyTasks().data
@@ -64,14 +71,15 @@ export function PlayerHomeBell({ look = false, ...props }: Omit<BellProps, 'news
     gotIt: (taskId: string, undo = false) => answer.mutate({ taskId, undo }, { onError: () => toast(t('common:taskDidntSave')) }),
     retry: read.isError ? () => void read.refetch() : undefined,
   }
-  return look ? <PlayerAlertsBell {...props} assessment={null} assessmentLoadFailed={false} news={news} report={reports.data?.[0]} announcements={announcements} />
-    : <PlayerAlertsBell {...props} news={news} announcements={announcements} />
+  return look ? <PlayerAlertsBell {...props} assessment={null} assessmentLoadFailed={false} news={news} report={reports.data?.[0]} announcements={announcements} awards={awards} />
+    : <PlayerAlertsBell {...props} news={news} announcements={announcements} awards={awards} />
 }
 
-export function PlayerAlertsBell({ userId, events, news = [], assessment, assessmentLoadFailed, onRetry, report, announcements, frame = false }: BellProps) {
+export function PlayerAlertsBell({ userId, events, news = [], assessment, assessmentLoadFailed, onRetry, report, announcements, frame = false, awards }: BellProps) {
   // TRAK-681 fix 11: draw again when what was seen arrives from the account.
   useSeenMarks()
   const { t } = useTranslation()
+  const awardName = useAwardName()
   const navigate = useNavigate()
   const eventAt = (id: string) => frame ? `/player/events/${encodeURIComponent(id)}` : `/player/event/${id}`
   // TRAK-707: in the frame, a task's answer is AnswerButton, Got it and Undo, which waits while the device is offline.
@@ -145,6 +153,13 @@ export function PlayerAlertsBell({ userId, events, news = [], assessment, assess
         : asks ? { label: answer, name: `${answer}: ${task.title}`, onSelect: () => announcements!.gotIt(task.task_id) } : undefined,
     })
   }
+  // TRAK-748: "New award: Player of the match", then who gave it and its match or why; it opens My card at its Awards.
+  // The award leads (the 4 Dec picture): a bell title is one line, and "Coach … named you …" lost the award on a phone.
+  for (const award of frame ? awards ?? [] : []) alerts.push({
+    id: `award-${award.id}`, date: award.at, title: t('common:newAward', { award: awardName(award.type) }),
+    description: [fromCoach(award.coach), award.match ?? award.why].filter(Boolean).join(' · '),
+    action: { label: t('common:openAwards'), onSelect: () => navigate('/player/card#awards') },
+  })
   alerts.sort((a, b) => (Date.parse(b.date ?? '') || 0) - (Date.parse(a.date ?? '') || 0))
 
   const failed = [

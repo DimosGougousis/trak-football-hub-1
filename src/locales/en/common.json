@@ -353,5 +353,8 @@
   "award_player_of_month": "Player of the Month",
   "award_player_of_season": "Player of the Season",
   "award_most_improved": "Most Improved",
-  "award_top_scorer": "Top Scorer"
+  "award_top_scorer": "Top Scorer",
+  "newAward": "New award: {{award}}",
+  "openAwards": "See your awards",
+  "seeTheAward": "See the award"
 }
