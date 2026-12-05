@@ -117,6 +117,30 @@ export function EventFacts({ event, changes }: { event: PlayerEvent; changes: st
   </div>
 }
 
+type SharedPlan = NonNullable<ReturnType<typeof useSharedPlan>['data']>
+
+/** Your job and the coach's note, with a lock: only the player sees them. Nothing when the coach wrote neither.
+ *  TRAK-737: Home shows it on matchday. */
+export function YourJob({ plan, coachName }: Pick<SharedPlan, 'plan' | 'coachName'>) {
+  const { t } = useTranslation()
+  const job = plan.player?.job.trim() ?? ''
+  const note = plan.player?.note.trim() ?? ''
+  if (!job && !note) return null
+  return <section aria-labelledby="your-job" className="grid gap-3">
+    <h2 id="your-job" className="m-0 flex items-center gap-2 text-[17px] font-medium text-ink">
+      {t('common:yourJob')}
+      <Lock size={14} role="img" aria-label={t('coachMatches:onlyYouSee')} className="text-ink-3" />
+    </h2>
+    <div className={`${card} grid gap-4 p-5`}>
+      {job && <p className="m-0 whitespace-pre-line text-[15px] text-ink">{job}</p>}
+      {note && <div className={`grid gap-1 ${job ? 'border-t border-line pt-4' : ''}`}>
+        <p className="m-0 text-[13px] text-ink-3">{coachName ? t('common:coachNamed', { name: coachName }) : t('common:yourCoach')}</p>
+        <p className="m-0 whitespace-pre-line text-[15px] text-ink">{note}</p>
+      </div>}
+    </div>
+  </section>
+}
+
 /** A match's "before": your job and the coach's note, the line-up, the team's instructions. Left out: TRAK-704's. */
 export function MatchPlanLook({ event, childId }: { event: PlayerEvent; childId: string }) {
   const { t } = useTranslation()
@@ -133,23 +157,9 @@ export function MatchPlanLook({ event, childId }: { event: PlayerEvent; childId:
     <GamePlanSection plan={plan} as="player" coachName={coachName} childName="" jobFirst
       updated={planBadge(plan.updated, event) === 'updated'} />
   </div>
-  const job = plan.player?.job.trim() ?? ''
-  const note = plan.player?.note.trim() ?? ''
   const goals = plan.player?.goals ?? []
   return <div id="game-plan" className="grid scroll-mt-4 gap-6">
-    {(job || note) && <section aria-labelledby="your-job" className="grid gap-3">
-      <h2 id="your-job" className="m-0 flex items-center gap-2 text-[17px] font-medium text-ink">
-        {t('common:yourJob')}
-        <Lock size={14} role="img" aria-label={t('coachMatches:onlyYouSee')} className="text-ink-3" />
-      </h2>
-      <div className={`${card} grid gap-4 p-5`}>
-        {job && <p className="m-0 whitespace-pre-line text-[15px] text-ink">{job}</p>}
-        {note && <div className={`grid gap-1 ${job ? 'border-t border-line pt-4' : ''}`}>
-          <p className="m-0 text-[13px] text-ink-3">{coachName ? t('common:coachNamed', { name: coachName }) : t('common:yourCoach')}</p>
-          <p className="m-0 whitespace-pre-line text-[15px] text-ink">{note}</p>
-        </div>}
-      </div>
-    </section>}
+    <YourJob plan={plan} coachName={coachName} />
     {lineUp && <LineUpCard lineUp={lineUp} look />}
     {goals.length > 0 && <section aria-labelledby="team-instructions" className="grid gap-3">
       <h2 id="team-instructions" className="m-0 text-[17px] font-medium text-ink">{t('common:teamInstructions')}</h2>

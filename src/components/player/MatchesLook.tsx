@@ -137,12 +137,45 @@ function Verdict({ label, text, value, words }: { label: string; text: string; v
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
 
+/** The score with both teams (yours first), the result, the day and home or away. TRAK-737: Home's top after a match. */
+export function ScoreTop({ match }: { match: PlayerMatch }) {
+  const { t } = useTranslation()
+  const academy = useFamilyAcademy('player')
+  const ours = academy?.name?.trim() || t('common:yourTeam')
+  const theirs = match.opponent ?? match.title
+  const side = match.home_away === 'home' || match.home_away === 'away' ? t(`coachSchedule:${match.home_away}`).toLocaleLowerCase() : null
+  return <section aria-label={t('common:matchScore')} className={`${card} grid justify-items-center gap-3 p-5 text-center laptop:p-6`}>
+    <span className="inline-flex min-h-7 items-center rounded-full bg-ground/70 px-2.5 text-[13px] font-medium text-ink"><ResultWord letter={letterOf(match)} /></span>
+    <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3">
+      <span className="break-words text-[15px] font-medium text-ink">{ours}</span>
+      <span className="font-kit text-[88px] leading-[0.85] text-ink">{match.our_score}–{match.their_score}</span>
+      <span className="break-words text-[15px] font-medium text-ink">{theirs}</span>
+    </div>
+    <p className="m-0 text-sm text-ink-3">{[matchDay(match, 'EEE d MMM'), side].filter(Boolean).join(', ')}</p>
+  </section>
+}
+
+/** The orange "you" card of a match the player played: started or came on, goals and assists. */
+export function YouCard({ match }: { match: PlayerMatch }) {
+  const { t } = useTranslation()
+  return <section aria-label={t(match.started ? 'common:youStarted' : 'common:youCameOn')} className="grid gap-4 rounded-2xl bg-you p-5 text-on-you laptop:p-6">
+    <p className="m-0 flex items-center justify-between gap-2 text-[15px] font-medium">
+      {t(match.started ? 'common:youStarted' : 'common:youCameOn')}<Shirt size={18} aria-hidden="true" />
+    </p>
+    <dl className="m-0 grid grid-cols-2 gap-3">
+      {([['goalsLabel', match.goals], ['assistsLabel', match.assists]] as const).map(([key, count]) => <div key={key} className="flex flex-col-reverse">
+        <dt className="text-sm">{t(`common:${key}`, { count })}</dt>
+        <dd className="m-0 font-kit text-[52px] leading-none">{count}</dd>
+      </div>)}
+    </dl>
+  </section>
+}
+
 /** A match's pop-up in the look. */
 export function MatchDetailLook({ match, me }: { match: PlayerMatch; me: string }) {
   const { t } = useTranslation()
   // Opened here, so no longer New in the list, For you or the bell.
   useMarkOpened(me, 'review', match.event_id, match.played)
-  const academy = useFamilyAcademy('player')
   const roles = useSharedRoles(me)
   const season = useMySeason()
   // What was asked is the review's (expectation and context), which the match list doesn't carry.
@@ -152,10 +185,6 @@ export function MatchDetailLook({ match, me }: { match: PlayerMatch; me: string 
     enabled: match.played,
     networkMode: 'always',
   })
-  const letter = letterOf(match)
-  const ours = academy?.name?.trim() || t('common:yourTeam')
-  const theirs = match.opponent ?? match.title
-  const side = match.home_away === 'home' || match.home_away === 'away' ? t(`coachSchedule:${match.home_away}`).toLocaleLowerCase() : null
   const job = match.job?.trim() ?? ''
   const did = didJobOf(match), against = againstOf(match)
   const note = match.note?.trim() ?? ''
@@ -164,27 +193,9 @@ export function MatchDetailLook({ match, me }: { match: PlayerMatch; me: string 
   const asked = review.data ? whatWeAsked(review.data.expectation, review.data.context) : ''
 
   return <div className="grid gap-6 pb-6">
-    <section aria-label={t('common:matchScore')} className={`${card} grid justify-items-center gap-3 p-5 text-center laptop:p-6`}>
-      <span className="inline-flex min-h-7 items-center rounded-full bg-ground/70 px-2.5 text-[13px] font-medium text-ink"><ResultWord letter={letter} /></span>
-      <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <span className="break-words text-[15px] font-medium text-ink">{ours}</span>
-        <span className="font-kit text-[88px] leading-[0.85] text-ink">{match.our_score}–{match.their_score}</span>
-        <span className="break-words text-[15px] font-medium text-ink">{theirs}</span>
-      </div>
-      <p className="m-0 text-sm text-ink-3">{[matchDay(match, 'EEE d MMM'), side].filter(Boolean).join(', ')}</p>
-    </section>
+    <ScoreTop match={match} />
 
-    {match.played ? <section aria-label={t(match.started ? 'common:youStarted' : 'common:youCameOn')} className="grid gap-4 rounded-2xl bg-you p-5 text-on-you laptop:p-6">
-      <p className="m-0 flex items-center justify-between gap-2 text-[15px] font-medium">
-        {t(match.started ? 'common:youStarted' : 'common:youCameOn')}<Shirt size={18} aria-hidden="true" />
-      </p>
-      <dl className="m-0 grid grid-cols-2 gap-3">
-        {([['goalsLabel', match.goals], ['assistsLabel', match.assists]] as const).map(([key, count]) => <div key={key} className="flex flex-col-reverse">
-          <dt className="text-sm">{t(`common:${key}`, { count })}</dt>
-          <dd className="m-0 font-kit text-[52px] leading-none">{count}</dd>
-        </div>)}
-      </dl>
-    </section> : <p className="m-0 text-[15px] text-ink-2">
+    {match.played ? <YouCard match={match} /> : <p className="m-0 text-[15px] text-ink-2">
       {t(roles.data?.get(match.event_id) === 'not_selected' ? 'common:notInSquad' : 'common:didntPlay')}
     </p>}
 

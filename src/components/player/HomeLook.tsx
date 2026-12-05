@@ -2,12 +2,13 @@ import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
-import { ChartLine, ChevronRight } from 'lucide-react'
+import { ChartLine, ChevronRight, Clock, Eye, MapPin, Shirt } from 'lucide-react'
 import { toast } from 'sonner'
 import { fetchOwnAbsences } from '@/components/trak/WeekStrip'
 import { TaskCard } from '@/components/trak/TaskCard'
 import { CantMakeItButton } from '@/components/parent/CantMakeIt'
-import { EventHero } from '@/components/player/EventPopUpLook'
+import { EventHero, YourJob } from '@/components/player/EventPopUpLook'
+import { ScoreTop, YouCard } from '@/components/player/MatchesLook'
 import { EventRow } from '@/components/player/EventRow'
 import { ObjectivePath } from '@/components/player/ObjectivePath'
 import { useTrainingAttendance } from '@/components/player/SeasonSoFar'
@@ -18,9 +19,11 @@ import { wasOpened } from '@/lib/games/news'
 import { dayInZone } from '@/lib/evaluation'
 import { objectiveSteps, useMySeason } from '@/lib/my-season'
 import { localTodayISO } from '@/lib/event-time'
-import { seasonTotals, usePlayerMatches } from '@/lib/player-matches'
+import { matchDay, seasonTotals, usePlayerMatches, type PlayerMatch } from '@/lib/player-matches'
 import { reportDate, useFamilyReports } from '@/lib/player-report'
-import { useReportsOwnAbsence, type PlayerEvent } from '@/lib/player-events'
+import { meetText, useReportsOwnAbsence, type PlayerEvent } from '@/lib/player-events'
+import { KIT_SLOT_LABELS } from '@/lib/kit-templates'
+import { venueParts } from '@/lib/venue-link'
 import { fromCoach, taskGroup, tasksToShow, useAnswerTask, useMyTasks, type MyTask } from '@/lib/tasks'
 import { useOnline } from '@/lib/online'
 import { useSeenMarks } from '@/lib/seen-marks'
@@ -68,34 +71,82 @@ export function useEventRows(childId: string, events: PlayerEvent[], part: strin
 }
 
 /** The lead: the event's photo, how far off it is on the academy's clock, the day and start in kit lettering, and for
- *  a match the player's place, Game plan once the plan is shared, and Can't make it. */
-export function HomeLead({ event, childId, zone }: { event: PlayerEvent; childId: string; zone: string }) {
+ *  a match the player's place, Game plan once the plan is shared, and Can't make it. TRAK-737: on matchday, Directions
+ *  in Can't make it's place (it stays in the event's pop-up). */
+export function HomeLead({ event, childId, zone, matchday }: { event: PlayerEvent; childId: string; zone: string; matchday?: boolean }) {
   const { t } = useTranslation()
   const self = useReportsOwnAbsence(childId)
   const plan = useSharedPlan(event, childId, true)
   const absence = useQuery({
     queryKey: ['parent', 'absence', childId, 'lead', event.id],
     queryFn: ({ signal }) => fetchOwnAbsences(childId, [event.id], signal),
+    enabled: !matchday,
   })
+  const place = event.venue ? venueParts(event.venue) : null
   const away = differenceInCalendarDays(parseISO(event.academy?.date ?? event.date), parseISO(dayInZone(zone, new Date())))
   const far = away <= 0 ? t('coachHome:today') : away === 1 ? t('common:tomorrow') : t('common:inDays', { count: away })
   const when = far.charAt(0).toLocaleUpperCase() + far.slice(1)
   const time = event.time ?? '–'
   const start = away <= 0 ? time : `${format(parseISO(event.date), 'EEE', { locale: dateLocale() })} ${time}`
-  return <EventHero event={event} childId={childId} label={t(match(event) ? 'common:nextMatch' : 'common:nextUp')} when={when} start={start}>
+  const label = matchday ? 'common:matchday' : match(event) ? 'common:nextMatch' : 'common:nextUp'
+  return <EventHero event={event} childId={childId} label={t(label)} when={when} start={start}>
     {match(event) && plan.data && <Link to={eventPath(event)}
       className="inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 text-[15px] font-medium text-surface hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary">
       {t('coachHome:gamePlan')}
     </Link>}
-    {self && absence.data && <CantMakeItButton event={{ ...event, absent: absence.data.has(event.id) }} child={{ id: childId, name: 'you' }} self />}
+    {matchday ? place && <a href={place.mapsUrl} target="_blank" rel="noopener noreferrer"
+      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink/15 px-5 text-[15px] font-medium text-ink hover:bg-ink/25 focus-visible:ring-2 focus-visible:ring-primary">
+      <MapPin size={16} aria-hidden="true" />{t('common:directions')}
+    </a>
+      : self && absence.data && <CantMakeItButton event={{ ...event, absent: absence.data.has(event.id) }} child={{ id: childId, name: 'you' }} self />}
   </EventHero>
 }
 
-/** Today's other events: "Tonight" when they all start from 17:00, else "Today". */
-export function TodayEvents({ childId, events, leadId, changed }: { childId: string; events: PlayerEvent[]; leadId?: string; changed?: ReadonlyMap<string, string> }) {
+/** Under matchday's top: the facts, one row each where the match has it (Meet, Kit), then Your job and the coach's
+ *  note as the event's pop-up shows them. */
+export function MatchdayDetails({ event, childId }: { event: PlayerEvent; childId: string }) {
+  const { t } = useTranslation()
+  const plan = useSharedPlan(event, childId, true)
+  const kit = event.kit ?? (event.kitSnapshot ? `${KIT_SLOT_LABELS[event.kitSnapshot.slot]} kit` : null)
+  const facts = ([
+    [<Clock key="i" size={16} />, t('coachSchedule:meet'), event.meetTime ? meetText(event, event.meetTime) : null],
+    [<Shirt key="i" size={16} />, t('coachSchedule:kit'), kit],
+  ] as const).filter(([, , value]) => value)
+  return <>
+    {facts.length > 0 && <ul aria-label={t('common:eventFacts')} className={`m-0 list-none divide-y divide-line p-0 ${card}`}>
+      {facts.map(([icon, label, value]) => <li key={label} className="flex items-start gap-3 px-4 py-3 text-[15px]">
+        <span aria-hidden="true" className="mt-0.5 flex-none text-ink-3">{icon}</span>
+        <span className="w-16 flex-none text-ink-3">{label}</span>
+        <span className="min-w-0 flex-1 whitespace-pre-line text-ink">{value}</span>
+      </li>)}
+    </ul>}
+    {plan.data && plan.data.plan.role !== 'not_selected' && <YourJob plan={plan.data.plan} coachName={plan.data.coachName} />}
+  </>
+}
+
+/** After a match: its score, and the orange card for a player who played (none for one who didn't). */
+export function AfterMatch({ result }: { result: PlayerMatch }) {
+  return <>
+    <ScoreTop match={result} />
+    {result.played && <YouCard match={result} />}
+  </>
+}
+
+/** After a match, the next one: an event row under From Coach. */
+export function NextMatchRow({ childId, event, changed }: { childId: string; event: PlayerEvent; changed?: ReadonlyMap<string, string> }) {
+  const { t } = useTranslation()
+  const row = useEventRows(childId, [event], 'next', changed)
+  return <section aria-labelledby="home-next-match" className="arc grid gap-3">
+    <SectionLabel id="home-next-match">{t('common:nextMatch')}</SectionLabel>
+    {row(event)}
+  </section>
+}
+
+/** Today's other events: "Tonight" when they all start from 17:00, else "Today". `leave`: the ones shown above it. */
+export function TodayEvents({ childId, events, leave, changed }: { childId: string; events: PlayerEvent[]; leave: (string | undefined)[]; changed?: ReadonlyMap<string, string> }) {
   const { t } = useTranslation()
   const today = localTodayISO()
-  const shown = events.filter(event => event.date === today && event.id !== leadId)
+  const shown = events.filter(event => event.date === today && !leave.includes(event.id))
   const row = useEventRows(childId, shown, 'today', changed)
   if (!shown.length) return null
   const tonight = shown.every(event => event.time && event.time >= '17:00')
@@ -115,7 +166,30 @@ export function WeekDayRows({ childId, events, changed }: { childId: string; eve
 
 type Waiting = { at: string; key: string; node: ReactNode }
 
-/** What the coach sent that's waiting, newest first: the latest report while unopened, and the tasks not answered yet.
+/** One thing waiting that opens elsewhere: its icon, what it is, a line under it, and Open. */
+function OpenRow({ icon, title, line, to, label }: { icon: ReactNode; title: string; line: string; to: string; label: string }) {
+  const { t } = useTranslation()
+  return <div className="flex items-center gap-3 px-5 py-4">
+    <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-xl bg-raised text-ink-2">{icon}</span>
+    <span className="grid min-w-0 flex-1">
+      <span className="text-[15px] font-medium text-ink">{title}</span>
+      <span className="text-sm text-ink-3">{line}</span>
+    </span>
+    <Link to={to} aria-label={`${t('coachHome:open')}: ${label}`}
+      className="inline-flex min-h-9 items-center rounded-full bg-ink px-4 text-sm font-medium text-surface hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary">
+      {t('coachHome:open')}
+    </Link>
+  </div>
+}
+
+/** TRAK-737: the newest match's Coach's Evaluation, while unopened, for a player who played and when the coach wrote
+ *  one (the pop-up shows the same: the job, what was asked, the note). Opened in the match's pop-up (Matches' New). */
+const unopenedEvaluation = (childId: string, latest: PlayerMatch | undefined) =>
+  latest?.played && (latest.job?.trim() || latest.against_expectation || latest.note?.trim())
+    && !wasOpened(childId, childId, 'review', latest.event_id, new Date(0).toISOString()) ? latest : null
+
+/** What the coach sent that's waiting, newest first: the latest report while unopened, the newest match's Coach's
+ *  Evaluation while unopened (TRAK-737), and the tasks not answered yet.
  *  A task answered here stays, with its Undo, until the tasks change or Home opens again (as My tasks keeps it). With
  *  nothing waiting, nothing. */
 export function FromCoach({ childId }: { childId: string }) {
@@ -123,6 +197,7 @@ export function FromCoach({ childId }: { childId: string }) {
   useSeenMarks()
   const { t } = useTranslation()
   const reports = useFamilyReports(childId, true)
+  const evaluation = unopenedEvaluation(childId, usePlayerMatches(childId).data?.[0])
   const tasks = useMyTasks()
   const answer = useAnswerTask()
   const online = useOnline()
@@ -137,23 +212,19 @@ export function FromCoach({ childId }: { childId: string }) {
   const fresh = latest && !wasOpened(childId, childId, 'report', latest.evaluation_id, latest.sent_at) ? latest : null
   const send = (task: MyTask, undo: boolean) => answer.mutate({ taskId: task.task_id, undo }, { onError: () => toast(t('common:taskDidntSave')) })
   const items: Waiting[] = [
-    ...(fresh ? [{ at: fresh.sent_at, key: `report-${fresh.evaluation_id}`, node: <div className="flex items-center gap-3 px-5 py-4">
-      <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-xl bg-raised text-ink-2"><ChartLine size={18} /></span>
-      <span className="grid min-w-0 flex-1">
-        <span className="text-[15px] font-medium text-ink">{t('common:yourNewReport')}</span>
-        <span className="text-sm text-ink-3">{format(parseISO(fresh.report.report_day), 'EEE d MMM', { locale: dateLocale() })}</span>
-      </span>
-      <Link to={`/player/development/reports/${encodeURIComponent(fresh.evaluation_id)}`}
-        aria-label={`${t('coachHome:open')}: ${t('common:reportOn', { date: reportDate(fresh.report.report_day) })}`}
-        className="inline-flex min-h-9 items-center rounded-full bg-ink px-4 text-sm font-medium text-surface hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary">
-        {t('coachHome:open')}
-      </Link>
-    </div> }] : []),
+    ...(fresh ? [{ at: fresh.sent_at, key: `report-${fresh.evaluation_id}`, node: <OpenRow icon={<ChartLine size={18} />}
+      title={t('common:yourNewReport')} line={format(parseISO(fresh.report.report_day), 'EEE d MMM', { locale: dateLocale() })}
+      to={`/player/development/reports/${encodeURIComponent(fresh.evaluation_id)}`}
+      label={t('common:reportOn', { date: reportDate(fresh.report.report_day) })} /> }] : []),
+    ...(evaluation ? [{ at: evaluation.published_at, key: `evaluation-${evaluation.event_id}`, node: <OpenRow icon={<Eye size={18} />}
+      title={t('common:evaluationIsIn')}
+      line={evaluation.opponent ? t('common:howYouDidAgainst', { opponent: evaluation.opponent }) : matchDay(evaluation, 'EEE d MMM')}
+      to={`/player/matches/${encodeURIComponent(evaluation.event_id)}`} label={t('common:coachsEvaluation')} /> }] : []),
     ...waiting.map(task => ({ at: task.sent_at, key: `task-${task.task_id}`,
       node: <TaskCard task={task} offline={!online} line={false} onAnswer={undo => send(task, undo)} /> })),
   ].sort((a, b) => b.at.localeCompare(a.at))
   if (!items.length) return null
-  const names = [...new Set([fresh?.coachName, ...waiting.map(task => task.coach_name)].map(name => name?.trim()).filter(Boolean))]
+  const names = [...new Set([fresh?.coachName, evaluation?.coach_name, ...waiting.map(task => task.coach_name)].map(name => name?.trim()).filter(Boolean))]
   const heading = names.length > 1 ? t('common:fromYourCoaches') : fromCoach(names[0])
   return <section aria-labelledby="home-from-coach" className="arc grid gap-3">
     <SectionLabel id="home-from-coach"><span className="inline-flex items-center gap-2">
