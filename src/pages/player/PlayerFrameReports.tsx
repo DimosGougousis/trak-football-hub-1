@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowRight, ChevronRight } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { MobileShell, LoadError } from '@/components/trak'
@@ -23,6 +23,7 @@ import { useTranslation } from '@/lib/i18n'
 import { useSeenMarks } from '@/lib/seen-marks'
 import { useFeature } from '@/components/trak/parked'
 import { ReportRowsLook, SeasonColumns, YourLevel } from '@/components/player/ReportsLook'
+import { ReportPage, ReportStory } from '@/components/player/ReportStory'
 import { nextEvaluation, useMySeason } from '@/lib/my-season'
 
 /* TRAK-700 (Player frame 7/14, index TRAK-690; Imad, 2 Dec): Development › Reports in the player frame, from
@@ -113,6 +114,16 @@ function ReportDetail({ one, readerId }: { one: FamilyReport; readerId: string }
   </div>
 }
 
+/** TRAK-733: a report in the look: a story of steps on a phone, one page on a laptop. Opening it marks it read, as
+ *  TRAK-700's does. Done closes it the way the sheet's own close does. */
+function LookReport({ one, readerId, wide }: { one: FamilyReport; readerId: string; wide: boolean }) {
+  useReportShown(one, readerId, readerId, 'player')
+  const navigate = useNavigate()
+  const { state } = useLocation()
+  const close = () => (state as { overList?: boolean } | null)?.overList ? navigate(-1) : navigate(LIST, { replace: true })
+  return wide ? <ReportPage one={one} /> : <ReportStory key={one.evaluation_id} one={one} onClose={close} />
+}
+
 /** The five bands, best first: the ladder's words with their colours, nothing explained (R9). */
 function BandKey() {
   const { t } = useTranslation()
@@ -164,7 +175,7 @@ export default function PlayerFrameReports() {
       </div>
     </div>}
     <DetailOverList list={LIST} title={shown ? t('coachSquad:sentReportName', { month: reportMonth(shown.report.report_day) }) : t('common:reports')}>
-      {shown ? <ReportDetail one={shown} readerId={user.id} />
+      {shown ? look ? <LookReport one={shown} readerId={user.id} wide={wide} /> : <ReportDetail one={shown} readerId={user.id} />
         : reports.isError ? <LoadError what={t('common:yourReports')} onRetry={() => { void reports.refetch() }} retrying={reports.isFetching} />
           : reports.data === undefined ? <Skeleton loading lines={4} label={t('common:loadingReport')}>{null}</Skeleton>
             : <p className="m-0 pb-6 text-[15px] text-ink-2">{t('coachSquad:reportNotFound')}</p>}

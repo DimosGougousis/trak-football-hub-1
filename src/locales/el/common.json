@@ -232,7 +232,7 @@
   "cardFront": "Your card, front",
   "cardBack": "Your card, back",
   "yourCardUpdated": "Your card was updated",
-  "seeMyCard": "See my card",
+  "seeMyCard": "Δες την κάρτα μου",
   "readReportBehind": "Read the report behind it",
   "stepOf": "βήμα {{n}} από {{total}}",
   "fromStep": "από {{step}}",
@@ -305,5 +305,15 @@
   "partOf": "Μέρος του: {{objective}}",
   "metOnDay": "Επιτεύχθηκε στις {{day}}",
   "objectiveAnswers": "Απαντήσεις για {{title}}",
-  "nextReport": "Επόμενη"
+  "nextReport": "Επόμενη",
+  "reportStory": "Αναφορά",
+  "storyBack": "Πίσω",
+  "storyNext": "Επόμενο",
+  "storyStep": "Βήμα {{n}} από {{total}}",
+  "whatYouDid": "Τι έκανες",
+  "movedUpLabel": "Ανέβηκαν",
+  "movedDownLabel": "Έπεσαν",
+  "fromCoachOn": "Από {{coach}}, {{day}}",
+  "done": "Τέλος",
+  "ofTotal": "από {{total}}"
 }
