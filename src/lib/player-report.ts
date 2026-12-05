@@ -181,6 +181,9 @@ export function bandChange(report: PlayerReport): { way: 'up' | 'down' | 'same';
   return { way, before: overallBefore, month: reportMonth(report.last_report_day) }
 }
 
+/** TRAK-764: a report's Full report, the coach's report as sent, the player's copy. */
+export const fullReportPath = (id: string) => `/player/development/reports/${encodeURIComponent(id)}/full`
+
 /** The month a report is named for (the report day's), and a day as the report shows it ("29 Nov"). */
 export const reportMonth = (day: string) => format(parseISO(day), 'LLLL', { locale: dateLocale() })
 export const reportDate = (day: string) => format(parseISO(day), 'd MMM', { locale: dateLocale() })

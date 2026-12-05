@@ -33,3 +33,11 @@ export function OldEventLink({ children }: { children: ReactNode }) {
     ? `/player/${matches.data?.some(m => m.event_id === id) ? 'matches' : 'events'}/${encodeURIComponent(id)}`
     : null}>{children}</OldPlayerLink>
 }
+
+/** /player/report/<id>: with the player look on, that report's Full report (TRAK-764); without it, the report over
+ *  Reports, as before. Nothing until the look's switch answers. */
+export function OldReportLink({ children }: { children: ReactNode }) {
+  const look = useFeatureState('player_look')
+  return <OldPlayerLink to={({ evaluationId = '' }) => !look.known ? null
+    : `/player/development/reports/${encodeURIComponent(evaluationId)}${look.on ? '/full' : ''}`}>{children}</OldPlayerLink>
+}

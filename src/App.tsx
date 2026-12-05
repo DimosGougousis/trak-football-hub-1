@@ -15,7 +15,7 @@ import { ParentConsentWatcher } from "@/components/parent/ParentConsentWatcher";
 import { CoachLayout } from "@/components/coach/CoachLayout";
 import { FamilyFrame } from "@/components/trak/FamilyFrame";
 import { PlayerSection } from "@/components/player/PlayerFrame";
-import { OldEventLink, OldPlayerLink } from "@/components/player/OldPlayerLink";
+import { OldEventLink, OldPlayerLink, OldReportLink } from "@/components/player/OldPlayerLink";
 import { CoachFrame } from "@/components/coach/CoachFrame";
 import { OldLog } from "@/components/coach/OldLog";
 import { COACH_HOW_PATH } from "@/lib/coach-places";
@@ -70,6 +70,7 @@ const FamilyReport = lazy(() => import("./pages/FamilyReport"));
 const PlayerSeason = lazy(() => import("./pages/player/PlayerSeason"));
 const PlayerFrameObjectives = lazy(() => import("./pages/player/PlayerFrameObjectives"));
 const PlayerFrameReports = lazy(() => import("./pages/player/PlayerFrameReports"));
+const PlayerFullReport = lazy(() => import("./pages/player/PlayerFullReport"));
 const DetailOverListCheck = lazy(() => import("./pages/player/DetailOverListCheck"));
 const HowTrakWorks = lazy(() => import("./pages/HowTrakWorks"));
 
@@ -183,6 +184,8 @@ const App = () => (
             {/* TRAK-700: Development opens on Reports. Shown in place, not redirected: a change of address closes More. */}
             <Route path="/player/development" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameReports />} /></RouteGuard>} />
             <Route path="/player/development/reports/:id?" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameReports />} /></RouteGuard>} />
+            {/* TRAK-764: a report's Full report, the coach's report as sent, in the look. */}
+            <Route path="/player/development/reports/:id/full" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFullReport />} /></RouteGuard>} />
             <Route path="/player/development/objectives/:id?" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameObjectives />} /></RouteGuard>} />
             <Route path="/player/stats" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameStats />} /></RouteGuard>} />
             <Route path="/player/card" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameCard />} /></RouteGuard>} />
@@ -200,7 +203,7 @@ const App = () => (
             {/* TRAK-440 (Imad, 11 Nov): Card left the bar; it becomes part of Profile (TRAK-441, slice 6). The parked card (TRAK-30) has no address. */}
             <Route path="/player/evolution" element={<Navigate to="/player/profile" replace />} />
             <Route path="/player/feedback/:assessmentId" element={<RouteGuard allowedRole="player"><PlayerFeedback /></RouteGuard>} />
-            <Route path="/player/report/:evaluationId" element={<RouteGuard allowedRole="player"><OldPlayerLink to={p => `/player/development/reports/${encodeURIComponent(p.evaluationId ?? '')}`}><FamilyReport as="player" /></OldPlayerLink></RouteGuard>} />
+            <Route path="/player/report/:evaluationId" element={<RouteGuard allowedRole="player"><OldReportLink><FamilyReport as="player" /></OldReportLink></RouteGuard>} />
             <Route path="/player/trainings" element={<RouteGuard allowedRole="player"><OldPlayerLink to="/player/events"><TrainingsPage role="player" /></OldPlayerLink></RouteGuard>} />
             </Route>
 

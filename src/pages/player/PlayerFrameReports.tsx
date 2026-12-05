@@ -21,9 +21,9 @@ import { bandChange, overallOf, ratingsOn, reportDate, reportMonth, useFamilyRep
 import { BANDS } from '@/lib/types'
 import { useTranslation } from '@/lib/i18n'
 import { useSeenMarks } from '@/lib/seen-marks'
-import { useFeature } from '@/components/trak/parked'
+import { useFeatureState } from '@/components/trak/parked'
 import { ReportRowsLook, SeasonColumns, YourLevel } from '@/components/player/ReportsLook'
-import { ReportPage, ReportStory } from '@/components/player/ReportStory'
+import { ReportPage, ReportStory, StoryScreen } from '@/components/player/ReportStory'
 import { nextEvaluation, useMySeason } from '@/lib/my-season'
 
 /* TRAK-700 (Player frame 7/14, index TRAK-690; Imad, 2 Dec): Development › Reports in the player frame, from
@@ -33,7 +33,8 @@ import { nextEvaluation, useMySeason } from '@/lib/my-season'
    each report on the ladder; the band key. A report opens over the list at /player/development/reports/<id> (TRAK-696):
    its overall band and the change from the report before, the six bands, the coach's message, its objectives with their
    answers, and a link to Objectives. Structure only (R1); bands as CategoryBar, never pills. Switch off: Home, and
-   /player/report/<id> stays today's page. TRAK-732: with player_look on, the look's list (ReportsLook). */
+   /player/report/<id> stays today's page. TRAK-732: with player_look on, the look's list (ReportsLook).
+   TRAK-764: with the look on, a phone's report opens as a story over the whole screen (StoryScreen), not in the sheet. */
 
 const LIST = '/player/development/reports'
 const rows = 'm-0 list-none divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface p-0'
@@ -114,13 +115,18 @@ function ReportDetail({ one, readerId }: { one: FamilyReport; readerId: string }
   </div>
 }
 
-/** TRAK-733: a report in the look: a story of steps on a phone, one page on a laptop. Opening it marks it read, as
- *  TRAK-700's does. Done closes it the way the sheet's own close does. */
-function LookReport({ one, readerId, wide }: { one: FamilyReport; readerId: string; wide: boolean }) {
-  useReportShown(one, readerId, readerId, 'player')
+/** Closes a report the way the sheet's own close does: Back when it opened from the list, else the list in its place. */
+function useCloseReport() {
   const navigate = useNavigate()
   const { state } = useLocation()
-  const close = () => (state as { overList?: boolean } | null)?.overList ? navigate(-1) : navigate(LIST, { replace: true })
+  return () => (state as { overList?: boolean } | null)?.overList ? navigate(-1) : navigate(LIST, { replace: true })
+}
+
+/** TRAK-733: a report in the look: a story of steps on a phone, one page on a laptop. Opening it marks it read, as
+ *  TRAK-700's does. × on the story closes it (TRAK-764). */
+function LookReport({ one, readerId, wide }: { one: FamilyReport; readerId: string; wide: boolean }) {
+  useReportShown(one, readerId, readerId, 'player')
+  const close = useCloseReport()
   return wide ? <ReportPage one={one} /> : <ReportStory key={one.evaluation_id} one={one} onClose={close} />
 }
 
@@ -143,8 +149,10 @@ export default function PlayerFrameReports() {
   const { id } = useParams()
   const reports = useFamilyReports(user?.id, true)
   const shown = id ? reports.data?.find(r => r.evaluation_id === id) : undefined
-  const look = useFeature('player_look')
+  const lookState = useFeatureState('player_look')
+  const look = lookState.on
   const season = useMySeason(undefined, look)
+  const close = useCloseReport()
   if (!user) return null
   const rated = (data: FamilyReport[]) => data.some(r => ratingsOn(r.report, r.report.report_day))
 
@@ -174,11 +182,17 @@ export default function PlayerFrameReports() {
         </div>
       </div>
     </div>}
-    <DetailOverList list={LIST} title={shown ? t('coachSquad:sentReportName', { month: reportMonth(shown.report.report_day) }) : t('common:reports')}>
-      {shown ? look ? <LookReport one={shown} readerId={user.id} wide={wide} /> : <ReportDetail one={shown} readerId={user.id} />
+    {(() => {
+      const title = shown ? t('coachSquad:sentReportName', { month: reportMonth(shown.report.report_day) }) : t('common:reports')
+      const body = shown ? look ? <LookReport one={shown} readerId={user.id} wide={wide} /> : <ReportDetail one={shown} readerId={user.id} />
         : reports.isError ? <LoadError what={t('common:yourReports')} onRetry={() => { void reports.refetch() }} retrying={reports.isFetching} />
           : reports.data === undefined ? <Skeleton loading lines={4} label={t('common:loadingReport')}>{null}</Skeleton>
-            : <p className="m-0 pb-6 text-[15px] text-ink-2">{t('coachSquad:reportNotFound')}</p>}
-    </DetailOverList>
+            : <p className="m-0 pb-6 text-[15px] text-ink-2">{t('coachSquad:reportNotFound')}</p>
+      // TRAK-764: a phone's story fills the screen. Until it's read (or if it can't be), the same screen says so. Nothing
+      // opens until the look's switch answers, so a phone never shows the sheet before the story.
+      if (id && !lookState.known) return null
+      return look && !wide ? <StoryScreen open={!!id} title={title} onClose={close} withClose={!shown}>{body}</StoryScreen>
+        : <DetailOverList list={LIST} title={title}>{body}</DetailOverList>
+    })()}
   </MobileShell>
 }
