@@ -13,6 +13,8 @@ import { matchOutcome } from '@/lib/games/results'
 import type { Against, DidJob } from '@/lib/games/evaluation'
 import { againstOf, didJobOf, matchCounts, matchDay, matchTitle, usePlayerMatches, type PlayerMatch } from '@/lib/player-matches'
 import { useTranslation } from '@/lib/i18n'
+import { useFeature } from '@/components/trak/parked'
+import { MatchDetailLook, NextMatch, PlayedRows, SeasonCard } from '@/components/player/MatchesLook'
 
 /* TRAK-702 (Player frame 9/14, index TRAK-690; Imad, 2 Dec): Matches in the player frame, from games.js (gamesPage,
    matchRow, matchModal). This season: matches played of the squad's, jobs done (and how many partly), and the matches
@@ -21,7 +23,7 @@ import { useTranslation } from '@/lib/i18n'
    A match opens over the list at /player/matches/<event id> (TRAK-696): the coach's message under "Coach's Evaluation"
    (Imad, 4 Dec), the job with both verdicts, then the result, started or came on, and goals and assists. The player's
    own data only (matches_for_player); no minutes (TRAK-692). Structure only (R1). Switch off: today's Matches tab, and
-   a match at /player/event/<id>, are as today. */
+   a match at /player/event/<id>, are as today. TRAK-730: with player_look on, the look's Matches (MatchesLook). */
 
 const LIST = '/player/matches'
 const EVER = new Date(0).toISOString()
@@ -136,10 +138,20 @@ export default function PlayerFrameMatches() {
   const { id } = useParams()
   const matches = usePlayerMatches(user?.id)
   const shown = id ? matches.data?.find(m => m.event_id === id) : undefined
+  const look = useFeature('player_look')
   if (!user) return null
 
   return <MobileShell>
-    <div className="arc grid gap-6 pb-4 laptop:gap-8">
+    {look ? <div className="arc grid gap-6 pb-4 laptop:gap-8">
+      {/* TRAK-730: the season, Next, then Played. Zeros rather than a second "No matches yet". */}
+      <Section label={t('common:thisSeason')} read={matches} what={t('common:yourMatchesWhat')} empty="" isEmpty={() => false} lines={2}>
+        {data => <SeasonCard matches={data} />}
+      </Section>
+      <NextMatch me={user.id} />
+      <Section label={t('common:playedMatches')} read={matches} what={t('common:yourMatchesWhat')} empty={t('coachMatches:noMatchesYet')} lines={4}>
+        {data => <PlayedRows matches={data} me={user.id} list={LIST} />}
+      </Section>
+    </div> : <div className="arc grid gap-6 pb-4 laptop:gap-8">
       {/* Zeros rather than a second "No matches yet". */}
       <Section label={t('common:thisSeason')} read={matches} what={t('common:yourMatchesWhat')} empty="" isEmpty={() => false} lines={2}>
         {data => <ThisSeason matches={data} />}
@@ -147,11 +159,12 @@ export default function PlayerFrameMatches() {
       <Section label={t('common:yourMatches')} read={matches} what={t('common:yourMatchesWhat')} empty={t('coachMatches:noMatchesYet')} lines={4}>
         {data => <MatchRows matches={data} me={user.id} />}
       </Section>
-    </div>
+    </div>}
     <DetailOverList list={LIST} title={shown ? matchTitle(shown) : t('common:yourMatches')}
-      description={shown ? [matchDay(shown, 'EEEE d MMMM'), shown.home_away && t(shown.home_away === 'away' ? 'coachSchedule:away' : 'coachSchedule:home')]
+      // The look's pop-up says the day and home or away under the score.
+      description={shown && !look ? [matchDay(shown, 'EEEE d MMMM'), shown.home_away && t(shown.home_away === 'away' ? 'coachSchedule:away' : 'coachSchedule:home')]
         .filter(Boolean).join(', ') : undefined}>
-      {shown ? <MatchDetail match={shown} me={user.id} />
+      {shown ? look ? <MatchDetailLook match={shown} me={user.id} /> : <MatchDetail match={shown} me={user.id} />
         : matches.isError ? <LoadError what={t('common:yourMatchesWhat')} onRetry={() => { void matches.refetch() }} retrying={matches.isFetching} />
           : matches.data === undefined ? <Skeleton loading lines={4} label={t('coachSquad:fmMatchesLoading')}>{null}</Skeleton>
             : <p className="m-0 pb-6 text-[15px] text-ink-2">{t('common:matchNotFound')}</p>}

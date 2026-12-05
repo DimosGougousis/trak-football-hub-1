@@ -37,8 +37,8 @@ export const reviewOf = (row: FamilyRow, player: PlayerRow | null): Review => ({
   coachName: row.coach_name.trim() || null, note: player?.note || null,
 })
 
-const DID_JOB_WORDS: Record<DidJob, string> = { yes: 'You did your job', partly: 'You did part of your job', not_yet: 'Not this time' }
-const AGAINST_WORDS: Record<Against, string> = { below: 'Not quite this time', met: 'Did what we asked', above: 'Went beyond what we asked' }
+export const DID_JOB_WORDS: Record<DidJob, string> = { yes: 'You did your job', partly: 'You did part of your job', not_yet: 'Not this time' }
+export const AGAINST_WORDS: Record<Against, string> = { below: 'Not quite this time', met: 'Did what we asked', above: 'Went beyond what we asked' }
 
 /** What was asked: the expectation's sentence, then the context in plain words. */
 export function whatWeAsked(expectation: Expectation, context: string[]) {
