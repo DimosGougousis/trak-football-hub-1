@@ -17,9 +17,11 @@ export type SectionRead<T> = { data: T | undefined; isError: boolean; isFetching
 
 const nothing = (data: unknown) => data == null || (Array.isArray(data) && data.length === 0)
 
-export function Section<T>({ label, read, empty, what, isEmpty = nothing, lines = 3, children }: {
+export function Section<T>({ label, action, read, empty, what, isEmpty = nothing, lines = 3, children }: {
   /** The small label above the section; leave out for a section with none. */
   label?: string
+  /** TRAK-736: a link at the right of the label ("Development"). */
+  action?: ReactNode
   read: SectionRead<T>
   /** The line shown when there's nothing (R9: one plain line, no helper text). */
   empty: string
@@ -39,7 +41,7 @@ export function Section<T>({ label, read, empty, what, isEmpty = nothing, lines 
     ? isEmpty(data) ? <p className="text-sm text-ink-3">{empty}</p> : children(data)
     : isError ? <LoadError what={what} onRetry={() => { refetch() }} retrying={isFetching} /> : null
   return <section aria-labelledby={label ? id : undefined} className="arc grid gap-3">
-    {label && <SectionLabel id={id}>{label}</SectionLabel>}
+    {label && <SectionLabel id={id} action={action}>{label}</SectionLabel>}
     <Skeleton loading={loading} lines={lines} label={t('common:loading')}>{body}</Skeleton>
   </section>
 }

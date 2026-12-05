@@ -127,7 +127,7 @@ type WeekRows = PromiseLike<{ data: unknown[] | null; error: unknown }>
  * only load from today). `loadKey` names whose week it is. A failed read is
  * an error with Retry, never an empty week (the J4 standard).
  */
-export function LoadedWeekStrip({ load, loadKey, renderSheet, renderPrimary, absentFor, picker = false, changed, planned }: {
+export function LoadedWeekStrip({ load, loadKey, renderSheet, renderPrimary, renderDay, absentFor, picker = false, changed, planned }: {
   load: (from: string, to: string) => WeekRows
   loadKey: string
   renderSheet: RenderEventSheet
@@ -137,6 +137,8 @@ export function LoadedWeekStrip({ load, loadKey, renderSheet, renderPrimary, abs
   picker?: boolean
   /** TRAK-441: beside Details in the picker, the family's one action on the chosen event (a parent's Can't make it). */
   renderPrimary?: (event: StripEvent) => ReactNode
+  /** TRAK-736: the picker's chosen day drawn by the caller (the player look's event rows). */
+  renderDay?: (events: StripEvent[]) => ReactNode
   /** TRAK-580: the player's events changed since they last opened them, as event id → the academy's time zone. TRAK-671:
    *  said "Updated 12 Nov" in the picker, on the academy's clock. */
   changed?: ReadonlyMap<string, string>
@@ -174,7 +176,7 @@ export function LoadedWeekStrip({ load, loadKey, renderSheet, renderPrimary, abs
     : null
   const refresh = () => setAttempt(n => n + 1)
   const show = (events: StripEvent[]) => picker
-    ? <FamilyWeekPicker dates={dates} offset={offset} onOffset={setOffset} events={events} renderSheet={renderSheet} renderPrimary={renderPrimary} refresh={refresh} changed={changed} planned={planned} />
+    ? <FamilyWeekPicker dates={dates} offset={offset} onOffset={setOffset} events={events} renderSheet={renderSheet} renderPrimary={renderPrimary} renderDay={renderDay} refresh={refresh} changed={changed} planned={planned} />
     : <WeekStrip events={events} renderSheet={renderSheet} refresh={refresh} />
   return absentFor ? <FamilyWeekStrip childId={absentFor} events={week.events}>{show}</FamilyWeekStrip> : show(week.events)
 }
@@ -200,13 +202,14 @@ function FamilyWeekStrip({ childId, events, children }: {
  * TRAK-441 (Imad, 13 Nov): a family's week in the coach's week picker. Nothing needs them; each event's line is what
  * a family needs to know (Cancelled, Can't make it, or where), and Details opens the role's own event sheet.
  */
-function FamilyWeekPicker({ dates, offset, onOffset, events, renderSheet, renderPrimary, refresh, changed, planned }: {
+function FamilyWeekPicker({ dates, offset, onOffset, events, renderSheet, renderPrimary, renderDay, refresh, changed, planned }: {
   dates: string[]
   offset: number
   onOffset: (change: (offset: number) => number) => void
   events: StripEvent[]
   renderSheet: RenderEventSheet
   renderPrimary?: (event: StripEvent) => ReactNode
+  renderDay?: (events: StripEvent[]) => ReactNode
   refresh: () => void
   changed?: ReadonlyMap<string, string>
   planned?: ReadonlySet<string>
@@ -230,7 +233,8 @@ function FamilyWeekPicker({ dates, offset, onOffset, events, renderSheet, render
     subtitle={`${format(parseISO(dates[0]), 'd')}–${format(parseISO(dates[6]), 'd MMMM', { locale })}`}
     days={days} onPrevWeek={() => onOffset(n => n - 1)} onNextWeek={() => onOffset(n => n + 1)}
     renderDetails={(id, trigger) => renderSheet(byId.get(id)!, trigger, refresh)}
-    renderPrimary={renderPrimary && (id => renderPrimary(byId.get(id)!))} />
+    renderPrimary={renderPrimary && (id => renderPrimary(byId.get(id)!))}
+    renderDay={renderDay && (ids => renderDay(ids.map(id => byId.get(id)!)))} />
 }
 
 /** The events this child's family (or the child, for themselves) said they can't make: their own rows only. */

@@ -4,7 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Info } from 'lucide-react'
 import { supabase } from '@/integrations/supabase/client'
 import { useAuth } from '@/contexts/AuthContext'
-import { MobileShell } from '@/components/trak'
+import { LoadError, MobileShell } from '@/components/trak'
+import { Skeleton } from '@/components/arc/skeleton/skeleton'
+import { useFeature } from '@/components/trak/parked'
+import { FromCoach, HomeLead, TodayEvents, WeekDayRows, WorkingOn, YourSeason, leadOf, useAcademyZone } from '@/components/player/HomeLook'
 import { Badge } from '@/components/arc/badge/badge'
 import { CategoryBar } from '@/components/trak/CategoryBar'
 import { PlayerFace } from '@/components/trak/PlayerFace'
@@ -33,7 +36,8 @@ import { useSeenMarks } from '@/lib/seen-marks'
    today's cards and look. Each part reads on its own (R7, Section). The consent and parent invite cards stay where
    today's Home has them, after My tasks. For you, Can't make it and the calendar prompt leave Home: they move to
    Matches (slice 9), an event's pop-up (slice 6) and Profile (slice 12). An event opens at /player/events/<id> and a
-   report at /player/development/reports/<id>, the pop-ups slices 6 and 7 build. With the switch off, today's Home. */
+   report at /player/development/reports/<id>, the pop-ups slices 6 and 7 build. With the switch off, today's Home.
+   TRAK-736 (Player look 13/15): with player_look on too, HomeLook instead, one column on phone and laptop (L13). */
 
 const card = 'rounded-2xl border border-line bg-surface p-5 laptop:p-6'
 const textLink = 'inline-flex min-h-11 items-center gap-1 justify-self-start rounded-md text-sm font-medium text-brand focus-visible:ring-2 focus-visible:ring-primary'
@@ -197,6 +201,36 @@ function LatestFromCoach({ childId }: { childId: string }) {
   </Section>
 }
 
+/** TRAK-736: the lead, Today, This week (its chosen day as event rows), the consent and invite cards, From Coach,
+ *  Working on and Your season. */
+function HomeLook({ userId }: { userId: string }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const changed = changedEventZones(useMyTasks().data)
+  const plansReady = usePlansReady().data?.events
+  const upcoming = useUpcomingEvents(userId)
+  const zone = useAcademyZone()
+  const lead = upcoming.data ? leadOf(upcoming.data) : undefined
+  return <MobileShell width="page">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-4 laptop:pt-6">
+      {upcoming.isError && !upcoming.data ? <LoadError what={t('common:yourEvents')} onRetry={() => { void upcoming.refetch() }} retrying={upcoming.isFetching} />
+        : !upcoming.data ? <Skeleton loading lines={4} label={t('common:loading')}>{null}</Skeleton>
+        : lead && <HomeLead event={lead} childId={userId} zone={zone} />}
+      {upcoming.data && <TodayEvents childId={userId} events={upcoming.data} leadId={lead?.id} changed={changed} />}
+      <LoadedWeekStrip key={userId} loadKey={userId} absentFor={userId} picker changed={changed} planned={plansReady}
+        renderSheet={(event, trigger) => cloneElement(trigger, { onClick: () => navigate(eventPath(event)) })}
+        renderDay={events => <WeekDayRows childId={userId} events={events} changed={changed} />}
+        load={(from, to) => supabase.rpc('child_events', { p_child: userId })
+          .gte('event_date', from).lte('event_date', to).order('event_date', { ascending: true })} />
+      <ConsentCards />
+      <PlayerParentInviteCard playerUserId={userId} hideWhenLinked />
+      <FromCoach childId={userId} />
+      <WorkingOn />
+      <YourSeason childId={userId} />
+    </div>
+  </MobileShell>
+}
+
 export default function PlayerFrameHome() {
   const { t } = useTranslation()
   const { user, profile } = useAuth()
@@ -207,7 +241,9 @@ export default function PlayerFrameHome() {
   const plansReady = usePlansReady().data?.events
   const childId = user?.id ?? ''
   const upcoming = useUpcomingEvents(childId)
+  const look = useFeature('player_look')
   if (!user) return null
+  if (look) return <HomeLook userId={user.id} />
   return <MobileShell width={wide ? 'wide' : 'page'}>
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-4">
       <TodayLine events={upcoming.data} />
