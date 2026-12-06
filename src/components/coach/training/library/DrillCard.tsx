@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from '@/lib/i18n'
-import { drillPath, fit, shownDrill, type LibraryDrill } from '@/lib/training/library'
+import { drillPath, fit, shownDrill, shownLanguage, type LibraryDrill } from '@/lib/training/library'
 import { DrillPitch } from './DrillPitch'
 import { CardBookmark } from './BookmarkButton'
 
@@ -12,7 +12,7 @@ const FOCUS = { team: null, individual: 'coachTraining:libFocusIndividual', goal
 
 export function DrillCard({ drill, players, level, note = '' }: { drill: LibraryDrill; players: number; level: number; note?: string }) {
   const { t } = useTranslation()
-  const { details } = fit(drill, players, level)
+  const { details } = fit(drill, players, level, shownLanguage())
   const focus = FOCUS[drill.focus]
   const sub = [note, focus ? t(focus) : ''].filter(Boolean).join(' · ')
   return (

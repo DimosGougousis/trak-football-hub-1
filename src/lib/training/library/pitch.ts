@@ -1,5 +1,6 @@
 import type { LibraryDrill } from './drills'
-import { DETAILS, type Fitted, type Role } from './fit'
+import { DETAILS, detailName, type Fitted, type Role } from './fit'
+import { i18n, SOURCE_LANGUAGE } from '@/lib/i18n'
 
 /* TRAK-386 (Drill Library 2/11): where everything goes in a drill's pitch picture, drawn to scale from the drill as
    fitted (./fit.ts). Ported from the 8 Nov mockup's pitch(). Only positions and roles here: the picture
@@ -214,5 +215,8 @@ export function counts(shapes: Shape[]) {
 }
 
 /** The one line a screen reader hears for the picture: "Keep the ball set-up. Area shape and size: 13x13 m. …". */
-export const describePitch = (d: Pick<LibraryDrill, 'name'>, f: Pick<Fitted, 'details'>) =>
-  `${d.name} set-up. ${DETAILS.filter(({ key }) => f.details[key]).map(({ key, name }) => `${name}: ${f.details[key]}`).join('. ')}.`
+export function describePitch(d: Pick<LibraryDrill, 'name'>, f: Pick<Fitted, 'details'>, lang = SOURCE_LANGUAGE as string) {
+  const w = i18n.getFixedT(lang, 'drillFit')
+  return w('setUp', { name: d.name, details: DETAILS.filter(({ key }) => f.details[key])
+    .map(({ key }) => w('detailLine', { name: detailName(key, lang), value: f.details[key] })).join('. ') })
+}

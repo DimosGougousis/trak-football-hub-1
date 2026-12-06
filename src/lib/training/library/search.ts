@@ -1,5 +1,5 @@
 import { LIBRARY, type LibraryDrill } from './drills'
-import { fit } from './fit'
+import { fit, shownLanguage } from './fit'
 import { drillOrder, kindInfo, type DrillTypeName } from './kinds'
 import { shownDrill } from './words'
 
@@ -61,7 +61,7 @@ const wordHit = (w: string, list: string[]) =>
 export type Squad = { players: number; level: number }
 
 function findText(d: LibraryDrill, squad: Squad) {
-  const f = fit(d, squad.players, squad.level)
+  const f = fit(d, squad.players, squad.level, shownLanguage())
   return {
     main: norm([d.name, d.type, kindInfo(d.kind).name].join(' ')),
     also: ALSO_CALLED[d.type].map(norm),

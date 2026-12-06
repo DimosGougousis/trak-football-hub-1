@@ -1,4 +1,4 @@
-import { useTranslation } from '@/lib/i18n'
+import { useLanguage, useTranslation } from '@/lib/i18n'
 import { partName, partNote } from '@/lib/training/words'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, ClipboardList } from 'lucide-react'
@@ -9,7 +9,7 @@ import {
 import { playersAndTime, searchClubDrills, type ClubDrill } from '@/lib/training/club'
 import { ClubPicture } from './club/ClubDrillCard'
 import { useClubDrillUses, useClubPictures } from './useTraining'
-import { KIND_ORDER, LIBRARY, START_LEVEL, changedBy, fit, kindInfo, nextLevel, searchDrills, step, type Changed, type LibraryDrill } from '@/lib/training/library'
+import { KIND_ORDER, LIBRARY, START_LEVEL, changedBy, fit, kindInfo, nextLevel, searchDrills, shownDrill, step, type Changed, type LibraryDrill } from '@/lib/training/library'
 import { DrillPitch, PitchKey } from './library/DrillPitch'
 import { AboutDrill, CHIP, ChangeNote, DetailList } from './library/DrillInfo'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
@@ -186,17 +186,19 @@ export function ViewDrillSheet({ drill, part, players, onClose, onUse }: {
   const start = picked ? part?.drill?.trak_level ?? START_LEVEL : START_LEVEL
   const [level, setLevel] = useState(start)
   const [changed, setChanged] = useState<Changed | null>(null)
-  const { t } = useTranslation()
+  const { t, language } = useLanguage()
   useEffect(() => { setLevel(start); setChanged(null) }, [drill?.id]) // eslint-disable-line react-hooks/exhaustive-deps -- each drill opens afresh
   if (!drill || !part) return null
-  const fitted = fit(drill, players, level)
+  // TRAK-409: shown in the coach's language; the plan still saves the English drill (fromLibrary).
+  const shown = shownDrill(drill)
+  const fitted = fit(shown, players, level, language)
   const press = (by: -1 | 1) => {
-    const next = step(drill, players, level, by)
-    if (next) { setLevel(next.level); setChanged(changedBy(by, next.changes)) }
+    const next = step(shown, players, level, by, language)
+    if (next) { setLevel(next.level); setChanged(changedBy(by, next.changes, language)) }
   }
   const use = () => onUse(fromLibrary(drill, players, level))
   // Kostas, 10 Nov: wider than the other pop-ups, so the picture and the words beside it have room.
-  return <BottomSheet className="arc" wide open onOpenChange={next => { if (!next) onClose() }} detents={[0.96]} title={drill.name}>
+  return <BottomSheet className="arc" wide open onOpenChange={next => { if (!next) onClose() }} detents={[0.96]} title={shown.name}>
     <div className="grid gap-4 pb-4">
       <p className="flex flex-wrap gap-1.5">
         <span className={CHIP}>{kindInfo(drill.kind).name}</span>
@@ -204,7 +206,7 @@ export function ViewDrillSheet({ drill, part, players, onClose, onUse }: {
       </p>
       <div className="grid items-start gap-4 laptop:grid-cols-[minmax(0,1.4fr)_minmax(260px,1fr)]">
         <div className="grid gap-3">
-          <DrillPitch drill={drill} players={players} level={level} />
+          <DrillPitch drill={shown} players={players} level={level} />
           <PitchKey legend={fitted.legend} />
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" disabled={nextLevel(drill, players, level, -1) === null} onClick={() => press(-1)}><ArrowDown aria-hidden size={16} />{t('coachTraining:easier')}</Button>
@@ -212,7 +214,7 @@ export function ViewDrillSheet({ drill, part, players, onClose, onUse }: {
           </div>
           <ChangeNote changed={changed} />
         </div>
-        <div className="grid gap-4"><AboutDrill drill={drill} /></div>
+        <div className="grid gap-4"><AboutDrill drill={shown} /></div>
       </div>
       <DetailList details={fitted.details} changed={changed} />
       <div className="flex flex-wrap justify-end gap-2">
