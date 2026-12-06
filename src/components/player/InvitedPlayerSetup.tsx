@@ -6,8 +6,9 @@ import { PasswordInput } from '@/components/ui/password-input'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/integrations/supabase/client'
 import { POSITIONS } from '@/lib/constants'
-import { validatePassword, PASSWORD_HINT } from '@/lib/password'
-import { isGuardianCreatedChild, WEAK_PASSWORD_MESSAGE } from '@/lib/child-login'
+import { validatePassword, passwordHint } from '@/lib/password'
+import { isGuardianCreatedChild } from '@/lib/child-login'
+import { useTranslation } from '@/lib/i18n'
 import { forgetPasswordJustSet, passwordJustSet } from '@/lib/password-recovery'
 import { createOnboardingSession } from '@/lib/onboarding-session'
 
@@ -27,6 +28,7 @@ import { createOnboardingSession } from '@/lib/onboarding-session'
 export function InvitedPlayerSetup({ role = 'player' }: { role?: 'player' | 'parent' }) {
   const guardian = role === 'parent'
   const { user, refreshProfile } = useAuth()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const meta = (user?.user_metadata ?? {}) as { child_first_name?: unknown; academy_name?: unknown }
   const firstName = typeof meta.child_first_name === 'string' ? meta.child_first_name.trim() : ''
@@ -59,7 +61,7 @@ export function InvitedPlayerSetup({ role = 'player' }: { role?: 'player' | 'par
     if (busy) return
     const weak = validatePassword(password)
     if (weak) { setProblem(weak); return }
-    if (password !== confirm) { setProblem('Passwords do not match'); return }
+    if (password !== confirm) { setProblem(t('signIn:passwordsDontMatch')); return }
     setBusy(true)
     setProblem(null)
     const { error } = await supabase.auth.updateUser({ password })
@@ -68,7 +70,7 @@ export function InvitedPlayerSetup({ role = 'player' }: { role?: 'player' | 'par
     // earlier visit or a reset set it), so carry on. A leaked-password refusal
     // is the password's fault, not the connection's.
     if (error && error.code !== 'same_password') {
-      setProblem(error.code === 'weak_password' ? WEAK_PASSWORD_MESSAGE : "Couldn't set your password. Check your connection and try again.")
+      setProblem(error.code === 'weak_password' ? t('signIn:weakPassword') : t('signIn:setupPasswordFailed'))
       return
     }
     setStep('profile')
@@ -76,7 +78,7 @@ export function InvitedPlayerSetup({ role = 'player' }: { role?: 'player' | 'par
 
   const finish = async () => {
     if (busy) return
-    if (guardian && !name.trim()) { setProblem('Please enter your name'); return }
+    if (guardian && !name.trim()) { setProblem(t('signIn:setupEnterName')); return }
     setBusy(true)
     setProblem(null)
     try {
@@ -94,7 +96,7 @@ export function InvitedPlayerSetup({ role = 'player' }: { role?: 'player' | 'par
         setBusy(false)
         // 42501 carries the academy's own reason (not on the roster, or waiting
         // for a guardian's approval); anything else is a fault, not a rule.
-        setProblem(error.code === '42501' ? error.message : "Couldn't finish setting up your account. Please try again.")
+        setProblem(error.code === '42501' ? error.message : t('signIn:setupFinishFailed'))
         return
       }
       forgetPasswordJustSet()
@@ -105,53 +107,55 @@ export function InvitedPlayerSetup({ role = 'player' }: { role?: 'player' | 'par
       navigate(guardian ? '/parent/home' : '/player/home', { replace: true })
     } catch {
       setBusy(false)
-      setProblem("Couldn't finish setting up your account. Sign in again and retry.")
+      setProblem(t('signIn:setupFinishFailedSignIn'))
     }
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-xl text-foreground">{!guardian && firstName ? `Welcome, ${firstName}` : 'Welcome'}</h2>
+        <h2 className="text-xl text-foreground">{!guardian && firstName ? t('signIn:welcomeName', { name: firstName }) : t('signIn:welcome')}</h2>
         <p className="text-sm text-muted-foreground mt-2">
           {guardian
-            ? `${academy || 'Your academy'} has added you as ${firstName ? `${firstName}'s` : "a child's"} parent or guardian.`
-            : academy ? `${academy} has added you to Trak.` : 'Your academy has added you to Trak.'}{' '}
-          {step === 'password' ? 'Choose a password to sign in with next time.'
-            : guardian ? 'Check your name, then you’re in.' : 'One last step, then you’re in.'}
+            ? academy
+              ? firstName ? t('signIn:guardianAddedByNamed', { academy, name: firstName }) : t('signIn:guardianAddedBy', { academy })
+              : firstName ? t('signIn:guardianAddedNamed', { name: firstName }) : t('signIn:guardianAdded')
+            : academy ? t('signIn:playerAddedBy', { academy }) : t('signIn:playerAdded')}{' '}
+          {step === 'password' ? t('signIn:setupChoosePassword')
+            : guardian ? t('signIn:setupCheckName') : t('signIn:setupLastStep')}
         </p>
       </div>
 
       {/* TRAK-120: real forms, so Enter submits like the button does. */}
       {step === 'password' ? (
         <form onSubmit={e => { e.preventDefault(); void savePassword() }} className="flex flex-col gap-4">
-          <PasswordInput label="New password" autoComplete="new-password" placeholder={PASSWORD_HINT}
+          <PasswordInput label={t('signIn:newPassword')} autoComplete="new-password" placeholder={passwordHint()}
             value={password} onChange={e => setPassword(e.target.value)} className="bg-card" />
-          <PasswordInput label="Confirm password" autoComplete="new-password" placeholder="Confirm password"
+          <PasswordInput label={t('signIn:confirmPassword')} autoComplete="new-password" placeholder={t('signIn:confirmPassword')}
             value={confirm} onChange={e => setConfirm(e.target.value)} className="bg-card" />
           {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
-          <Button type="submit" disabled={busy} className="w-full">{busy ? 'Saving…' : 'Set password'}</Button>
+          <Button type="submit" disabled={busy} className="w-full">{busy ? t('signIn:saving') : t('signIn:setPassword')}</Button>
         </form>
       ) : (
         <form onSubmit={e => { e.preventDefault(); void finish() }} className="flex flex-col gap-4">
           {guardian && <>
-            <label className="text-xs text-muted-foreground" htmlFor="invited-name">Your name</label>
+            <label className="text-xs text-muted-foreground" htmlFor="invited-name">{t('signIn:yourName')}</label>
             <Input id="invited-name" value={name} onChange={e => setName(e.target.value)} autoComplete="name" className="bg-card" />
           </>}
           {!guardian && <>
-            <label className="text-xs text-muted-foreground" htmlFor="invited-position">Position (optional)</label>
+            <label className="text-xs text-muted-foreground" htmlFor="invited-position">{t('signIn:positionOptional')}</label>
             <select id="invited-position" value={position} onChange={e => setPosition(e.target.value)}
               className="w-full appearance-none bg-card border border-border rounded-xl px-4 py-3 text-sm text-foreground">
-              <option value="">Choose later</option>
+              <option value="">{t('signIn:chooseLater')}</option>
               {POSITIONS.map(p => <option key={p} value={p}>{p}</option>)}
             </select>
             {rosterName ? <>
-              <p className="text-sm text-foreground">You're added as {rosterName}.</p>
-              <p className="text-xs text-muted-foreground">Your academy has your date of birth and age group.</p>
-            </> : <p className="text-xs text-muted-foreground">Your academy has your name, date of birth and age group.</p>}
+              <p className="text-sm text-foreground">{t('signIn:addedAs', { name: rosterName })}</p>
+              <p className="text-xs text-muted-foreground">{t('signIn:academyHasDob')}</p>
+            </> : <p className="text-xs text-muted-foreground">{t('signIn:academyHasAll')}</p>}
           </>}
           {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
-          <Button type="submit" disabled={busy} className="w-full">{busy ? 'Finishing…' : 'Finish'}</Button>
+          <Button type="submit" disabled={busy} className="w-full">{busy ? t('signIn:finishing') : t('signIn:finish')}</Button>
         </form>
       )}
     </div>
