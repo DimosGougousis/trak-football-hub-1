@@ -109,12 +109,14 @@ export function PlayerFrame() {
   const [page, setPage] = useState<FramePage | null>(null)
   const [more, setMore] = useState(false)
 
-  // The coach's page widths and laptop sizes (src/index.css), as today's family frame.
+  // The coach's page widths and laptop sizes (src/index.css), as today's family frame; data-frame lets the player's one
+  // column grow on a big screen (Imad, 6 Dec).
   useLayoutEffect(() => {
     if (!wide) return
     const root = document.documentElement
     root.dataset.layout = 'coach'
-    return () => { delete root.dataset.layout }
+    root.dataset.frame = 'player'
+    return () => { delete root.dataset.layout; delete root.dataset.frame }
   }, [wide])
   // TRAK-724: the academy's player_look switch turns the frame dark. On <html>, so sheets, dialogs and toasts portalled
   // to <body> take it too; gone when the frame closes. TRAK-726: data-theme="dark" gives Arc's own materials (the tab
