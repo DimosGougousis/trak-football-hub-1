@@ -12,7 +12,8 @@ import { LoadError } from '@/components/trak'
 import { useTranslation } from '@/lib/i18n'
 
 /* TRAK-745 (Awards 2/5, index TRAK-743): Create › Give an award, where the academy's awards switch is on. The coach
-   selects a player in one of their squads and an award, and may say why and add a note to the player. Player of the
+   selects a player in one of their squads and an award, and may say why and add a note to the family (TRAK-769: the
+   parents' Home shows the note, the player's screens don't). Player of the
    match isn't offered: it is given on a played match's Evaluation tab (Imad, 5 Dec). The database checks the rest
    (TRAK-744); a player it would refuse (no consent, or no yes to awards from their family, TRAK-767) isn't offered. */
 const FROM_CREATE = (Object.keys(AWARD_ICON) as AwardType[]).filter(type => type !== 'player_of_match')
