@@ -107,11 +107,13 @@ function Framed({ who, name }: { who: 'player' | 'parent'; name: string }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   // The coach's page widths and laptop sizes (src/index.css), as the mockup draws them.
+  // data-frame: on a big screen the column grows and full-width pages stop at 1,280 px (src/index.css, TRAK-772).
   useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.layout = 'coach'
-    return () => { delete root.dataset.layout }
-  }, [])
+    root.dataset.frame = who
+    return () => { delete root.dataset.layout; delete root.dataset.frame }
+  }, [who])
   // Fixed bars on a page centre beside the side menu (--rail-w), as in the coach's frame.
   const setRail = useCallback((width: number) => document.documentElement.style.setProperty('--rail-w', `${width}px`), [])
   useEffect(() => () => { document.documentElement.style.removeProperty('--rail-w') }, [])
