@@ -42,7 +42,7 @@ function useDrillPicture(drill: LibraryDrill, players: number, level: number) {
   const { language } = useLanguage()
   return useMemo(() => {
     const fitted = fit(drill, players, level, language)
-    return { fitted, shapes: layout(drill, fitted), language }
+    return { fitted, shapes: layout(drill, fitted, language), language }
   }, [drill, players, level, language])
 }
 

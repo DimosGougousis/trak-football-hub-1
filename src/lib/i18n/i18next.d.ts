@@ -9,6 +9,7 @@ import type coachTasks from '@/locales/en/coachTasks.json'
 import type coachTraining from '@/locales/en/coachTraining.json'
 import type common from '@/locales/en/common.json'
 import type drillFit from '@/locales/en/drillFit.json'
+import type drillKinds from '@/locales/en/drillKinds.json'
 import type drills from '@/locales/en/drills.json'
 import type nav from '@/locales/en/nav.json'
 import type settings from '@/locales/en/settings.json'
@@ -30,6 +31,7 @@ declare module 'i18next' {
       coachTraining: typeof coachTraining
       common: typeof common
       drillFit: typeof drillFit
+      drillKinds: typeof drillKinds
       drills: typeof drills
       nav: typeof nav
       settings: typeof settings

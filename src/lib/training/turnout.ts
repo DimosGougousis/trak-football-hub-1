@@ -1,7 +1,7 @@
 import { i18n } from '@/lib/i18n'
-import { fromShelf, libraryOf, type Part, type PlanDrill } from './parts'
+import { fromShelf, libraryOf, shownPlanDrill, type Part, type PlanDrill } from './parts'
 import { shelfDrill, type Players, type ShelfDrill } from './shelf'
-import { DETAILS, PLAYERS_TODAY, START_LEVEL, fit, type Details, type LibraryDrill } from './library'
+import { DETAILS, PLAYERS_TODAY, START_LEVEL, fit, shownLanguage, type Details, type LibraryDrill } from './library'
 
 /* TRAK-342 (Training redo 4/5, spec TRAK-338, 2 Nov prototype): Who's here. A plan is made for the whole squad; once
    the register is saved (Kostas, 2 Nov: suggestions only after attendance is confirmed, not per tap), Trak checks each
@@ -81,15 +81,18 @@ export type Adaptation =
 /** TRAK-393: a Library drill fitted again for `here` players, at its level, against the details it was planned with.
  *  Library drills are drawn for 8 to 20 players: fewer than 8 and the coach picks another; more than 20 fit as 20. */
 function refit(drill: PlanDrill, lib: LibraryDrill, here: number, squad: number): Adaptation {
-  const planned: Setup = { ok: true, text: drill.numbers }
+  // TRAK-409: the words are the coach's language; `details` stays English, because applySuggestion saves it.
+  const was = shownPlanDrill(drill, squad), lang = shownLanguage()
+  const planned: Setup = { ok: true, text: was.numbers }
   if (here === squad) return { status: 'same', planned, now: planned, message: i18n.t('coachTraining:sameEveryone') }
   if (here < PLAYERS_TODAY.min) return { status: 'swap', planned, alt: null, now: { ok: false },
-    message: i18n.t('coachTraining:setFor', { name: drill.name, min: PLAYERS_TODAY.min, max: PLAYERS_TODAY.max, here }) }
-  const details = fit(lib, Math.min(PLAYERS_TODAY.max, here), drill.trak_level ?? START_LEVEL).details
+    message: i18n.t('coachTraining:setFor', { name: was.name, min: PLAYERS_TODAY.min, max: PLAYERS_TODAY.max, here }) }
+  const n = Math.min(PLAYERS_TODAY.max, here), level = drill.trak_level ?? START_LEVEL
+  const details = fit(lib, n, level).details, words = fit(lib, n, level, lang).details
   const changed = DETAILS.filter(({ key }) => details[key] !== drill[key])
   if (!changed.length) return { status: 'same', planned, now: planned, message: i18n.t('coachTraining:sameSetup') }
-  return { status: 'adjust', planned, now: { ok: true, text: details.numbers }, details,
-    message: changed.map(({ key }) => i18n.t('coachTraining:detailChange', { detail: i18n.t(`coachTraining:detail_${key}`), from: drill[key] || '—', to: details[key] })).join(' ') }
+  return { status: 'adjust', planned, now: { ok: true, text: words.numbers }, details,
+    message: changed.map(({ key }) => i18n.t('coachTraining:detailChange', { detail: i18n.t(`coachTraining:detail_${key}`), from: was[key] || '—', to: words[key] })).join(' ') }
 }
 
 /** What a part needs with `here` players when it was planned for `squad`. */
