@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/integrations/supabase/client'
 import { leavePage } from '@/lib/leave-page'
+import { i18n, useTranslation } from '@/lib/i18n'
 
 /**
  * TRAK-107, part 2: the invitation, sign-in and reset emails carry a code
@@ -20,10 +21,11 @@ import { leavePage } from '@/lib/leave-page'
  * after that (onboarding, /reset-password and its recovery checks) is
  * unchanged, because it starts from a fresh page load exactly as before.
  */
+// TRAK-410: each kind's heading and line, in signIn.json.
 const COPY = {
-  invite: { title: 'Set up your Trak account', what: 'invitation' },
-  magiclink: { title: 'Sign in to Trak', what: 'sign-in email' },
-  recovery: { title: 'Reset your password', what: 'reset email' },
+  invite: { title: 'signIn:codeInviteTitle', hint: 'signIn:codeInviteHint' },
+  magiclink: { title: 'signIn:codeMagiclinkTitle', hint: 'signIn:codeMagiclinkHint' },
+  recovery: { title: 'signIn:codeRecoveryTitle', hint: 'signIn:codeRecoveryHint' },
 } as const
 type CodeType = keyof typeof COPY
 
@@ -43,15 +45,14 @@ function target(params: URLSearchParams, origin: string): string | null {
 const emailFromLink = (value: string | null) => (value ?? '').trim().replace(/ /g, '+')
 
 function failure(status: number, errorCode: string | undefined): string {
-  if (status === 429) return 'Too many tries. Wait a few minutes and try again.'
-  if (errorCode === 'otp_expired' || status === 403) {
-    return "That code didn't work. Check you typed the code from the latest email. Codes work once and expire after an hour."
-  }
-  return "Couldn't check the code. Check your connection and try again."
+  if (status === 429) return i18n.t('signIn:codeTooMany')
+  if (errorCode === 'otp_expired' || status === 403) return i18n.t('signIn:codeWrong')
+  return i18n.t('signIn:codeCantCheck')
 }
 
 export default function AuthCode() {
   const [params] = useSearchParams()
+  const { t } = useTranslation()
   const type = params.get('type') ?? ''
   const valid = Object.prototype.hasOwnProperty.call(COPY, type)
   const next = target(params, window.location.origin)
@@ -63,11 +64,11 @@ export default function AuthCode() {
   if (!valid || !next) {
     return (
       <div className="app-container flex flex-col items-center justify-center px-6 py-12 min-h-screen text-center">
-        <h1 className="text-2xl text-foreground mb-3">Couldn't open this page</h1>
+        <h1 className="text-2xl text-foreground mb-3">{t('signIn:codeBadLinkTitle')}</h1>
         <p role="alert" className="text-sm text-muted-foreground mb-8 max-w-[320px]">
-          This link is incomplete or isn't a Trak link. Open the button in your email again, or ask your academy for a new email.
+          {t('signIn:codeBadLink')}
         </p>
-        <a href="/" className="text-primary text-sm font-semibold">Go to sign in</a>
+        <a href="/" className="text-primary text-sm font-semibold">{t('signIn:goToSignIn')}</a>
       </div>
     )
   }
@@ -78,8 +79,8 @@ export default function AuthCode() {
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (checking) return
-    if (!email.includes('@')) return setError('Enter the email address the email was sent to.')
-    if (digits.length < 6 || digits.length > 10) return setError('Enter the code from the email. It is a number, like 12345678.')
+    if (!email.includes('@')) return setError(t('signIn:codeEnterEmail'))
+    if (digits.length < 6 || digits.length > 10) return setError(t('signIn:codeEnterCode'))
     setChecking(true)
     setError(null)
     try {
@@ -113,15 +114,15 @@ export default function AuthCode() {
     <div className="app-container flex flex-col items-center justify-center px-6 py-12 min-h-screen">
       <form onSubmit={submit} noValidate className="w-full max-w-[320px] space-y-4">
         <div className="text-center">
-          <h1 className="text-2xl text-foreground mb-3">{copy.title}</h1>
-          <p className="text-sm text-muted-foreground">Type the code from your {copy.what}.</p>
+          <h1 className="text-2xl text-foreground mb-3">{t(copy.title)}</h1>
+          <p className="text-sm text-muted-foreground">{t(copy.hint)}</p>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="auth-code-email">Email</Label>
+          <Label htmlFor="auth-code-email">{t('signIn:email')}</Label>
           <Input id="auth-code-email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="auth-code">Code</Label>
+          <Label htmlFor="auth-code">{t('signIn:code')}</Label>
           <Input
             id="auth-code"
             inputMode="numeric"
@@ -132,8 +133,8 @@ export default function AuthCode() {
           />
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" className="w-full" disabled={checking}>{checking ? 'Checking…' : 'Continue'}</Button>
-        <p className="text-xs text-muted-foreground text-center">The code works once and expires after an hour.</p>
+        <Button type="submit" className="w-full" disabled={checking}>{checking ? t('signIn:checking') : t('signIn:continue')}</Button>
+        <p className="text-xs text-muted-foreground text-center">{t('signIn:codeOnce')}</p>
       </form>
     </div>
   )
