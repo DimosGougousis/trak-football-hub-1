@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { InvitedPlayerSetup } from '@/components/player/InvitedPlayerSetup';
 import { supabase } from '@/integrations/supabase/client';
+import { useTranslation } from '@/lib/i18n';
 
 /** TRAK-101: Auth's redirect after a used or expired one-time link carries the error in the hash (or query). */
 function linkUsedOrExpired(): boolean {
@@ -17,21 +18,23 @@ function linkUsedOrExpired(): boolean {
 // offer Sign in (an account that finished setup signs in normally).
 const InvitationHelp = ({ linkFailed }: { linkFailed: boolean }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   if (!linkFailed) {
-    return <p className="text-sm text-muted-foreground">Open the invitation your academy emailed you to set up your account.</p>;
+    return <p className="text-sm text-muted-foreground">{t('signIn:setupOpenInvitation')}</p>;
   }
   return (
     <div className="space-y-3">
-      <h2 className="text-lg text-foreground">This link has already been used or has expired</h2>
-      <p className="text-sm text-muted-foreground">If you already set up your account, sign in.</p>
-      <Button className="w-full" onClick={() => navigate('/', { replace: true })}>Sign in</Button>
-      <p className="text-sm text-muted-foreground">Ask your academy for a new link.</p>
+      <h2 className="text-lg text-foreground">{t('signIn:setupLinkUsed')}</h2>
+      <p className="text-sm text-muted-foreground">{t('signIn:setupAlreadySetUp')}</p>
+      <Button className="w-full" onClick={() => navigate('/', { replace: true })}>{t('signIn:signIn')}</Button>
+      <p className="text-sm text-muted-foreground">{t('signIn:setupAskNewLink')}</p>
     </div>
   );
 };
 
 const OnboardingPage = () => {
   const { role } = useParams<{ role: string }>();
+  const { t } = useTranslation();
   // TRAK-11 phase 4: a child who followed the roster's invitation arrives
   // signed in, with no password and no profile, so they finish setting up
   // instead of seeing the email signup form.
@@ -51,7 +54,7 @@ const OnboardingPage = () => {
   // TRAK-11 phase 4: a guardian arrives from the roster invitation. There is
   // no guardian signup form; anyone else here is sent to their invitation.
   if (role === 'parent') return <GuardianOnboarding loading={loading} invited={invited} accountId={user?.id} linkFailed={linkFailed} />;
-  if (role !== 'player') return <div className="app-container p-6 text-foreground">Invalid role</div>;
+  if (role !== 'player') return <div className="app-container p-6 text-foreground">{t('signIn:setupInvalidRole')}</div>;
 
   // TRAK-101: there is no public player sign-up. A child joins from the
   // invitation their academy's roster sent (TRAK-48 refuses anyone else), so
@@ -59,12 +62,12 @@ const OnboardingPage = () => {
   return (
     <div className="app-container px-6 py-8">
       <a href="/" className="text-sm text-muted-foreground hover:text-primary mb-6 inline-block">
-        ← Back
+        {t('signIn:setupBack')}
       </a>
-      <h1 className="text-2xl text-foreground mb-2">Player</h1>
-      <p className="text-muted-foreground text-sm mb-6">Your academy added you to Trak</p>
+      <h1 className="text-2xl text-foreground mb-2">{t('signIn:rolePlayer')}</h1>
+      <p className="text-muted-foreground text-sm mb-6">{t('signIn:setupAddedYou')}</p>
       {loading
-        ? <div role="status" aria-label="Loading" className="h-40 rounded-xl bg-card/50 animate-pulse" />
+        ? <div role="status" aria-label={t('signIn:setupLoading')} className="h-40 rounded-xl bg-card/50 animate-pulse" />
         : invited ? <InvitedPlayerSetup key={user?.id} /> : <InvitationHelp linkFailed={linkFailed} />}
     </div>
   );
@@ -76,6 +79,7 @@ const OnboardingPage = () => {
 // home would otherwise miss the child.
 const ExistingGuardianArrival = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -91,40 +95,45 @@ const ExistingGuardianArrival = () => {
   return (
     <div className="app-container px-6 py-8">
       {failed ? <>
-        <p role="alert" className="text-sm text-foreground mb-4">Couldn't add your new child to your account. Check your connection and try again.</p>
-        <Button onClick={() => setAttempt(n => n + 1)}>Retry</Button>
-      </> : <div role="status" aria-label="Loading" className="h-40 rounded-xl bg-card/50 animate-pulse" />}
+        <p role="alert" className="text-sm text-foreground mb-4">{t('signIn:setupChildAddFailed')}</p>
+        <Button onClick={() => setAttempt(n => n + 1)}>{t('common:retry')}</Button>
+      </> : <div role="status" aria-label={t('signIn:setupLoading')} className="h-40 rounded-xl bg-card/50 animate-pulse" />}
     </div>
   );
 };
 
-const GuardianOnboarding = ({ loading, invited, accountId, linkFailed }: { loading: boolean; invited: boolean; accountId?: string; linkFailed: boolean }) => (
+const GuardianOnboarding = ({ loading, invited, accountId, linkFailed }: { loading: boolean; invited: boolean; accountId?: string; linkFailed: boolean }) => {
+  const { t } = useTranslation();
+  return (
   <div className="app-container px-6 py-8">
     <a href="/" className="text-sm text-muted-foreground hover:text-primary mb-6 inline-block">
-      ← Back
+      {t('signIn:setupBack')}
     </a>
-    <h1 className="text-2xl text-foreground mb-2">Parent or guardian</h1>
-    <p className="text-muted-foreground text-sm mb-6">Your academy added you to Trak</p>
+    <h1 className="text-2xl text-foreground mb-2">{t('signIn:setupGuardianTitle')}</h1>
+    <p className="text-muted-foreground text-sm mb-6">{t('signIn:setupAddedYou')}</p>
     {loading
-      ? <div role="status" aria-label="Loading" className="h-40 rounded-xl bg-card/50 animate-pulse" />
+      ? <div role="status" aria-label={t('signIn:setupLoading')} className="h-40 rounded-xl bg-card/50 animate-pulse" />
       : invited
         ? <InvitedPlayerSetup key={accountId} role="parent" />
         : <InvitationHelp linkFailed={linkFailed} />}
   </div>
-);
+  );
+};
 
 
-const StaffSetUpByTrak = () => (
+const StaffSetUpByTrak = () => {
+  const { t } = useTranslation();
+  return (
   <div className="app-container px-6 py-8">
     <a href="/" className="text-sm text-muted-foreground hover:text-primary mb-6 inline-block">
-      ← Back
+      {t('signIn:setupBack')}
     </a>
-    <h1 className="text-2xl text-foreground mb-2">Staff accounts</h1>
+    <h1 className="text-2xl text-foreground mb-2">{t('signIn:staffTitle')}</h1>
     <p className="text-muted-foreground text-sm leading-relaxed">
-      Trak sets up coach and academy accounts. Ask your academy, and Trak will
-      email you an invitation to sign in.
+      {t('signIn:staffText')}
     </p>
   </div>
-);
+  );
+};
 
 export default OnboardingPage;

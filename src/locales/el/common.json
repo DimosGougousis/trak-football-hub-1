@@ -358,5 +358,7 @@
   "award_top_scorer": "Πρώτος σκόρερ",
   "newAward": "Νέο βραβείο: {{award}}",
   "openAwards": "Δες τα βραβεία σου",
-  "seeTheAward": "Δείτε το βραβείο"
+  "seeTheAward": "Δείτε το βραβείο",
+  "showWhat": "Εμφάνιση: {{what}}",
+  "hideWhat": "Απόκρυψη: {{what}}"
 }

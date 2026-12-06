@@ -358,5 +358,7 @@
   "award_top_scorer": "Top Scorer",
   "newAward": "New award: {{award}}",
   "openAwards": "See your awards",
-  "seeTheAward": "See the award"
+  "seeTheAward": "See the award",
+  "showWhat": "Show {{what}}",
+  "hideWhat": "Hide {{what}}"
 }
