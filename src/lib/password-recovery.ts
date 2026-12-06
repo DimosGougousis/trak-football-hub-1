@@ -1,11 +1,24 @@
 import { isAuthRetryableFetchError, type Session, type SupabaseClient } from '@supabase/supabase-js'
+import { i18n } from '@/lib/i18n'
 
 export type RecoveryState = {
   status: 'verifying' | 'slow' | 'invalid' | 'ready' | 'saving' | 'complete'
-  message: string | null
+  message: RecoveryMessage | null
 }
-export type PasswordUpdateResult = { error: string | null; expired?: boolean }
-const invalidLink = 'This reset link is invalid, expired, or has already been used. Request a new reset link from sign in or Settings. If another account is signed in, sign out first.'
+/* TRAK-410: a message is kept as which one it is (a word in signIn.json), or as Auth's own text, and put into words
+   only when shown (recoveryText), so it is in the language showing, even for a link checked before Greek loaded. */
+type RecoveryWord = 'resetLinkInvalid' | 'resetAccountChanged' | 'resetAccountChangedStarted' | 'resetSlow' | 'resetSessionChanged'
+  | 'resetCantCheck' | 'resetNotUpdated' | 'resetNotConfirmedNewLink' | 'resetDone' | 'resetTimedOutStarted' | 'resetTimedOutBefore'
+  | 'resetNotConfirmed'
+export type RecoveryMessage = { word: RecoveryWord } | { text: string }
+const word = (key: RecoveryWord): RecoveryMessage => ({ word: key })
+/** The message in the language showing; Auth's own text as it came. */
+export function recoveryText(message: RecoveryMessage | null): string | null {
+  if (!message) return null
+  return 'text' in message ? message.text : i18n.t(`signIn:${message.word}`)
+}
+export type PasswordUpdateResult = { error: RecoveryMessage | null; expired?: boolean }
+const invalidLink = () => word('resetLinkInvalid')
 
 // TRAK-109: someone who resets before finishing setup (an expired invitation)
 // already has a password, so setup mustn't ask for another. This tab only;
@@ -20,7 +33,7 @@ export function forgetPasswordJustSet(): void {
 function rememberPasswordJustSet(userId: string): void {
   try { sessionStorage.setItem(PASSWORD_SET, userId) } catch { /* setup asks again */ }
 }
-const changedAccount = 'Your account changed while this reset link was open. Request a new reset link for the account you want to update.'
+const changedAccount = () => word('resetAccountChanged')
 
 /**
  * An in-memory UX boundary for the current tab's implicit recovery callback.
@@ -45,8 +58,8 @@ export function createPasswordRecovery(
   let disposed = false
   let requestStarted = false
   let abortUpdate: AbortController | null = null
-  const accountChangeMessage = () => requestStarted ? `${changedAccount} If the update had already started, the previous account’s password may have changed.` : changedAccount
-  let state: RecoveryState = { status: closed ? 'invalid' : 'verifying', message: closed ? invalidLink : null }
+  const accountChangeMessage = () => requestStarted ? word('resetAccountChangedStarted') : changedAccount()
+  let state: RecoveryState = { status: closed ? 'invalid' : 'verifying', message: closed ? invalidLink() : null }
   const listeners = new Set<() => void>()
   let slowTimer: ReturnType<typeof setTimeout> | undefined
   const publish = (next: RecoveryState) => {
@@ -54,7 +67,7 @@ export function createPasswordRecovery(
     state = next
     listeners.forEach(listener => listener())
   }
-  const invalidate = (message = invalidLink) => {
+  const invalidate = (message = invalidLink()) => {
     closed = true
     proof = null
     expectedToken = null
@@ -67,7 +80,7 @@ export function createPasswordRecovery(
   const startWait = () => {
     clearTimeout(slowTimer)
     slowTimer = setTimeout(() => {
-      if (!closed && state.status === 'verifying') publish({ status: 'slow', message: 'Checking this reset link is taking longer than expected. You can keep waiting or return to Trak and request a new link from sign in or Settings.' })
+      if (!closed && state.status === 'verifying') publish({ status: 'slow', message: word('resetSlow') })
     }, 10000)
   }
   const current = (captured: Session, revision: number) => !disposed && !closed && version === revision && proof?.access_token === captured.access_token
@@ -79,7 +92,7 @@ export function createPasswordRecovery(
       const { data, error } = await auth.getSession()
       if (!current(captured, revision)) return
       if (error || data.session?.user.id !== captured.user.id || data.session.access_token !== captured.access_token) {
-        invalidate(changedAccount)
+        invalidate(changedAccount())
         return
       }
       clearTimeout(slowTimer)
@@ -97,7 +110,7 @@ export function createPasswordRecovery(
     if (event === 'PASSWORD_RECOVERY') {
       if (proof && session?.access_token === proof.access_token) return
       if (!session || session.access_token !== expectedToken) {
-        invalidate(changedAccount)
+        invalidate(changedAccount())
         return
       }
       proof = session
@@ -121,7 +134,7 @@ export function createPasswordRecovery(
       version++
       if (state.status === 'verifying' || state.status === 'slow') setTimeout(() => { void verifySession() }, 0)
       if (state.status === 'saving') {
-        invalidate('Your session changed during the update. Request a new reset link. If the update had already started, the previous account’s password may have changed.')
+        invalidate(word('resetSessionChanged'))
       }
     } else if (session.access_token !== proof.access_token) {
       invalidate(accountChangeMessage())
@@ -151,13 +164,13 @@ export function createPasswordRecovery(
         const { data: active, error: sessionError } = await auth.getSession()
         if (!current(captured, revision)) return false
         if (sessionError || active.session?.user.id !== captured.user.id || active.session.access_token !== captured.access_token) {
-          invalidate(changedAccount)
+          invalidate(changedAccount())
           return false
         }
         const { data, error } = await auth.getUser(captured.access_token)
         if (!current(captured, revision)) return false
         if (error && (isAuthRetryableFetchError(error) || error.status === 429)) {
-          publish({ status: 'ready', message: 'Your account could not be checked right now. Check your connection and try again; no password update was sent.' })
+          publish({ status: 'ready', message: word('resetCantCheck') })
           return false
         }
         if (error || data.user?.id !== captured.user.id) { invalidate(); return false }
@@ -174,10 +187,11 @@ export function createPasswordRecovery(
         const result: PasswordUpdateResult = { error: null }
         const body: { id?: string; msg?: string; message?: string } | null = await response.json().catch(() => null)
         if (!response.ok) {
-          result.error = body?.msg || body?.message || 'Your password could not be updated. Please try again.'
+          const text = body?.msg || body?.message
+          result.error = text ? { text } : word('resetNotUpdated')
           result.expired = response.status === 401 || response.status === 403
         } else if (body?.id !== captured.user.id) {
-          result.error = 'The update could not be confirmed. Request a new reset link, or try signing in with your new password.'
+          result.error = word('resetNotConfirmedNewLink')
         }
         if (!current(captured, revision)) return false
         if (result.expired) { invalidate(); return false }
@@ -193,7 +207,7 @@ export function createPasswordRecovery(
         expectedToken = null
         version++
         rememberPasswordJustSet(captured.user.id)
-        publish({ status: 'complete', message: 'Your password has been updated.' })
+        publish({ status: 'complete', message: word('resetDone') })
         return true
       }
       try {
@@ -202,8 +216,8 @@ export function createPasswordRecovery(
             if (current(captured, revision)) {
               version++ // a late SDK response must not submit or finish this attempt
               const message = requestStarted
-                ? 'The update timed out and may already have completed. Try signing in with your new password, or retry the update.'
-                : 'The account check timed out before the update was sent. Check your connection and try again.'
+                ? word('resetTimedOutStarted')
+                : word('resetTimedOutBefore')
               requestStarted = false
               publish({ status: 'ready', message })
             }
@@ -213,7 +227,7 @@ export function createPasswordRecovery(
         })
         return await Promise.race([run(), timeout])
       } catch {
-        if (current(captured, revision)) publish({ status: 'ready', message: 'The update could not be confirmed. Check your connection and try again. If it already completed, you can sign in with your new password.' })
+        if (current(captured, revision)) publish({ status: 'ready', message: word('resetNotConfirmed') })
         return false
       } finally {
         clearTimeout(deadline)

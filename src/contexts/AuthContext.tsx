@@ -6,6 +6,7 @@ import { setTelemetryRole, trackSessionOpen } from '@/lib/telemetry';
 import { createOnboardingSession, type OnboardingSession } from '@/lib/onboarding-session';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { signInAddress, isTechnicalChildAddress } from '@/lib/child-login';
+import { i18n } from '@/lib/i18n';
 import { forgetScreens } from '@/lib/screen-memory';
 
 // An account's cached reads and its screens' memory (TRAK-180) go together.
@@ -377,9 +378,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = (email: string, password: string) => runAuthTransition(async () => {
     const address = signInAddress(email);
-    if (!address) return { error: new Error('Enter your email or the username your guardian gave you.') };
+    if (!address) return { error: new Error(i18n.t('signIn:signInNoAddress')) };
     const { error } = await supabase.auth.signInWithPassword({ email: address, password });
-    return { error: error ? new Error('Could not sign in. Check your email or username and password.') : null };
+    return { error: error ? new Error(i18n.t('signIn:signInFailed')) : null };
   });
 
   const signOut = (expectedUserId?: string) => runAuthTransition(async () => {

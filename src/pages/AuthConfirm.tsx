@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '@/integrations/supabase/client'
+import { useTranslation } from '@/lib/i18n'
 
 /**
  * Confirms a new account WITHOUT signing the person in.
@@ -22,10 +23,13 @@ import { supabase } from '@/integrations/supabase/client'
  */
 // TRAK-117: Auth answers "used or expired" alike. Email scanners (Microsoft's,
 // run 5) run this page before the person does, and that run confirmed them.
-const USED_LINK = 'This link was already used or has expired. If your email app opened it before you did, your email is already confirmed: sign in with your password.'
+// TRAK-410: the problem is kept as a word key (or the server's own message), and shown in the language showing.
+const USED_LINK = 'signIn:confirmUsedLink'
+const INCOMPLETE = 'signIn:confirmIncomplete'
 
 const AuthConfirm = () => {
   const [params] = useSearchParams()
+  const { t } = useTranslation()
   const [error, setError] = useState<string | null>(null)
   const ran = useRef(false)
 
@@ -40,7 +44,7 @@ const AuthConfirm = () => {
 
     const run = async () => {
       if (!tokenHash) {
-        setError('This confirmation link is incomplete. Try the link in your email again.')
+        setError(INCOMPLETE)
         return
       }
 
@@ -67,14 +71,14 @@ const AuthConfirm = () => {
     <div className="app-container flex flex-col items-center justify-center px-6 py-12 min-h-screen text-center">
       {error ? (
         <>
-          <h1 className="text-2xl text-foreground mb-3">{error === USED_LINK ? 'Link already used' : "Couldn't confirm"}</h1>
-          <p className="text-sm text-muted-foreground mb-8 max-w-[320px]">{error}</p>
-          <a href="/" className="text-primary text-sm font-semibold">Go to sign in</a>
+          <h1 className="text-2xl text-foreground mb-3">{error === USED_LINK ? t('signIn:linkAlreadyUsed') : t('signIn:couldntConfirm')}</h1>
+          <p className="text-sm text-muted-foreground mb-8 max-w-[320px]">{error === USED_LINK ? t('signIn:confirmUsedLink') : error === INCOMPLETE ? t('signIn:confirmIncomplete') : error}</p>
+          <a href="/" className="text-primary text-sm font-semibold">{t('signIn:goToSignIn')}</a>
         </>
       ) : (
         <>
-          <h1 className="text-2xl text-foreground mb-3">Confirming your email…</h1>
-          <p className="text-sm text-muted-foreground">One moment.</p>
+          <h1 className="text-2xl text-foreground mb-3">{t('signIn:confirming')}</h1>
+          <p className="text-sm text-muted-foreground">{t('signIn:oneMoment')}</p>
         </>
       )}
     </div>

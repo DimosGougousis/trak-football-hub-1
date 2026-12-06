@@ -13,6 +13,7 @@ import type drillKinds from '@/locales/en/drillKinds.json'
 import type drills from '@/locales/en/drills.json'
 import type nav from '@/locales/en/nav.json'
 import type settings from '@/locales/en/settings.json'
+import type signIn from '@/locales/en/signIn.json'
 
 /* TRAK-406: t('area:key') is checked against the English files, so a typo or a
    removed word fails the type check rather than showing a key on screen. Each
@@ -35,6 +36,7 @@ declare module 'i18next' {
       drills: typeof drills
       nav: typeof nav
       settings: typeof settings
+      signIn: typeof signIn
     }
   }
 }

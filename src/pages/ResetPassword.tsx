@@ -1,18 +1,22 @@
 import { useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { passwordRecovery } from '@/integrations/supabase/client'
+import { recoveryText } from '@/lib/password-recovery'
 import { toast } from 'sonner'
 import { Eye, EyeOff } from 'lucide-react'
 import { validatePassword } from '@/lib/password'
+import { useTranslation } from '@/lib/i18n'
 
 export default function ResetPassword() {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const [password, setPassword]     = useState('')
   const [confirm, setConfirm]       = useState('')
   const [showPw, setShowPw]         = useState(false)
   const recovery = useSyncExternalStore(passwordRecovery.subscribe, passwordRecovery.getSnapshot)
   const loading = recovery.status === 'saving'
   const ready = recovery.status === 'ready' || loading
+  const message = recoveryText(recovery.message)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -22,13 +26,13 @@ export default function ResetPassword() {
       return
     }
     if (password !== confirm) {
-      toast.error('Passwords do not match')
+      toast.error(t('signIn:passwordsDontMatch'))
       return
     }
     if (await passwordRecovery.updatePassword(password)) {
       setPassword('')
       setConfirm('')
-      toast.success('Password updated')
+      toast.success(t('signIn:passwordUpdated'))
     }
   }
 
@@ -64,36 +68,37 @@ export default function ResetPassword() {
           className="text-ink text-[22px] mb-1"
           style={{ fontFamily: 'var(--t-font)', fontWeight: 300 }}
         >
-          Set new password
+          {t('signIn:resetTitle')}
         </h2>
         <p
           className="text-ink-3 text-[12px] mb-7"
           style={{ fontFamily: 'var(--t-font)' }}
         >
-          Choose a strong password: 8+ characters with upper, lower, a number and a symbol.
+          {t('signIn:resetRule')}
         </p>
 
         {!ready ? (
           <div className="text-center py-8">
             <p role={recovery.status === 'invalid' ? 'alert' : recovery.status === 'verifying' ? undefined : 'status'} className="text-ink-2 text-sm" style={{ fontFamily: 'var(--t-font)' }}>
-              {recovery.message || 'Verifying your reset link…'}
+              {message || t('signIn:resetVerifying')}
             </p>
             {recovery.status !== 'verifying' && (
               <button type="button" onClick={() => navigate('/')} className="min-h-11 mt-5 px-5 text-brand text-sm underline underline-offset-4">
-                {recovery.status === 'complete' ? 'Continue to Trak' : 'Return to Trak'}
+                {recovery.status === 'complete' ? t('signIn:continueToTrak') : t('signIn:returnToTrak')}
               </button>
             )}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
 
-            {recovery.message && <p role="alert" className="text-ink-2 text-sm">{recovery.message}</p>}
+            {message && <p role="alert" className="text-ink-2 text-sm">{message}</p>}
 
             {/* New password */}
             <div className="relative">
               <FloatingInput
                 type={showPw ? 'text' : 'password'}
-                label="New password"
+                id="new-password"
+                label={t('signIn:newPassword')}
                 value={password}
                 onChange={setPassword}
               />
@@ -101,7 +106,7 @@ export default function ResetPassword() {
                 type="button"
                 onClick={() => setShowPw(v => !v)}
                 className="absolute right-1 min-w-11 min-h-11 flex items-center justify-center top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink-2 transition-colors"
-                aria-label={showPw ? 'Hide password' : 'Show password'}
+                aria-label={showPw ? t('signIn:hidePassword') : t('signIn:showPassword')}
               >
                 {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -110,7 +115,8 @@ export default function ResetPassword() {
             {/* Confirm password */}
             <FloatingInput
               type={showPw ? 'text' : 'password'}
-              label="Confirm password"
+              id="confirm-password"
+              label={t('signIn:confirmPassword')}
               value={confirm}
               onChange={setConfirm}
             />
@@ -125,7 +131,7 @@ export default function ResetPassword() {
                 fontFamily: 'var(--t-font)',
               }}
             >
-              {loading ? 'Updating…' : 'Update password'}
+              {loading ? t('signIn:updating') : t('signIn:updatePassword')}
             </button>
 
           </form>
@@ -136,15 +142,16 @@ export default function ResetPassword() {
 }
 
 function FloatingInput({
-  type, label, value, onChange,
+  type, id, label, value, onChange,
 }: {
   type: string
+  /** Fixed, so the field keeps its id whatever the language showing (TRAK-410). */
+  id: string
   label: string
   value: string
   onChange: (v: string) => void
 }) {
   const [focused, setFocused] = useState(false)
-  const id = label.toLowerCase().replace(/\s/g, '-')
 
   return (
     <div className="relative">

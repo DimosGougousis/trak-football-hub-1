@@ -8,6 +8,7 @@ import { IconRolePlayer, IconRoleParent } from '@/components/icons/TrakIcons';
 import { Eye, EyeOff } from 'lucide-react';
 import { requireDevPassword } from '@/lib/dev-credentials';
 import { isGuardianCreatedChild, isTechnicalChildAddress } from '@/lib/child-login';
+import { i18n, LANGUAGES, showLanguage, useLanguage, useTranslation } from '@/lib/i18n';
 
 const IS_DEV = import.meta.env.DEV;
 
@@ -27,6 +28,7 @@ type View = 'signin' | 'register';
 
 export default function LandingPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [view, setView] = useState<View>('signin');
   const { user, profile, loading } = useAuth();
 
@@ -60,7 +62,7 @@ export default function LandingPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('confirmed') !== '1') return;
-    toast.success('Email confirmed — sign in to continue');
+    toast.success(i18n.t('signIn:emailConfirmed'));
     window.history.replaceState({}, '', window.location.pathname);
   }, []);
 
@@ -80,6 +82,10 @@ export default function LandingPage() {
           background: 'radial-gradient(ellipse at center top, rgb(var(--t-brand)) 0%, transparent 70%)',
         }}
       />
+
+      {/* TRAK-410: English / Ελληνικά before signing in. It stays on this device; once signed in, the account's own
+          language (Settings) takes over. */}
+      <LanguageSwitch />
 
       <div className="relative flex flex-col items-center justify-center flex-1 px-6 py-12">
 
@@ -105,7 +111,7 @@ export default function LandingPage() {
             className="mt-3 text-ink-3 tracking-[0.08em] uppercase"
             style={{ fontFamily: 'var(--t-font-mono)', fontSize: 10 }}
           >
-            Own your career
+            {t('signIn:tagline')}
           </p>
         </div>
 
@@ -134,6 +140,7 @@ export default function LandingPage() {
 
 function SignInForm({ onCreateAccount }: { onCreateAccount: () => void }) {
   const { signIn } = useAuth();
+  const { t } = useTranslation();
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw]     = useState(false);
@@ -149,17 +156,17 @@ function SignInForm({ onCreateAccount }: { onCreateAccount: () => void }) {
 
   const handleForgot = async () => {
     if (email && (!email.includes('@') || isTechnicalChildAddress(email))) {
-      toast.info('Ask your parent or guardian to set a new password from their Trak profile.'); return;
+      toast.info(t('settings:childPassword')); return;
     }
     if (!email) {
-      toast.info('Forgot a child username? Ask your parent or guardian; they can see it in their Trak profile. For your own password, enter your email first.');
+      toast.info(t('signIn:forgotUsername'));
       return;
     }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     if (error) toast.error(error.message);
-    else toast.success('Check your email for a reset link');
+    else toast.success(t('settings:resetSent'));
   };
 
   return (
@@ -168,7 +175,8 @@ function SignInForm({ onCreateAccount }: { onCreateAccount: () => void }) {
       {/* Email */}
       <PremiumInput
         type="text"
-        label="Email or username"
+        id="email-or-username"
+        label={t('signIn:emailOrUsername')}
         value={email}
         onChange={setEmail}
         autoComplete="username"
@@ -178,7 +186,8 @@ function SignInForm({ onCreateAccount }: { onCreateAccount: () => void }) {
       <div className="relative">
         <PremiumInput
           type={showPw ? 'text' : 'password'}
-          label="Password"
+          id="password"
+          label={t('signIn:password')}
           value={password}
           onChange={setPassword}
           autoComplete="current-password"
@@ -200,7 +209,7 @@ function SignInForm({ onCreateAccount }: { onCreateAccount: () => void }) {
         className="text-[11px] text-ink-3 hover:text-brand transition-colors self-end -mt-1 tracking-[0.04em]"
         style={{ fontFamily: 'var(--t-font-mono)' }}
       >
-        Forgot password?
+        {t('signIn:forgotPassword')}
       </button>
 
       {/* CTA */}
@@ -214,7 +223,7 @@ function SignInForm({ onCreateAccount }: { onCreateAccount: () => void }) {
           fontFamily: 'var(--t-font)',
         }}
       >
-        {loading ? 'Signing in…' : 'Sign in'}
+        {loading ? t('signIn:signingIn') : t('signIn:signIn')}
       </button>
 
       {/* Divider */}
@@ -224,7 +233,7 @@ function SignInForm({ onCreateAccount }: { onCreateAccount: () => void }) {
           className="text-ink-3 text-[10px] tracking-[0.08em] uppercase"
           style={{ fontFamily: 'var(--t-font-mono)' }}
         >
-          New to Trak?
+          {t('signIn:newToTrak')}
         </span>
         <div className="flex-1 h-px bg-raised" />
       </div>
@@ -241,7 +250,7 @@ function SignInForm({ onCreateAccount }: { onCreateAccount: () => void }) {
           fontFamily: 'var(--t-font)',
         }}
       >
-        Create account
+        {t('signIn:createAccount')}
       </button>
 
     </form>
@@ -251,16 +260,17 @@ function SignInForm({ onCreateAccount }: { onCreateAccount: () => void }) {
 // ─── Premium input ────────────────────────────────────────────────────────────
 
 function PremiumInput({
-  type, label, value, onChange, autoComplete,
+  type, id, label, value, onChange, autoComplete,
 }: {
   type: string;
+  /** Fixed, so the field keeps its id whatever the language showing. */
+  id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   autoComplete?: string;
 }) {
   const [focused, setFocused] = useState(false);
-  const id = label.toLowerCase().replace(/\s/g, '-');
 
   return (
     <div className="relative">
@@ -313,20 +323,21 @@ function RegisterView({
   onRoleSelect: (role: string) => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   const roles = [
     {
       role: 'player',
       icon: <IconRolePlayer size={24} />,
-      name: 'Player',
-      desc: 'Track your career, log matches and earn your card',
+      name: t('signIn:rolePlayer'),
+      desc: t('signIn:rolePlayerDesc'),
       bg: 'rgb(var(--t-brand) / 0.08)',
       border: 'rgb(var(--t-brand) / 0.18)',
     },
     {
       role: 'parent',
       icon: <IconRoleParent size={24} />,
-      name: 'Parent',
-      desc: "Follow your child's development and progress",
+      name: t('signIn:roleParent'),
+      desc: t('signIn:roleParentDesc'),
       bg: 'rgb(var(--t-success) / 0.08)',
       border: 'rgb(var(--t-success) / 0.18)',
     },
@@ -338,7 +349,7 @@ function RegisterView({
         className="text-[10px] tracking-[0.12em] uppercase text-ink-3 mb-5 text-center"
         style={{ fontFamily: 'var(--t-font-mono)' }}
       >
-        I am a…
+        {t('signIn:iAmA')}
       </p>
 
       <div className="flex flex-col gap-2.5">
@@ -382,7 +393,7 @@ function RegisterView({
         className="text-ink-3 text-[12px] mt-4 text-center leading-snug"
         style={{ fontFamily: 'var(--t-font)' }}
       >
-        Coach or academy staff? Trak sets up coach and academy accounts. Ask your academy.
+        {t('signIn:staffNote')}
       </p>
 
       <button
@@ -390,8 +401,44 @@ function RegisterView({
         className="w-full mt-6 text-[13px] text-ink-3 hover:text-ink-2 transition-colors text-center"
         style={{ fontFamily: 'var(--t-font)' }}
       >
-        ← Back to sign in
+        {t('signIn:backToSignIn')}
       </button>
+    </div>
+  );
+}
+
+// ─── Language switch (TRAK-410) ──────────────────────────────────────────────
+
+/** Each language by its own name, so someone who reads only that language finds it. The pick is kept on this device. */
+function LanguageSwitch() {
+  const { t, language } = useLanguage();
+  const choose = async (code: typeof LANGUAGES[number]['code']) => {
+    if (code === language) return;
+    try { await showLanguage(code); } catch { toast.error(t('settings:languageLoadError')); }
+  };
+  return (
+    <div role="group" aria-label={t('signIn:languages')} className="relative z-10 flex justify-end gap-1 px-4 pt-4">
+      {LANGUAGES.map(option => {
+        const on = option.code === language;
+        return (
+          <button
+            key={option.code}
+            type="button"
+            lang={option.code}
+            aria-pressed={on}
+            onClick={() => { void choose(option.code); }}
+            className="min-h-11 px-3 rounded-full text-[12px] transition-colors"
+            style={{
+              fontFamily: 'var(--t-font)',
+              color: on ? 'rgb(var(--t-brand))' : 'rgb(var(--t-ink-3))',
+              background: on ? 'rgb(var(--t-brand) / 0.08)' : 'transparent',
+              fontWeight: on ? 600 : 400,
+            }}
+          >
+            {option.name}
+          </button>
+        );
+      })}
     </div>
   );
 }
