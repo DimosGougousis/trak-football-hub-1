@@ -28,7 +28,7 @@ import { ChipGroup } from '@/components/arc/chip-group/chip-group'
 import { Button } from '@/components/arc/button/button'
 import { PageTop } from '@/components/coach/PageTop'
 import { EmptyState } from '@/components/arc/empty-state/empty-state'
-import { useTranslation } from '@/lib/i18n'
+import { useLanguage, useTranslation } from '@/lib/i18n'
 
 /* TRAK-387 (Drill Library 3/11, parent TRAK-384): Training › Drills is the new Library, from the 8 Nov mockup. Find a
    drill (results take the place of everything else while the coach types), My drills and All drills, then "What kind
@@ -472,7 +472,7 @@ function DrillHead({ drill }: { drill: LibraryDrill }) {
 }
 
 function DrillBody({ drill, start, squadName }: { drill: LibraryDrill; start: Squad; squadName: string | null }) {
-  const { t } = useTranslation()
+  const { t, language } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const kept = (location.state as { drillPage?: Kept } | null)?.drillPage
@@ -484,18 +484,18 @@ function DrillBody({ drill, start, squadName }: { drill: LibraryDrill; start: Sq
     setPlayers(next.players); setLevel(next.level); setChanged(next.changed)
     navigate(location.pathname + location.search, { replace: true, state: { ...(location.state as object | null), drillPage: { drill: drill.id, ...next } } })
   }
-  const fitted = fit(drill, players, level)
+  const fitted = fit(drill, players, level, language)
   const another = anotherDrill(drill)
 
   const press = (by: -1 | 1) => {
-    const next = step(drill, players, level, by)
+    const next = step(drill, players, level, by, language)
     if (!next) return
-    keep({ players, level: next.level, changed: changedBy(by, next.changes) })
+    keep({ players, level: next.level, changed: changedBy(by, next.changes, language) })
   }
   const count = (by: -1 | 1) => {
     const to = Math.min(PLAYERS_TODAY.max, Math.max(PLAYERS_TODAY.min, players + by))
     if (to === players) return
-    keep({ players: to, level, changed: { title: t('coachTraining:libRefitted', { players: to }), items: refit(drill, players, to, level) } })
+    keep({ players: to, level, changed: { title: t('coachTraining:libRefitted', { players: to }), items: refit(drill, players, to, level, language) } })
   }
 
   return <div className="grid items-start gap-4 laptop:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">

@@ -1,6 +1,6 @@
 import { useId } from 'react'
-import { DETAILS, type Changed, type Details, type LibraryDrill } from '@/lib/training/library'
-import { useTranslation } from '@/lib/i18n'
+import { DETAILS, detailName, type Changed, type Details, type LibraryDrill } from '@/lib/training/library'
+import { useLanguage, useTranslation } from '@/lib/i18n'
 
 /* TRAK-392 (Drill Library 7/11): the parts of a drill shown both on its page (TRAK-389) and in Plan session's View
    drill pop-up, so the two read the same: what the last press changed, the five details with the changed ones marked,
@@ -26,10 +26,11 @@ export function ChangeNote({ changed }: { changed: Changed | null }) {
 /** The five details, the ones the last press changed marked. */
 export function DetailList({ details, changed }: { details: Details; changed: Changed | null }) {
   const hit = new Set(changed?.items.map(c => c.key))
+  const { language } = useLanguage()
   return <dl className="grid overflow-hidden rounded-xl border border-line tablet:grid-cols-5">
-    {DETAILS.map(({ key, name }) => <div key={key} data-changed={hit.has(key) || undefined}
+    {DETAILS.map(({ key }) => <div key={key} data-changed={hit.has(key) || undefined}
       className={`flex justify-between gap-3 border-b border-line px-3 py-2.5 last:border-b-0 tablet:grid tablet:content-start tablet:gap-1 tablet:border-b-0 tablet:border-r tablet:last:border-r-0 ${hit.has(key) ? 'bg-warning/15' : ''}`}>
-      <dt className="flex-none text-xs text-ink-3">{name}</dt>
+      <dt className="flex-none text-xs text-ink-3">{detailName(key, language)}</dt>
       <dd className="text-right text-sm font-medium text-ink [overflow-wrap:anywhere] tablet:text-left">{details[key] || '—'}</dd>
     </div>)}
   </dl>

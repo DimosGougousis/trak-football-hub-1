@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react'
 import { PITCH } from '@/lib/fixed-colours'
-import { useTranslation } from '@/lib/i18n'
+import { useLanguage, useTranslation } from '@/lib/i18n'
 import { CANVAS, cardView, describePitch, fit, layout, type LibraryDrill, type Role, type Shape } from '@/lib/training/library'
 
 /* TRAK-386 (Drill Library 2/11): a Library drill's set-up, drawn to scale for the players and level given (Kostas,
@@ -39,16 +39,17 @@ type Props = {
 
 /** The drill fitted and laid out. */
 function useDrillPicture(drill: LibraryDrill, players: number, level: number) {
+  const { language } = useLanguage()
   return useMemo(() => {
-    const fitted = fit(drill, players, level)
-    return { fitted, shapes: layout(drill, fitted) }
-  }, [drill, players, level])
+    const fitted = fit(drill, players, level, language)
+    return { fitted, shapes: layout(drill, fitted), language }
+  }, [drill, players, level, language])
 }
 
 export function DrillPitch({ drill, players, level, variant = 'full', className = '' }: Props) {
-  const { fitted, shapes } = useDrillPicture(drill, players, level)
+  const { fitted, shapes, language } = useDrillPicture(drill, players, level)
   const card = variant === 'card'
-  return <PitchSvg shapes={shapes} card={card} label={card ? null : describePitch(drill, fitted)} className={className} variant={variant} />
+  return <PitchSvg shapes={shapes} card={card} label={card ? null : describePitch(drill, fitted, language)} className={className} variant={variant} />
 }
 
 /** Any shapes on the whole canvas, to scale, with the size line: Change any practice's examples (TRAK-394). */
