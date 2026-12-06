@@ -47,8 +47,8 @@ describe('TRAK-199: coach screens take their width from one setting', () => {
       const start = Math.max(before.lastIndexOf('{', open - 1), before.lastIndexOf('}', open - 1)) + 1
       const selector = before.slice(start, open).trim()
       const media = before.slice(before.lastIndexOf('}', start - 1) + 1, start)
-      // Imad, 6 Dec: the player frame's column also grows on a big screen, inside the same laptop layout.
-      expect(`${setting[0]} in ${selector}`).toMatch(/ in :root\[data-layout="coach"\](\[data-frame="player"\])?$/)
+      // Imad, 6 Dec: the player's and parent's frames also grow on a big screen, inside the same laptop layout.
+      expect(`${setting[0]} in ${selector}`).toMatch(/ in :root\[data-layout="coach"\](\[data-frame\])?$/)
       expect(media).toMatch(/@media \(min-width: (768|1024)px\) and \(min-height: 500px\)/)
     }
   })
