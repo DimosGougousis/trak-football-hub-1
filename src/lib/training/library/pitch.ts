@@ -64,8 +64,8 @@ export function scatter(R: () => number, x: number, y: number, w: number, h: num
 const PLAYER_R = 11
 
 /** Everything in a drill's picture, in drawing order. */
-export function layout(d: Pick<LibraryDrill, 'id' | 'overlay'>, f: Pick<Fitted, 'draw'>): Shape[] {
-  const { w: W, h: H } = CANVAS, D = f.draw, R = rng(hash(d.id))
+export function layout(d: Pick<LibraryDrill, 'id' | 'overlay'>, f: Pick<Fitted, 'draw'>, lang = SOURCE_LANGUAGE as string): Shape[] {
+  const { w: W, h: H } = CANVAS, D = f.draw, R = rng(hash(d.id)), w = i18n.getFixedT(lang, 'drillFit')
   const out: Shape[] = []
   const cone = (x: number, y: number) => out.push({ s: 'cone', x, y })
   const player = (x: number, y: number, role: Role, r = PLAYER_R) => out.push({ s: 'player', x, y, role, r })
@@ -110,7 +110,7 @@ export function layout(d: Pick<LibraryDrill, 'id' | 'overlay'>, f: Pick<Fitted, 
       defs.forEach(p => player(p[0], p[1], 'other'))
       if (pts.length) ball(pts[0][0] + 10, pts[0][1] + 9)
     })
-    out.push({ s: 'size', x: W / 2, y: y + s + 26, text: `${D.side} m` })
+    out.push({ s: 'size', x: W / 2, y: y + s + 26, text: w('pictureSide', { side: D.side }) })
   } else if (D.type === 'game') {
     const m = 9.2, L = D.L * m, Wd = D.W * m, x = (W - L) / 2, y = (H - Wd) / 2 - 6
     out.push({ s: 'area', x, y, w: L, h: Wd })
@@ -139,7 +139,7 @@ export function layout(d: Pick<LibraryDrill, 'id' | 'overlay'>, f: Pick<Fitted, 
     b.forEach(p => player(p[0], p[1], 'other'))
     j.forEach(p => out.push({ s: 'spare', x: p[0], y: p[1] }))
     if (near) ball(near[0] + 10, near[1] + 9)
-    out.push({ s: 'size', x: W / 2, y: y + Wd + 26, text: `${D.L} x ${D.W} m` })
+    out.push({ s: 'size', x: W / 2, y: y + Wd + 26, text: w('pictureRect', { L: D.L, W: D.W }) })
   } else if (D.type === 'pairs') {
     // TRAK-388: long gaps (20 to 40 m) are drawn shorter so they fit; the size line still says the real gap.
     const cols = D.pairs > 5 ? 2 : 1, rows = Math.ceil(D.pairs / cols), px = Math.min(D.gap * 15, cols === 2 ? 250 : 520)
@@ -154,7 +154,7 @@ export function layout(d: Pick<LibraryDrill, 'id' | 'overlay'>, f: Pick<Fitted, 
       ball(x1 + 11, y + 9)
       if (D.odd && i === D.pairs - 1) player(x2 + 20, y, 'main')
     }
-    out.push({ s: 'size', x: W / 2, y: H - 14, text: `${D.gap} m between partners` })
+    out.push({ s: 'size', x: W / 2, y: H - 14, text: w('gap', { gap: D.gap }) })
   } else {
     const m = 19, py = 36 + D.dist * m, spots = D.g === 2 ? [176, 464] : [W / 2], per = Math.ceil(D.n / D.g)
     spots.forEach((cx, gi) => {
@@ -173,7 +173,7 @@ export function layout(d: Pick<LibraryDrill, 'id' | 'overlay'>, f: Pick<Fitted, 
         player(sx + (left ? -1 : 1) * k * step, sy + 6, 'main', 8)
       }
     })
-    out.push({ s: 'size', x: W / 2, y: Math.min(H - 8, py + 34), text: `${D.dist} m from goal` })
+    out.push({ s: 'size', x: W / 2, y: Math.min(H - 8, py + 34), text: w('fromGoal', { dist: D.dist }) })
   }
   return out
 }

@@ -89,5 +89,7 @@
   "whyNumbersHarder": "Fewer spare players means passes are harder to find.",
   "whyNumbersEasier": "More spare players means there’s always someone to pass to.",
   "whyConditionsHarder": "A tighter rule means quicker decisions.",
-  "whyConditionsEasier": "A looser rule gives players more time."
+  "whyConditionsEasier": "A looser rule gives players more time.",
+  "pictureSide": "{{side}} m",
+  "pictureRect": "{{L}} x {{W}} m"
 }

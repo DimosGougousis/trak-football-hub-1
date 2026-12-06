@@ -1,3 +1,5 @@
+import { i18n, SOURCE_LANGUAGE } from '@/lib/i18n'
+import english from '@/locales/en/drillKinds.json'
 import type { Role } from './fit'
 import { CANVAS, hash, rng, scatter, type Point, type Shape } from './pitch'
 
@@ -20,69 +22,37 @@ export interface Characteristic {
   rules?: { title: string; text: string }[]
 }
 
-export const CHARACTERISTICS: Characteristic[] = [
-  {
-    key: 'area', name: 'Area shape and size',
-    question: 'Passing between the other team’s lines. Same square metres, same players. What changes?',
-    examples: [
-      { label: '20 wide, 40 long', answer: 'Lines sit further apart, so passes are longer. Players stand closer together across the pitch, so the gaps are small. This is harder.' },
-      { label: '40 wide, 20 long', answer: 'Lines sit closer, so passes are shorter. Players are spread further apart, so the gaps are bigger. This is easier.' },
-    ],
-  },
-  {
-    key: 'numbers', name: 'Numbers',
-    question: '15 players and 2 keepers. Spare players attack both ways. Where you put them changes the practice.',
-    examples: [
-      { label: '3 spare players in the middle', answer: 'The middle is a free pass. Both end zones are 3v3, so the work is getting the ball to the spare players and back out.' },
-      { label: '1 spare player in the middle', answer: 'The middle is now a fight, with one spare player to find. The end zones drop to 2v2, so players have more room to go 1v1.' },
-    ],
-  },
-  {
-    key: 'targets', name: 'Targets',
-    question: 'Playing out from the goalkeeper. What are they aiming at?',
-    examples: [
-      { label: 'To a goal', answer: 'One small target. Defenders can protect the middle, so play gets squeezed inside.' },
-      { label: 'To a full-width target', answer: 'Anywhere along the line counts. Defenders must cover the whole width, so the team learns to spread and play through.' },
-    ],
-  },
-  {
-    key: 'direction', name: 'Direction',
-    question: 'The same 12 v 2. “Possession is 360 degrees. Defending is directional!”',
-    examples: [
-      { label: '10 passes, 30x30', answer: 'No direction. The ball can go anywhere, including backwards, so it’s easy to keep. The two defenders have nothing to protect.' },
-      { label: 'End line, 30x30', answer: 'Now there’s a way to go. Defenders can stand in front of the line, and attackers have to get past them.' },
-      { label: 'End line, 60x15', answer: 'Two defenders can nearly cover the width. Attackers have a long way to go and very little room to go round.' },
-    ],
-  },
-  {
-    key: 'conditions', name: 'Conditions',
-    question: 'Rules change what players practise, so use them with care.',
-    rules: [
-      { title: 'Justify it', text: 'If you place a condition on the practice, you must be able to justify it in the real game, and say how it helps players learn.' },
-      { title: 'Start points are not conditions', text: 'Controlled start points and scenarios just put players in the situation you want to work on.' },
-      { title: 'Apply it', text: 'Once the session is live, hold the rule. 2 touch means 2 touch. Only 1 player in the area means only 1 player. Control the session.' },
-    ],
-  },
-]
+const KEYS: CharacteristicKey[] = ['area', 'numbers', 'targets', 'direction', 'conditions']
+
+/** TRAK-409: the words live in src/locales/<language>/drillKinds.json; these are the English ones. */
+export const CHARACTERISTICS: Characteristic[] = KEYS.map(key => ({ key, ...english.practice[key] }))
+
+/** A thing as the coach reads it, in the language showing (or the one asked for). */
+export function shownCharacteristic(c: Characteristic, lang = i18n.language || SOURCE_LANGUAGE): Characteristic {
+  const words = i18n.getResource(lang, 'drillKinds', `practice.${c.key}`) as Omit<Characteristic, 'key'> | undefined
+  return words ? { ...c, ...words } : c
+}
 
 export const characteristic = (key: string | null | undefined) => CHARACTERISTICS.find(c => c.key === key)
 
 /** What each colour means in an example's picture. */
-export function practiceKey(key: CharacteristicKey, example: number): [Role, string][] {
-  const teams: [Role, string][] = [['main', 'Team A'], ['other', 'Team B']]
+export function practiceKey(key: CharacteristicKey, example: number, lang = SOURCE_LANGUAGE as string): [Role, string][] {
+  const w = i18n.getFixedT(lang, 'drillKinds', 'practiceKey')
+  const teams: [Role, string][] = [['main', w('teamA')], ['other', w('teamB')]]
   switch (key) {
     case 'area': return teams
-    case 'numbers': return [...teams, ['extra', 'Keepers and spare players']]
-    case 'targets': return [...teams, ['extra', example === 0 ? 'Keepers' : 'Keeper and target']]
-    case 'direction': return [['main', '12 attackers'], ['other', '2 defenders'], ...(example > 0 ? [['extra', 'End line'] as [Role, string]] : [])]
+    case 'numbers': return [...teams, ['extra', w('keepersAndSpare')]]
+    case 'targets': return [...teams, ['extra', example === 0 ? w('keepers') : w('keeperAndTarget')]]
+    case 'direction': return [['main', w('attackers12')], ['other', w('defenders2')], ...(example > 0 ? [['extra', w('endLine')] as [Role, string]] : [])]
     default: return []
   }
 }
 
 /** An example's picture, in drawing order, on the drill picture's 640 × 420 canvas. Ported from the mockup's
  *  howPitch(); the players stand in the same places every time. */
-export function practiceLayout(key: CharacteristicKey, example: number): Shape[] {
+export function practiceLayout(key: CharacteristicKey, example: number, lang = SOURCE_LANGUAGE as string): Shape[] {
   const { w: W, h: H } = CANVAS, R = rng(hash(key + example))
+  const say = i18n.getFixedT(lang, 'drillKinds', 'practicePicture'), metres = i18n.getFixedT(lang, 'drillFit')
   const out: Shape[] = []
   const player = (p: Point, role: Role, r = 11) => out.push({ s: 'player', x: p[0], y: p[1], role, r })
   const goal = (x: number, y: number) => out.push({ s: 'goal', x, y: y - 24, w: 9, h: 48 })
@@ -97,7 +67,7 @@ export function practiceLayout(key: CharacteristicKey, example: number): Shape[]
     const from = at(0, 1), to = at(2, 2)
     out.push({ s: 'arrow', x1: from[0], y1: from[1] + 10, x2: to[0] - 4, y2: to[1] - 14 })
     for (let b = 0; b < 4; b++) for (let c = 0; c < 4; c++) player(at(b, c), b % 2 ? 'other' : 'main', 9)
-    size(W / 2, y + h + 26, example === 0 ? '20 m wide, 40 m long' : '40 m wide, 20 m long')
+    size(W / 2, y + h + 26, example === 0 ? say('wideLong', { wide: 20, long: 40 }) : say('wideLong', { wide: 40, long: 20 }))
   } else if (key === 'numbers') {
     // Three zones. 3 spare players in the middle and 3v3 at each end, or 1 spare player, 3v3 in the middle and 2v2.
     const x = 50, y = 50, w = 540, h = 300, z = w / 3
@@ -125,7 +95,7 @@ export function practiceLayout(key: CharacteristicKey, example: number): Shape[]
     const a = scatter(R, x + 40, y, w - 80, h, 8, [], 40), b = scatter(R, x + 40, y, w - 80, h, 7, a, 40)
     a.forEach(p => player(p, 'main'))
     b.forEach(p => player(p, 'other'))
-    size(W / 2, y + h + 28, example === 0 ? 'Attack a goal' : 'Attack the whole far line')
+    size(W / 2, y + h + 28, example === 0 ? say('attackGoal') : say('attackLine'))
   } else if (key === 'direction') {
     // 12 v 2: keep it in a square, go to an end line, or go to an end line in a long thin strip.
     const long = example === 2, [wm, hm] = long ? [15, 60] : [30, 30], m = 6, w = wm * m, h = hm * m
@@ -139,7 +109,7 @@ export function practiceLayout(key: CharacteristicKey, example: number): Shape[]
     const attackers = example === 0 ? scatter(R, x, y, w, h, 12, defenders, 24) : scatter(R, x, y + h * 0.4, w, h * 0.6, 12, defenders, long ? 20 : 24)
     attackers.forEach(p => player(p, 'main', 8))
     defenders.forEach(p => player(p, 'other', 8))
-    if (long) size(x + w + 86, y + h / 2, '60 x 15 m'); else size(W / 2, y + h + 26, '30 x 30 m')
+    if (long) size(x + w + 86, y + h / 2, metres('pictureRect', { L: 60, W: 15 })); else size(W / 2, y + h + 26, metres('pictureRect', { L: 30, W: 30 }))
   }
   return out
 }
