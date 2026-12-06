@@ -10,7 +10,7 @@ import { table, rpc, SUPABASE_URL } from '../../../../tests/msw/supabase'
 /**
  * TRAK-745 (Awards 2/5, index TRAK-743): Create › Give an award, where the academy's awards switch is on. The coach
  * selects a player in their squad and an award (every type but Player of the match), may say why and add a note to the
- * player, then Give award: "Award given" and Create closes. The September screens' addresses lead to Home. Test people
+ * family (TRAK-769), then Give award: "Award given" and Create closes. The September screens' addresses lead to Home. Test people
  * are named after footballers.
  */
 
@@ -80,7 +80,7 @@ describe('TRAK-745: Give an award from Create', { timeout: 20_000 }, () => {
     await select('Player', 'Theodoros Zagorakis')
     await select('Award', name)
     await userEvent.type(screen.getByRole('textbox', { name: 'Why it was given' }), 'Three clean sheets in a row')
-    await userEvent.type(screen.getByRole('textbox', { name: 'A note to the player' }), 'Keep leading the back line')
+    await userEvent.type(screen.getByRole('textbox', { name: 'A note to the family' }), 'Keep leading the back line')
     await userEvent.click(screen.getByRole('button', { name: 'Give award' }))
     await waitFor(() => expect(given).toEqual([{ coach_user_id: COACH.id, coach_name_snapshot: 'Otto Rehhagel', squad_player_id: 'sp-4',
       award_type: type, awarded_for: 'Three clean sheets in a row', note: 'Keep leading the back line' }]))
