@@ -1,10 +1,10 @@
 import { partName } from './words'
-import { i18n } from '@/lib/i18n'
+import { i18n, SOURCE_LANGUAGE } from '@/lib/i18n'
 import type { Json } from '@/integrations/supabase/types'
 import { DRILL_LIMITS, blankDrill, type DrillDraft } from './sessions'
 import { PART_TYPES, STANDARD, partInfo, playersShort, shelfDrill, type PartType, type Players, type ShelfDrill } from './shelf'
 import type { ClubDrill } from './club'
-import { LEVELS, LIBRARY, START_LEVEL, drillOrder, fit, libraryDrill, partFor, playersFor, type LibraryDrill } from './library'
+import { DETAILS, LEVELS, LIBRARY, START_LEVEL, drillOrder, fit, libraryDrill, partFor, playersFor, shownDrill, shownLanguage, type LibraryDrill } from './library'
 
 /* TRAK-340 (Training redo 2/5, spec TRAK-338, 2 Nov prototype): a plan is a list of parts. Each part has a name (the
    coach can rename it), one drill and its minutes. Kept apart from the screens. The limits are the database's
@@ -102,6 +102,19 @@ export function clubPart(drill: ClubDrill): Part {
  *  coach's own, the FA Library). */
 export const libraryOf = (d: Pick<PlanDrill, 'source' | 'trak_drill'> | null | undefined): LibraryDrill | undefined =>
   d?.source === 'trak' ? libraryDrill(d.trak_drill ?? undefined) : undefined
+
+/** TRAK-409: a plan's Library drill in the words the coach reads. A plan saves the English drill, so its name and each
+ *  of its five details are swapped for the language showing only while they are still the Library's own for `players`
+ *  (what fromLibrary saved); anything the coach changed stays as they wrote it. Only for showing, never for saving. */
+export function shownPlanDrill(drill: PlanDrill, players?: number | null): PlanDrill {
+  const lib = libraryOf(drill), lang = shownLanguage()
+  if (!lib || lang === SOURCE_LANGUAGE) return drill
+  const shown: PlanDrill = { ...drill, name: drill.name === clip(lib.name, DRILL_LIMITS.name) ? shownDrill(lib).name : drill.name }
+  if (!players) return shown
+  const level = drill.trak_level ?? START_LEVEL, english = fit(lib, players, level).details, words = fit(lib, players, level, lang).details
+  for (const { key } of DETAILS) if (drill[key] === clip(english[key], DRILL_LIMITS.detail)) shown[key] = words[key]
+  return shown
+}
 
 export type SavedPart = DrillDraft & {
   position: number; source: string; drill_id: string | null; library_session: string | null

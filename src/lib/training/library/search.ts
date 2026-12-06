@@ -1,6 +1,8 @@
 import { LIBRARY, type LibraryDrill } from './drills'
+import { i18n, SOURCE_LANGUAGE } from '@/lib/i18n'
+import english from '@/locales/en/drillKinds.json'
 import { fit, shownLanguage } from './fit'
-import { drillOrder, kindInfo, type DrillTypeName } from './kinds'
+import { drillOrder, kindInfo, kindName, typeName, type DrillTypeName } from './kinds'
 import { shownDrill } from './words'
 
 /* TRAK-385 (Drill Library 1/11): smart search (Kostas, 7 Nov: the same drill has many names, so plain search fails).
@@ -9,24 +11,14 @@ import { shownDrill } from './words'
    One spelling slip is allowed in words of 5+ letters, two in 10+; the first letter must match. The name lists are
    Claude's: Steve and the pilot academy's coaches should add their own, Greek ones too. */
 
-/** Other names for each drill type. The coach never sees this list; the first three show as "Also called" on the
- *  drill page. */
-export const ALSO_CALLED: Record<DrillTypeName, readonly string[]> = {
-  'Dry warm-up': ['warm-up', 'activation', 'tag game', 'warmup', 'warm up', 'movement prep', 'dynamic warm-up', 'tig'],
-  'Passing': ['passing drill', 'passing pattern', 'pass and move', 'passing square', 'y passing', 'diamond passing', 'combination play', 'one-two', 'wall pass'],
-  'Cool-down': ['cool down', 'warm down', 'stretching', 'recovery', 'warmdown'],
-  'Pressing movement': ['pressing cones', 'shadow play', 'shadow pressing', 'pressing drill', 'team shape', 'shifting', 'unopposed defending'],
-  'Follow and copy': ['truck and trailer', 'follow the leader', 'mirror', 'copycat', 'shadow dribbling'],
-  'Repetition': ['technical repetition', 'technique', 'unopposed', 'ball mastery', 'drill'],
-  'Rondos': ['piggy in the middle', 'keep ball', 'toro', 'monkey in the middle', 'keep away', 'possession square', 'rondo'],
-  'Attack in turns': ['waves', 'wave practice', 'overload practice', 'wave drill', '2v1', '3v2'],
-  'Win it and get out': ['break out game', 'transition game', 'double rondo', 'breakout', 'regain and transfer', 'win and transfer'],
-  'Possession': ['possession game', 'keep ball', 'positional play', 'keep away', 'possession practice'],
-  'Whole squad': ['squad practice', 'three-team game', '3 team possession', 'ball each'],
-  'Small-sided games': ['SSG', 'conditioned game', 'scrimmage', 'small sided game', '4v4', '5v5', '7v7', 'match'],
-  'Position practice': ['functional practice', 'unit practice', 'positional practice', 'functional'],
-  'Attack v defence': ['phase of play', 'attack vs defence', 'AvD', 'attack and defend'],
-  '11 v 11': ['full game', '11-a-side', 'match play'],
+/** Other names for each drill type, in English (src/locales/en/drillKinds.json). The coach never sees this list; search
+ *  finds a drill by them. TRAK-409: other languages add their own names (drillKinds.json's "also", one line, commas between), searched first. */
+export const ALSO_CALLED = Object.fromEntries(Object.entries(english.also).map(([type, names]) => [type, names.split(', ') as readonly string[]])) as Record<DrillTypeName, readonly string[]>
+
+/** A drill type's other names in a language: its own, then the English ones, so an English name still finds it. */
+function otherNames(type: DrillTypeName, lang: string): readonly string[] {
+  const own = lang === SOURCE_LANGUAGE ? undefined : i18n.getResource(lang, 'drillKinds', `also.${type}`) as string | undefined
+  return own ? [...own.split(', '), ...ALSO_CALLED[type]] : ALSO_CALLED[type]
 }
 
 /** The other names shown on a drill page: the first three. */
@@ -61,10 +53,12 @@ const wordHit = (w: string, list: string[]) =>
 export type Squad = { players: number; level: number }
 
 function findText(d: LibraryDrill, squad: Squad) {
-  const f = fit(d, squad.players, squad.level, shownLanguage())
+  const lang = shownLanguage(), f = fit(d, squad.players, squad.level, lang)
+  // TRAK-409: the type and kind in the words the coach reads, and in English too.
+  const base = [d.name, d.type, kindInfo(d.kind).name], shown = [typeName(d.type, lang), kindName(d.kind, lang)]
   return {
-    main: norm([d.name, d.type, kindInfo(d.kind).name].join(' ')),
-    also: ALSO_CALLED[d.type].map(norm),
+    main: norm([...base, ...shown.filter(w => !base.includes(w))].join(' ')),
+    also: otherNames(d.type, lang).map(norm),
     topics: norm(d.topics),
     rest: norm([d.why, ...d.how, ...d.watch, f.details.numbers, f.details.targets].join(' ')),
   }
@@ -89,8 +83,8 @@ export function score(d: LibraryDrill, query: string, squad: Squad): number {
 export function foundAs(d: LibraryDrill, query: string, squad: Squad): string {
   const q = norm(query).trim(), qs = words(q)
   if (!q || score(shownDrill(d), query, squad) !== 3) return ''
-  const name = ALSO_CALLED[d.type].find(a => norm(a).includes(q) || qs.every(w => wordHit(w, words(a))))
-  return name ? `Also called ${name}` : ''
+  const name = otherNames(d.type, shownLanguage()).find(a => norm(a).includes(q) || qs.every(w => wordHit(w, words(a))))
+  return name ? i18n.t('drillKinds:foundAs', { name }) : ''
 }
 
 /** The drills that match, best first, then in Library order. `keep` narrows the pool (a kind, a drill type…). */

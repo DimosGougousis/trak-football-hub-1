@@ -9,7 +9,7 @@ import {
 import { playersAndTime, searchClubDrills, type ClubDrill } from '@/lib/training/club'
 import { ClubPicture } from './club/ClubDrillCard'
 import { useClubDrillUses, useClubPictures } from './useTraining'
-import { KIND_ORDER, LIBRARY, START_LEVEL, changedBy, fit, kindInfo, nextLevel, searchDrills, shownDrill, step, type Changed, type LibraryDrill } from '@/lib/training/library'
+import { KIND_ORDER, LIBRARY, START_LEVEL, changedBy, fit, kindLong, kindName, nextLevel, typeName, searchDrills, shownDrill, step, type Changed, type LibraryDrill } from '@/lib/training/library'
 import { DrillPitch, PitchKey } from './library/DrillPitch'
 import { AboutDrill, CHIP, ChangeNote, DetailList } from './library/DrillInfo'
 import { BottomSheet } from '@/components/arc/bottom-sheet/bottom-sheet'
@@ -87,15 +87,17 @@ export function MoreDrillsSheet({ part, players, usage, bookmarks, club = [], on
   const byId = new Map(all.map(d => [d.trak_drill, d]))
   const found = query.trim() ? searchDrills(query, { players, level: START_LEVEL }, () => true, pool) : pool
   const shown = found.filter(d => filter === 'all' || usage.byDrill.has(drillKey(byId.get(d.id)!) ?? ''))
-  const groupOf = (d: LibraryDrill) => d.focus === 'individual' ? 'Individual' : d.focus === 'goalkeeping' ? 'Goalkeeping'
-    : d.kind === 'warmup' ? kindInfo(d.kind).name : d.type
+  // TRAK-409: groups are named in the words the coach reads.
+  const individual = t('coachTraining:libShowIndividual'), goalkeeping = t('coachTraining:libShowGoalkeeping')
+  const groupOf = (d: LibraryDrill) => d.focus === 'individual' ? individual : d.focus === 'goalkeeping' ? goalkeeping
+    : d.kind === 'warmup' ? kindName(d.kind) : typeName(d.type)
   // Searching, the best match first, in one list; otherwise by drill type, in the Library's order.
   const mine = shown.filter(d => own.includes(d)), others = shown.filter(d => !own.includes(d))
   const groups = query.trim() ? [{ name: t('coachTraining:drillsFound'), drills: shown }]
-    : [...[...new Set(mine.filter(d => d.focus === 'team').map(groupOf)), 'Individual', 'Goalkeeping']
+    : [...[...new Set(mine.filter(d => d.focus === 'team').map(groupOf)), individual, goalkeeping]
         .map(name => ({ name, drills: mine.filter(d => groupOf(d) === name) })),
       // The rest of the Library, by kind.
-      ...KIND_ORDER.map(kind => ({ name: kind === 'warmup' ? kindInfo(kind).name : (kindInfo(kind) as { long: string }).long, drills: others.filter(d => d.kind === kind), rest: true }))]
+      ...KIND_ORDER.map(kind => ({ name: kindLong(kind), drills: others.filter(d => d.kind === kind), rest: true }))]
       .filter(g => g.drills.length)
   const firstRest = groups.findIndex(g => 'rest' in g)
   return <BottomSheet className="arc" open onOpenChange={next => { if (!next) onClose() }} detents={[0.92]}
@@ -201,8 +203,8 @@ export function ViewDrillSheet({ drill, part, players, onClose, onUse }: {
   return <BottomSheet className="arc" wide open onOpenChange={next => { if (!next) onClose() }} detents={[0.96]} title={shown.name}>
     <div className="grid gap-4 pb-4">
       <p className="flex flex-wrap gap-1.5">
-        <span className={CHIP}>{kindInfo(drill.kind).name}</span>
-        {drill.kind !== 'warmup' && <span className={CHIP}>{drill.type}</span>}
+        <span className={CHIP}>{kindName(drill.kind)}</span>
+        {drill.kind !== 'warmup' && <span className={CHIP}>{typeName(drill.type)}</span>}
       </p>
       <div className="grid items-start gap-4 laptop:grid-cols-[minmax(0,1.4fr)_minmax(260px,1fr)]">
         <div className="grid gap-3">

@@ -1,3 +1,4 @@
+import { i18n, SOURCE_LANGUAGE } from '@/lib/i18n'
 import type { PartType, Players } from '../shelf'
 import type { LibraryDrill } from './drills'
 
@@ -25,6 +26,21 @@ export type DrillTypeName = (typeof KINDS)[number]['types'][number] | (typeof WA
 export const KIND_ORDER: readonly Kind[] = ['warmup', 'technical', 'skill', 'game']
 
 export const kindInfo = (kind: Kind) => kind === 'warmup' ? WARM_UP : KINDS.find(k => k.key === kind)!
+
+/* TRAK-409 (Languages 4/8): the names above stay English, because plans, addresses and filters keep them. These give the
+   words the coach reads, in the language showing (or the one asked for). */
+const shown = () => i18n.language || SOURCE_LANGUAGE
+const KIND_SHORT = { warmup: 'libGroupWarmup', technical: 'libShowTechnical', skill: 'libShowSkill', game: 'libShowGame' } as const
+const KIND_LONG = { warmup: 'libGroupWarmup', technical: 'libGroupTechnical', skill: 'libGroupSkill', game: 'libGroupGame' } as const
+
+/** A kind's name, as on its chip ("Technical", "Get ready"). */
+export const kindName = (kind: Kind, lang = shown()) => i18n.getFixedT(lang, 'coachTraining')(KIND_SHORT[kind])
+/** A kind's full name, as on its page ("Technical practices"). */
+export const kindLong = (kind: Kind, lang = shown()) => i18n.getFixedT(lang, 'coachTraining')(KIND_LONG[kind])
+/** A kind's one-line note on the Library home. */
+export const kindNote = (kind: Exclude<Kind, 'warmup'>, lang = shown()) => i18n.getFixedT(lang, 'drillKinds')(`kindNote.${kind}`)
+/** A drill type's name ("Rondos" → "Ρόντο"). */
+export const typeName = (type: DrillTypeName, lang = shown()) => i18n.getFixedT(lang, 'drillKinds')(`types.${type}`)
 
 /** The drill types of a kind, simple to complex. */
 export const typesOf = (kind: Kind): readonly DrillTypeName[] => kindInfo(kind).types

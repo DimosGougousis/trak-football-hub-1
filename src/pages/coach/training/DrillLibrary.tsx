@@ -7,7 +7,7 @@ import { useCoachSquad } from '@/lib/coach-squad'
 import { ON_LIBRARY, PRACTICE_KIND_COLOURS } from '@/lib/fixed-colours'
 import {
   CHANGE_PRACTICE_PATH, CHARACTERISTICS, KINDS, KIND_ORDER, LIBRARY, MY_DRILLS_PATH, PLAYERS_TODAY, START_LEVEL, allDrillsPath, anotherDrill,
-  changedBy, characteristic, drillPath, fit, foundAs, shownDrill, squadPlayers, type Changed, kindInfo, kindPath, libraryDrill, nextLevel, practiceKey, practiceLayout, refit, searchDrills, step, typesOf, type Change,
+  changedBy, characteristic, drillPath, kindLong, kindName, kindNote, shownCharacteristic, typeName, fit, foundAs, shownDrill, squadPlayers, type Changed, kindInfo, kindPath, libraryDrill, type DrillTypeName, nextLevel, practiceKey, practiceLayout, refit, searchDrills, step, typesOf, type Change,
   type Kind, type LibraryDrill, type Squad,
 } from '@/lib/training/library'
 import { useAcademyName, useBookmarks, useClubDrills, useClubDrillUses, useClubPictures, useSquadSize } from '@/components/coach/training/useTraining'
@@ -165,8 +165,8 @@ export function LibraryHome() {
                   className="flex h-full flex-row items-center gap-3.5 rounded-2xl p-4 transition-[filter] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 tablet:min-h-[150px] tablet:flex-col tablet:items-start tablet:justify-between tablet:p-[18px]">
                   <svg viewBox="0 0 48 48" aria-hidden className="h-[30px] w-[30px] flex-none fill-none stroke-current tablet:h-10 tablet:w-10" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">{GLYPHS[kind.key]}</svg>
                   <span className="grid gap-2">
-                    <span className="text-[21px] font-medium leading-tight tablet:text-2xl">{kind.name}</span>
-                    <span className="text-[15px] leading-snug">{kind.note}</span>
+                    <span className="text-[21px] font-medium leading-tight tablet:text-2xl">{kindName(kind.key)}</span>
+                    <span className="text-[15px] leading-snug">{kindNote(kind.key)}</span>
                   </span>
                 </Link>
               </li>)}
@@ -361,14 +361,14 @@ export function PracticePage() {
   const [type, setType] = useQueryParam('type')
   if (!info) return <Navigate to="/coach/training/drills" replace />
   const types = typesOf(info.key)
-  const shown = types.includes(type as never) ? [type] : types
+  const shown: readonly DrillTypeName[] = types.includes(type as never) ? [type as DrillTypeName] : types
   const empty = (type: string) => type === '11 v 11' ? t('coachTraining:libNeeds22') : t('coachTraining:libNoneYet')
 
   return (
-    <SubPage title={info.long}>
+    <SubPage title={kindLong(info.key)}>
       <div className="arc mb-5">
         <ChipGroup label={t('coachTraining:libShowDrills')} multiple={false} value={[shown.length === 1 ? shown[0] : '']}
-          options={[{ value: '', label: t('coachTraining:filterAll') }, ...types.map(type => ({ value: type, label: type }))]}
+          options={[{ value: '', label: t('coachTraining:filterAll') }, ...types.map(type => ({ value: type, label: typeName(type) }))]}
           onValueChange={next => setType(next[0] ?? '')} />
       </div>
       {!squad ? <LoadingSkeleton label={t('coachTraining:libLoadingDrills')} rows={3} />
@@ -377,7 +377,7 @@ export function PracticePage() {
             const drills = LIBRARY.filter(d => d.kind === info.key && d.type === type)
             const id = `type-${type.replace(/\W+/g, '-').toLowerCase()}`
             return <section key={type} aria-labelledby={id}>
-              <GroupLabel id={id}>{type}</GroupLabel>
+              <GroupLabel id={id}>{typeName(type)}</GroupLabel>
               {drills.length ? <DrillCards drills={drills} players={squad.players} level={squad.level} /> : <Empty>{empty(type)}</Empty>}
             </section>
           })}
@@ -464,8 +464,8 @@ function DrillHead({ drill }: { drill: LibraryDrill }) {
   const { t } = useTranslation()
   return <span className="grid gap-2">
     <span className="flex flex-wrap gap-1.5">
-      <span className={CHIP}>{kindInfo(drill.kind).name}</span>
-      {drill.kind !== 'warmup' && <span className={CHIP}>{drill.type}</span>}
+      <span className={CHIP}>{kindName(drill.kind)}</span>
+      {drill.kind !== 'warmup' && <span className={CHIP}>{typeName(drill.type)}</span>}
       {drill.focus !== 'team' && <span className={CHIP}>{drill.focus === 'individual' ? t('coachTraining:libFocusIndividual') : t('coachTraining:libFocusGoalkeeping')}</span>}
     </span>
   </span>
@@ -532,9 +532,9 @@ function DrillBody({ drill, start, squadName }: { drill: LibraryDrill; start: Sq
  *  what changes follow it; Conditions shows his three rules. The thing and the set-up live in the address, so Back
  *  returns to them. The answers are Trak's own; Steve checks them after the pilot (Kostas, 9 Nov). */
 export function ChangePractice() {
-  const { t } = useTranslation()
+  const { t, language } = useLanguage()
   const [params, setParams] = useSearchParams()
-  const shown = characteristic(params.get('part')) ?? CHARACTERISTICS[0]
+  const shown = shownCharacteristic(characteristic(params.get('part')) ?? CHARACTERISTICS[0], language)
   const examples = shown.examples ?? []
   const asked = Number(params.get('eg') ?? 0)
   const eg = Number.isInteger(asked) && examples[asked] ? asked : 0
@@ -549,7 +549,7 @@ export function ChangePractice() {
     <SubPage title={t('coachTraining:libChangeAny')}>
       <div className="arc mb-4">
         <ChipGroup label={t('coachTraining:libFiveThings')} multiple={false} value={[shown.key]}
-          options={CHARACTERISTICS.map(c => ({ value: c.key, label: c.name }))}
+          options={CHARACTERISTICS.map(c => ({ value: c.key, label: shownCharacteristic(c, language).name }))}
           onValueChange={next => { if (next[0]) go(next[0], 0) }} />
       </div>
       <section aria-labelledby="practice-question" className="grid gap-4 rounded-2xl border border-line bg-surface p-5 laptop:p-6">
@@ -562,7 +562,7 @@ export function ChangePractice() {
             </li>)}
           </ul>
           : <div className="grid items-start gap-4 tablet:grid-cols-2">
-            <PitchPicture shapes={practiceLayout(shown.key, eg)} label={t('coachTraining:libExample', { name: shown.name, label: examples[eg].label })} />
+            <PitchPicture shapes={practiceLayout(shown.key, eg, language)} label={t('coachTraining:libExample', { name: shown.name, label: examples[eg].label })} />
             <div className="grid content-start gap-3">
               <div className="arc">
                 <ChipGroup label={t('coachTraining:libSelectExample')} multiple={false} value={[String(eg)]}
@@ -570,7 +570,7 @@ export function ChangePractice() {
                   onValueChange={next => { if (next[0]) go(shown.key, Number(next[0])) }} />
               </div>
               <p className="text-[17px] leading-snug text-ink" aria-live="polite">{examples[eg].answer}</p>
-              <PitchKey legend={practiceKey(shown.key, eg)} />
+              <PitchKey legend={practiceKey(shown.key, eg, language)} />
             </div>
           </div>}
       </section>

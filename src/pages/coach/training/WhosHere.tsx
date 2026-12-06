@@ -6,7 +6,7 @@ import { Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
 import { registerProblem } from '@/lib/event-register'
-import { libraryOf, partColour, partLine, partsFromSaved, type Part } from '@/lib/training/parts'
+import { libraryOf, partColour, partLine, partsFromSaved, shownPlanDrill, type Part } from '@/lib/training/parts'
 import { adapt, setupFor, playersOf, applySuggestion, type Adaptation } from '@/lib/training/turnout'
 import { useHere, useRegisters, useSavePlan, useSquadSize, type Plan, type Training } from '@/components/coach/training/useTraining'
 import { TakeRegister } from '@/components/coach/TakeRegister'
@@ -130,6 +130,8 @@ function PartColumn({ part, index, count, squad, adaptation, choice, onChoose, o
   const planned = players && squad ? setupFor(players, squad) : null
   // TRAK-393: a Library drill says the set-up it was planned with, in its own words.
   const lib = libraryOf(part.drill)
+  // TRAK-409: a Library drill in the coach's language while it is still the Library's own.
+  const shown = part.drill ? shownPlanDrill(part.drill, squad) : null
   const badge = !adaptation ? null : adaptation.status === 'same' ? { label: t('coachTraining:noChange'), tone: 'success' as const }
     : adaptation.status === 'adjust' ? { label: t('coachTraining:adjust'), tone: 'warning' as const }
     : adaptation.status === 'swap' ? { label: t('coachTraining:swap'), tone: 'warning' as const } : { label: t('coachTraining:checkIt'), tone: 'neutral' as const }
@@ -138,9 +140,9 @@ function PartColumn({ part, index, count, squad, adaptation, choice, onChoose, o
     <span className="flex items-center gap-1.5 text-[13px] text-ink-3">
       <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: partColour(index, count) }} />{partLine(part, index)}</span>
     {badge && <span><Badge size="sm" tone={badge.tone}>{badge.label}</Badge></span>}
-    <p className="text-[15px] font-medium text-ink break-words">{part.drill?.name ?? t('coachTraining:noDrillYet')}</p>
-    <p className="text-[13px] text-ink-3">{t('coachHome:minutes', { count: part.minutes })}{lib && part.drill
-      ? t('coachTraining:plannedDetail', { detail: [part.drill.numbers, part.drill.area].filter(Boolean).join(', ') })
+    <p className="text-[15px] font-medium text-ink break-words">{shown?.name ?? t('coachTraining:noDrillYet')}</p>
+    <p className="text-[13px] text-ink-3">{t('coachHome:minutes', { count: part.minutes })}{lib && shown
+      ? t('coachTraining:plannedDetail', { detail: [shown.numbers, shown.area].filter(Boolean).join(', ') })
       : planned?.ok && squad ? t('coachTraining:plannedFor', { squad, text: planned.text }) : ''}</p>
     {adaptation && (adaptation.status === 'same'
       ? <p className="text-sm text-brand">{adaptation.message}</p>
