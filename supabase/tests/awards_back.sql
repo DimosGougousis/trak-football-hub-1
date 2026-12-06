@@ -71,12 +71,12 @@ FROM (VALUES (50,10,'vs Synthetic Rovers','match',2,'U16'),(51,10,'Training','tr
              (54,11,'vs Synthetic Albion','match',2,'U16')) v(n,coach,title,kind,days,squad);
 UPDATE public.coach_calendar_events SET status='cancelled', cancel_reason='Pitch closed' WHERE id=pg_temp.aw(53);
 
--- Consent through each guardian's own RPC, the way the app records it.
+-- Consent through each guardian's own RPC, the way the app records it, with a yes to awards (TRAK-767).
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.aw_as(30);
-SELECT public.record_parental_consent(pg_temp.aw(20),'parent','{"coaching_records":true}'::jsonb,'synthetic-v1','Synthetic disposable consent.');
+SELECT public.record_parental_consent(pg_temp.aw(20),'parent','{"coaching_records":true,"recognition":true}'::jsonb,'synthetic-v1','Synthetic disposable consent.');
 SELECT pg_temp.aw_as(31);
-SELECT public.record_parental_consent(pg_temp.aw(21),'parent','{"coaching_records":true}'::jsonb,'synthetic-v1','Synthetic disposable consent.');
+SELECT public.record_parental_consent(pg_temp.aw(21),'parent','{"coaching_records":true,"recognition":true}'::jsonb,'synthetic-v1','Synthetic disposable consent.');
 RESET ROLE;
 
 -- ── 1. The switch ──────────────────────────────────────────────────────────

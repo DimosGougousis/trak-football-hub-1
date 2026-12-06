@@ -52,11 +52,13 @@ let awardsOn: boolean
 let awards: Record<string, unknown>[]
 let writes: { method: string; url: string; body: Record<string, unknown> }[]
 let evaluation: typeof EVALUATION | null
+let blocked: string[]
 
 beforeEach(() => {
   COACH = { id: `coach-746-${++n}` }
   signInAs(COACH)
   awardsOn = true
+  blocked = []
   awards = []
   writes = []
   evaluation = EVALUATION
@@ -67,6 +69,7 @@ beforeEach(() => {
     table('squad_players', [child('zagorakis', 'Theodoros Zagorakis', 7), child('dellas', 'Traianos Dellas', 5), child('karagounis', 'Giorgos Karagounis', 10)]),
     table('squad_player_profiles', []), table('event_confirmations', []), table('event_absences', []),
     rpc('coach_squad_player_consent_required', () => false),
+    rpc('coach_squad_players_awards_blocked', () => blocked),
     table('coach_assessments', []), table('coach_sessions', []), table('session_attendance', []), table('notification_settings', []),
     table('training_plans', []), rpc('game_plan_changes', () => []),
     rpc('feature_on', ({ p_feature }) => p_feature !== 'awards' || awardsOn),
@@ -136,6 +139,14 @@ describe('TRAK-746: Player of the match on the Evaluation tab', { timeout: 30_00
     expect(new URL(writes[0].url).searchParams.get('id')).toBe('eq.aw-1')
     expect(writes[0].body).toEqual({ squad_player_id: 'zagorakis' })
     expect(await within(region).findByText('Theodoros Zagorakis')).toBeInTheDocument()
+  })
+
+  it('TRAK-767: doesn\'t offer a player whose family hasn\'t said yes to awards', async () => {
+    blocked = ['dellas']
+    renderApp('/coach/matches/g1?tab=evaluation')
+    const region = await card()
+    await userEvent.click(within(region).getByRole('combobox', { name: 'Player' }))
+    expect((await screen.findAllByRole('option')).map(o => o.textContent)).toEqual(['Theodoros Zagorakis'])
   })
 
   it('says so when the database refuses, and keeps the card', async () => {

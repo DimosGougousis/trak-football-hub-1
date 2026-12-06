@@ -8,11 +8,13 @@ import { PlayerFace } from '@/components/trak/PlayerFace'
 import { Button } from '@/components/arc/button/button'
 import { Select } from '@/components/arc/select/select'
 import { useTranslation } from '@/lib/i18n'
+import { useAwardsBlocked } from '@/lib/player-awards'
 
 /* TRAK-746 (Awards 3/5, index TRAK-743): Player of the match, on a played match's Evaluation tab once the evaluation is
    published (Tarek, 5 Dec; not on a draft), where the academy's awards switch is on. The coach selects one of the players in the match; then the card says
    who, and Change moves that same award to another player. One per match: the database holds it to that (TRAK-746's
-   migration), and checks the player is in the match's squad, with consent. */
+   migration), and checks the player is in the match's squad, with consent and their family's yes to awards (TRAK-767);
+   a player it would refuse isn't offered. */
 type Given = { id: string; squad_player_id: string; squad_players: { player_name: string } | null }
 
 export function PlayerOfTheMatch({ eventId, players }: { eventId: string; players: { id: string; name: string }[] }) {
@@ -30,6 +32,7 @@ export function PlayerOfTheMatch({ eventId, players }: { eventId: string; player
       return data as Given | null
     },
   })
+  const check = useAwardsBlocked(user?.id, on ? players.map(p => p.id) : [])
   const [changing, setChanging] = useState(false)
   const [pick, setPick] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
@@ -48,7 +51,8 @@ export function PlayerOfTheMatch({ eventId, players }: { eventId: string; player
 
   if (!on || given.isPending) return null
   const title = t('common:award_player_of_match')
-  if (given.isError) return <LoadError what={title} onRetry={() => void given.refetch()} retrying={given.isFetching} />
+  if (given.isError || check.isError) return <LoadError what={title} onRetry={() => { void given.refetch(); void check.refetch() }}
+    retrying={given.isFetching || check.isFetching} />
   const shown = given.data && !changing ? given.data : null
   const submit = () => { setProblem(null); if (!pick) setProblem(t('coachTasks:needPlayer')); else give.mutate(pick) }
 
@@ -65,7 +69,7 @@ export function PlayerOfTheMatch({ eventId, players }: { eventId: string; player
             {/* Select's own label stays for screen readers; the card's title says what it is. */}
             <div className="tablet:w-64 [&>div>label]:sr-only">
               <Select label={t('coachTasks:player')} value={pick} placeholder={t('coachTasks:selectPlayer')}
-                onValueChange={value => { setPick(value); setProblem(null) }} options={players.map(p => ({ value: p.id, label: p.name }))} />
+                onValueChange={value => { setPick(value); setProblem(null) }} options={players.filter(p => check.data?.has(p.id) === false).map(p => ({ value: p.id, label: p.name }))} />
             </div>
             <Button loading={give.isPending} onClick={submit}>{t('coachTasks:giveAward')}</Button>
           </div>}

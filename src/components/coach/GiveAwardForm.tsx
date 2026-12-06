@@ -7,13 +7,14 @@ import SegmentedControl from '@/components/arc/segmented-control/segmented-contr
 import { Select } from '@/components/arc/select/select'
 import { useSquadRoster } from '@/components/coach/squad/useSquadRoster'
 import { useCoachSquad } from '@/lib/coach-squad'
-import { AWARD_ICON, type AwardType } from '@/lib/player-awards'
+import { AWARD_ICON, useAwardsBlocked, type AwardType } from '@/lib/player-awards'
+import { LoadError } from '@/components/trak'
 import { useTranslation } from '@/lib/i18n'
 
 /* TRAK-745 (Awards 2/5, index TRAK-743): Create › Give an award, where the academy's awards switch is on. The coach
    selects a player in one of their squads and an award, and may say why and add a note to the player. Player of the
    match isn't offered: it is given on a played match's Evaluation tab (Imad, 5 Dec). The database checks the rest
-   (TRAK-744); a player waiting for consent isn't offered, since it would refuse them. */
+   (TRAK-744); a player it would refuse (no consent, or no yes to awards from their family, TRAK-767) isn't offered. */
 const FROM_CREATE = (Object.keys(AWARD_ICON) as AwardType[]).filter(type => type !== 'player_of_match')
 const field = 'w-full rounded-xl border border-line bg-ground px-3 py-2.5 text-[16px] text-ink placeholder-ink-3 outline-none focus-visible:ring-2 focus-visible:ring-primary'
 
@@ -31,7 +32,9 @@ export function GiveAwardForm({ className, onGiven }: { className?: string; onGi
   const [error, setError] = useState<string | null>(null)
   const [giving, setGiving] = useState(false)
 
-  const players = roster.players.filter(p => p.status === 'active' && p.age_group?.trim() === squad && !roster.consentPending.has(p.id))
+  const check = useAwardsBlocked(user?.id, roster.players.map(p => p.id))
+  const blocked = check.data
+  const players = blocked ? roster.players.filter(p => p.status === 'active' && p.age_group?.trim() === squad && !blocked.has(p.id)) : []
   const change = <T,>(set: (value: T) => void) => (value: T) => { set(value); setError(null) }
 
   const give = async () => {
@@ -47,6 +50,8 @@ export function GiveAwardForm({ className, onGiven }: { className?: string; onGi
     toast.success(t('coachTasks:awardGiven'))
     onGiven()
   }
+
+  if (check.isError) return <LoadError onRetry={() => void check.refetch()} retrying={check.isFetching} />
 
   return (
     <div className={className}>
