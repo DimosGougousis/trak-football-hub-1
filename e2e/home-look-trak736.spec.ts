@@ -108,6 +108,10 @@ for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']
     await expect(season.getByRole('link', { name: 'Stats' })).toHaveAttribute('href', '/player/stats')
     await expect(season.locator('dd')).toHaveText(['3', '4', '6', '24'])
     await expect(season.locator('dd').first()).toHaveCSS('font-family', /Big Shoulders/)
+    // TRAK-758's corner rule: one card of even tiles, each 5 px inside it, so 16 − 1 − 5 = 10 px corners.
+    const tiles = season.locator('dl > div')
+    await expect(tiles.first()).toHaveCSS('border-radius', '10px')
+    expect(new Set(await tiles.evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().width)))).size).toBe(1)
 
     // One column, in this order. Polled: each part grows into place as it loads.
     await expect.poll(async () => {
