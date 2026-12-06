@@ -22,6 +22,8 @@ export interface ParentApproval {
   purposes: Record<ConsentPurposeKey, boolean>
   /** consentStatement(first name): exactly what was shown beside Approve. */
   statement: string
+  /** TRAK-768: changing one answer keeps the notice the guardian approved; a new approval uses today's. */
+  noticeVersion?: string
 }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -139,7 +141,7 @@ export async function recordParentApproval(
     p_player_user_id: approval.playerUserId,
     p_relationship: approval.relationship,
     p_purposes: approval.purposes,
-    p_notice_version: CONSENT_NOTICE_VERSION,
+    p_notice_version: approval.noticeVersion ?? CONSENT_NOTICE_VERSION,
     p_consent_text: approval.statement,
   }).abortSignal(signal).retry(false)
   if (error) throw error

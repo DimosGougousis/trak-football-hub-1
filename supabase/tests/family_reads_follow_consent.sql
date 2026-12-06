@@ -87,11 +87,11 @@ INSERT INTO public.matches (id, user_id, position, competition, venue, age_group
   (pg_temp.fr(64), pg_temp.fr(6), 'ST', 'Friendly', 'Away', 'U11', pg_temp.fr(6), 'player'),
   (pg_temp.fr(65), pg_temp.fr(8), 'GK', 'League', 'Home', 'Adult', pg_temp.fr(2), 'coach');
 
--- Consent through the parent's own RPC, the way the app records it.
+-- Consent through the parent's own RPC, the way the app records it, with a yes to awards (TRAK-767).
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.fr_as(pg_temp.fr(5));
-SELECT public.record_parental_consent(pg_temp.fr(3), 'parent', '{"coaching_records":true}'::jsonb, 'synthetic-v1', 'Synthetic disposable consent.');
-SELECT public.record_parental_consent(pg_temp.fr(4), 'parent', '{"coaching_records":true}'::jsonb, 'synthetic-v1', 'Synthetic disposable consent.');
+SELECT public.record_parental_consent(pg_temp.fr(3), 'parent', '{"coaching_records":true,"recognition":true}'::jsonb, 'synthetic-v1', 'Synthetic disposable consent.');
+SELECT public.record_parental_consent(pg_temp.fr(4), 'parent', '{"coaching_records":true,"recognition":true}'::jsonb, 'synthetic-v1', 'Synthetic disposable consent.');
 
 -- ── 1. With consent, the family reads everything (controls) ────────────────
 SELECT pg_temp.fr_as(pg_temp.fr(3));
@@ -156,7 +156,7 @@ SELECT pg_temp.fr_check((SELECT count(*) FROM public.coach_assessments WHERE org
 
 -- ── 4. Consent again brings them back: withdrawal hides, it doesn't delete ──
 SELECT pg_temp.fr_as(pg_temp.fr(5));
-SELECT public.record_parental_consent(pg_temp.fr(3), 'parent', '{"coaching_records":true}'::jsonb, 'synthetic-v1', 'Synthetic disposable consent.');
+SELECT public.record_parental_consent(pg_temp.fr(3), 'parent', '{"coaching_records":true,"recognition":true}'::jsonb, 'synthetic-v1', 'Synthetic disposable consent.');
 SELECT pg_temp.fr_as(pg_temp.fr(3));
 SELECT pg_temp.fr_check(pg_temp.fr_seen(pg_temp.fr(3)) = 'a=1 w=1 mc=1 ms=1',
   '4 CONTROL after the parent approves again, the child reads them again', pg_temp.fr_seen(pg_temp.fr(3)));

@@ -432,15 +432,17 @@ SELECT pg_temp.pc_reset();
 -- Positive controls cover active assessment/manual-feedback and retained award reads.
 -- G7 deliberately removes the deferred player_feedback policies and publisher;
 -- retained rows must be inaccessible even while consent is active.
+-- TRAK-743 AW6: a new academy starts with awards on; this one has it switched off.
+DELETE FROM public.academy_features WHERE organization_id = pg_temp.pc_id(101) AND feature = 'awards';
 SELECT pg_temp.pc_as('authenticated', 1);
 INSERT INTO public.coach_assessments (id, coach_user_id, squad_player_id, organization_id)
 VALUES (pg_temp.pc_id(401), pg_temp.pc_id(1), pg_temp.pc_id(201), pg_temp.pc_id(101));
--- Active consent cannot reopen parked award authoring. Seed retained history
+-- Active consent cannot reopen award authoring where the awards switch is off. Seed retained history
 -- through the trusted role, then resume every application read/consent check.
 SELECT pg_temp.pc_expect_denied(format(
   'INSERT INTO public.recognition_awards (coach_user_id, squad_player_id, organization_id, award_type) VALUES (%L,%L,%L,%L)',
   pg_temp.pc_id(1), pg_temp.pc_id(201), pg_temp.pc_id(101), 'player_of_the_week'),
-  'D3 coach: active consent cannot reopen parked award insert');
+  'D3 coach: active consent cannot reopen award insert where the awards switch is off');
 SELECT pg_temp.pc_reset();
 SELECT pg_temp.pc_as('service_role', 1);
 INSERT INTO public.recognition_awards (id, coach_user_id, squad_player_id, organization_id, award_type)

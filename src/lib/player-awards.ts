@@ -59,3 +59,17 @@ export const usePlayerAwards = (userId: string | undefined) => useQuery({
   queryFn: ({ signal }) => fetchPlayerAwards(userId!, signal),
   enabled: !!userId,
 })
+
+/** TRAK-767: of these squad players, the ones the coach can't give an award to: no consent, no yes to Recognition
+ *  awards from their family, or not on the coach's roster. No data until known, so a screen offers nobody meanwhile. */
+export const useAwardsBlocked = (coachId: string | undefined, ids: string[]) => useQuery({
+  queryKey: ['coach', coachId, 'awards-blocked', [...ids].sort().join(',')],
+  queryFn: async ({ signal }) => {
+    const { data, error } = await supabase.rpc('coach_squad_players_awards_blocked' as never, { p_squad_player_ids: ids } as never)
+      .abortSignal(signal)
+    if (error) throw error
+    if (!Array.isArray(data)) throw new Error('The awards check gave no answer')
+    return new Set(data as string[])
+  },
+  enabled: !!coachId && ids.length > 0,
+})

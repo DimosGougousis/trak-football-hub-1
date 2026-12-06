@@ -48,8 +48,10 @@ INSERT INTO public.profiles(user_id,role,full_name) VALUES
 INSERT INTO public.organizations(id,admin_user_id,name,join_code) VALUES
  (pg_temp.aw(100),pg_temp.aw(1),'Awards On Academy','A744N1'),
  (pg_temp.aw(101),pg_temp.aw(2),'Awards Off Academy','A744F1');
-SELECT pg_temp.aw_check(NOT EXISTS(SELECT 1 FROM public.academy_features WHERE feature='awards'
-  AND organization_id IN (pg_temp.aw(100),pg_temp.aw(101))),'0 a new academy starts without awards');
+SELECT pg_temp.aw_check((SELECT count(*) FROM public.academy_features WHERE feature='awards'
+  AND organization_id IN (pg_temp.aw(100),pg_temp.aw(101)))=2,'0 a new academy starts with awards (TRAK-743 AW6)');
+-- Both switched off here, so section 1 switches one on and the other stays off.
+DELETE FROM public.academy_features WHERE feature='awards' AND organization_id IN (pg_temp.aw(100),pg_temp.aw(101));
 INSERT INTO public.coach_details(user_id,organization_id) VALUES
  (pg_temp.aw(10),pg_temp.aw(100)),(pg_temp.aw(11),pg_temp.aw(100)),(pg_temp.aw(12),pg_temp.aw(101));
 INSERT INTO public.player_details(user_id,date_of_birth) VALUES
@@ -71,12 +73,12 @@ FROM (VALUES (50,10,'vs Synthetic Rovers','match',2,'U16'),(51,10,'Training','tr
              (54,11,'vs Synthetic Albion','match',2,'U16')) v(n,coach,title,kind,days,squad);
 UPDATE public.coach_calendar_events SET status='cancelled', cancel_reason='Pitch closed' WHERE id=pg_temp.aw(53);
 
--- Consent through each guardian's own RPC, the way the app records it.
+-- Consent through each guardian's own RPC, the way the app records it, with a yes to awards (TRAK-767).
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.aw_as(30);
-SELECT public.record_parental_consent(pg_temp.aw(20),'parent','{"coaching_records":true}'::jsonb,'synthetic-v1','Synthetic disposable consent.');
+SELECT public.record_parental_consent(pg_temp.aw(20),'parent','{"coaching_records":true,"recognition":true}'::jsonb,'synthetic-v1','Synthetic disposable consent.');
 SELECT pg_temp.aw_as(31);
-SELECT public.record_parental_consent(pg_temp.aw(21),'parent','{"coaching_records":true}'::jsonb,'synthetic-v1','Synthetic disposable consent.');
+SELECT public.record_parental_consent(pg_temp.aw(21),'parent','{"coaching_records":true,"recognition":true}'::jsonb,'synthetic-v1','Synthetic disposable consent.');
 RESET ROLE;
 
 -- ── 1. The switch ──────────────────────────────────────────────────────────

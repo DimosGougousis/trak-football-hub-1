@@ -10,7 +10,7 @@ import { table, rpc, SUPABASE_URL } from '../../../../tests/msw/supabase'
 /**
  * TRAK-745 (Awards 2/5, index TRAK-743): Create › Give an award, where the academy's awards switch is on. The coach
  * selects a player in their squad and an award (every type but Player of the match), may say why and add a note to the
- * player, then Give award: "Award given" and Create closes. The September screens' addresses lead to Home. Test people
+ * family (TRAK-769), then Give award: "Award given" and Create closes. The September screens' addresses lead to Home. Test people
  * are named after footballers.
  */
 
@@ -19,11 +19,13 @@ let n = 0
 let COACH = { id: 'coach-745' }
 let awardsOn: boolean
 let given: Record<string, unknown>[]
+let blocked: string[] | null
 
 beforeEach(() => {
   COACH = { id: `coach-745-${++n}` }
   signInAs(COACH)
   awardsOn = true
+  blocked = ['sp-2']
   given = []
   server.use(
     table('profiles', [{ id: 'p', user_id: COACH.id, role: 'coach', full_name: 'Otto Rehhagel', invite_code: 'ABCD' }]),
@@ -36,6 +38,9 @@ beforeEach(() => {
       { id: 'sp-4', coach_user_id: COACH.id, player_name: 'Theodoros Zagorakis', age_group: 'U16', status: 'active', linked_player_id: 'u-4' },
     ]),
     rpc('coach_squad_players_consent_pending', () => ['sp-2']),
+    // TRAK-767: the database's answer for who can't get an award; a player waiting for consent is among them.
+    http.post(`${SUPABASE_URL}/rest/v1/rpc/coach_squad_players_awards_blocked`, () =>
+      blocked ? HttpResponse.json(blocked) : HttpResponse.json({ message: 'Server error' }, { status: 500 })),
     rpc('feature_on', ({ p_feature }) => p_feature === 'events' || (p_feature === 'awards' && awardsOn)),
     http.post(`${SUPABASE_URL}/rest/v1/recognition_awards`, async ({ request }) => {
       given.push(await request.json() as Record<string, unknown>)
@@ -75,7 +80,7 @@ describe('TRAK-745: Give an award from Create', { timeout: 20_000 }, () => {
     await select('Player', 'Theodoros Zagorakis')
     await select('Award', name)
     await userEvent.type(screen.getByRole('textbox', { name: 'Why it was given' }), 'Three clean sheets in a row')
-    await userEvent.type(screen.getByRole('textbox', { name: 'A note to the player' }), 'Keep leading the back line')
+    await userEvent.type(screen.getByRole('textbox', { name: 'A note to the family' }), 'Keep leading the back line')
     await userEvent.click(screen.getByRole('button', { name: 'Give award' }))
     await waitFor(() => expect(given).toEqual([{ coach_user_id: COACH.id, coach_name_snapshot: 'Otto Rehhagel', squad_player_id: 'sp-4',
       award_type: type, awarded_for: 'Three clean sheets in a row', note: 'Keep leading the back line' }]))
@@ -91,6 +96,20 @@ describe('TRAK-745: Give an award from Create', { timeout: 20_000 }, () => {
     await userEvent.keyboard('{Escape}')
     await userEvent.click(screen.getByRole('combobox', { name: 'Player' }))
     expect((await screen.findAllByRole('option')).map(o => o.textContent)).toEqual(['Angelos Charisteas', 'Theodoros Zagorakis'])
+  })
+
+  it('TRAK-767: doesn\'t offer a player whose family hasn\'t said yes to awards', async () => {
+    blocked = ['sp-2', 'sp-1']
+    await openGiveAward()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Player' }))
+    expect((await screen.findAllByRole('option')).map(o => o.textContent)).toEqual(['Theodoros Zagorakis'])
+  })
+
+  it('TRAK-767: says so when it can\'t check who can get an award, and offers nobody', async () => {
+    blocked = null
+    await userEvent.click(await within(await openMenu()).findByRole('menuitem', { name: 'Give an award' }))
+    expect(await screen.findByText('Couldn\'t connect', {}, { timeout: 8000 })).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Player' })).toBeNull()
   })
 
   it('asks for a player first, and leaves why and the note out when empty', async () => {
