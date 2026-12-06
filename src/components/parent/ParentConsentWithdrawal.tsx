@@ -3,7 +3,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useParentChildren } from '@/contexts/ParentChildrenContext'
 import { Button } from '@/components/ui/button'
 import { Button as ArcButton } from '@/components/arc/button/button'
-import { consentRequest, guardianConsentApplies, hasOwnConsent, withdrawOwnConsent } from '@/lib/parent-consent-withdrawal'
+import { Switch } from '@/components/arc/switch/switch'
+import { consentRequest, guardianConsentApplies, ownConsent, withdrawOwnConsent, type OwnConsent } from '@/lib/parent-consent-withdrawal'
+import { recordParentApproval } from '@/lib/parent-consent'
+import { CONSENT_PURPOSES, withChild, type ConsentPurposeKey } from '@/lib/consent'
+
+const AWARDS = CONSENT_PURPOSES.find(purpose => purpose.key === 'recognition')!
 
 type State = 'hidden' | 'loading' | 'active' | 'confirm' | 'writing' | 'none' | 'done' | 'read-error' | 'write-error'
 
@@ -28,6 +33,8 @@ function ChildConsent({ parentId, childId, childName, look }: { parentId: string
   const cache = useQueryClient()
   const c = consentSkin(look)
   const [state, setState] = useState<State>('loading')
+  const [own, setOwn] = useState<OwnConsent | null>(null)
+  const [awards, setAwards] = useState<'idle' | 'saving' | 'error'>('idle')
   const current = useRef<AbortController | null>(null)
   const mounted = useRef(false)
   const writing = useRef(false)
@@ -37,10 +44,11 @@ function ChildConsent({ parentId, childId, childName, look }: { parentId: string
     current.current = request
     setState('loading')
     try {
-      const active = await consentRequest(request, () => hasOwnConsent(parentId, childId, request.signal))
+      const found = await consentRequest(request, () => ownConsent(parentId, childId, request.signal))
+      const active = found !== null
       // TRAK-177: no line for a child who gives their own consent (at or over the academy's age).
       const applies = active || await guardianConsentApplies(parentId, childId, request.signal).catch(() => true)
-      if (mounted.current && current.current === request) setState(active ? 'active' : applies ? 'none' : 'hidden')
+      if (mounted.current && current.current === request) { setOwn(found); setState(active ? 'active' : applies ? 'none' : 'hidden') }
     } catch {
       if (mounted.current && current.current === request) setState('read-error')
     }
@@ -51,6 +59,29 @@ function ChildConsent({ parentId, childId, childName, look }: { parentId: string
     void read()
     return () => { mounted.current = false; current.current?.abort() }
   }, [read])
+
+  // TRAK-768: the same approval again (notice, wording, relationship) with only the awards answer changed. The database
+  // closes the standing approval and keeps it; nothing is edited.
+  const answer = async (yes: boolean) => {
+    const again = own?.again
+    if (!again || writing.current) return
+    writing.current = true
+    setAwards('saving')
+    const purposes = { ...again.purposes, coaching_records: true, recognition: yes } as Record<ConsentPurposeKey, boolean>
+    const request = new AbortController()
+    try {
+      await consentRequest(request, () => recordParentApproval(parentId, { playerUserId: childId, relationship: again.relationship,
+        purposes, statement: again.text, noticeVersion: again.noticeVersion }, request.signal))
+      if (mounted.current) { setOwn({ awards: yes, again: { ...again, purposes } }); setAwards('idle') }
+    } catch {
+      // A lost response can still have saved: read the answer the database holds.
+      if (mounted.current) { setAwards('error'); void read() }
+    } finally {
+      writing.current = false
+      // Home's Recognition and the bell read this child's awards again.
+      void cache.invalidateQueries({ queryKey: ['parent', parentId, childId] })
+    }
+  }
 
   const withdraw = async () => {
     if (writing.current || state !== 'confirm') return
@@ -82,6 +113,14 @@ function ChildConsent({ parentId, childId, childName, look }: { parentId: string
     {state === 'loading' && <p role="status" className={c.quiet}>Checking consent…</p>}
     {state === 'active' && <>
       <p className={c.quiet}>You have an active approval for this child.</p>
+      {own?.again && <div className="grid gap-1">
+        <div className="flex items-center justify-between gap-3">
+          <p id={`awards-${childId}`} className={c.text}>{AWARDS.label}</p>
+          <Switch aria-labelledby={`awards-${childId}`} checked={own.awards} disabled={awards === 'saving'} onCheckedChange={yes => { void answer(yes) }} />
+        </div>
+        <p className={c.quiet}>{withChild(AWARDS.detail, childName.split(' ')[0])}</p>
+        {awards === 'error' && <p role="alert" className={c.text}>Couldn't save your answer. Check your connection and try again.</p>}
+      </div>}
       {c.one(<ConsentButton look={look} className="min-h-11 h-auto whitespace-normal" onClick={() => setState('confirm')}>Withdraw consent for {childName}</ConsentButton>)}
     </>}
     {(state === 'confirm' || state === 'writing') && <>
