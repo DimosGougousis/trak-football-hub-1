@@ -7,7 +7,8 @@ import type { Database } from '@/integrations/supabase/types'
 // Keep this narrow adapter local; runtime responses are validated below.
 type WithdrawalDatabase = Database & { public: {
   Tables: { parental_consents: {
-    Row: { id: string; parent_user_id: string; player_user_id: string; withdrawn_at: string | null }
+    Row: { id: string; parent_user_id: string; player_user_id: string; withdrawn_at: string | null
+      relationship_declared: string; purposes: unknown; notice_version: string; consent_text: string }
     Insert: never
     Update: never
     Relationships: []
@@ -37,17 +38,35 @@ async function parentAccount(parentId: string, signal: AbortSignal) {
   return account.client as unknown as SupabaseClient<WithdrawalDatabase>
 }
 
-/** Own approval only: another guardian's approval is a separate record. */
-export async function hasOwnConsent(parentId: string, childId: string, signal: AbortSignal): Promise<boolean> {
+/** TRAK-768: this guardian's active approval. `awards` is its Recognition awards answer; no answer saved is false.
+ *  `again` is what record_parental_consent needs to save the same approval with another answer, when the row has it. */
+export type OwnConsent = {
+  awards: boolean
+  again: { relationship: 'parent' | 'legal_guardian'; purposes: Record<string, unknown>; noticeVersion: string; text: string } | null
+}
+
+/** Own approval only: another guardian's approval is a separate record. Null when there is none. */
+export async function ownConsent(parentId: string, childId: string, signal: AbortSignal): Promise<OwnConsent | null> {
   const client = await parentAccount(parentId, signal)
-  const { data, error } = await client.from('parental_consents').select('id')
+  const { data, error } = await client.from('parental_consents').select('id, relationship_declared, purposes, notice_version, consent_text')
     .eq('parent_user_id', parentId).eq('player_user_id', childId).is('withdrawn_at', null)
     .abortSignal(signal).retry(false)
   if (error) throw error
   if (!Array.isArray(data) || data.some(row => !row || typeof row.id !== 'string' || !uuid.test(row.id))) {
     throw new Error('Unconfirmed consent status')
   }
-  return data.length > 0
+  const row = data[0]
+  if (!row) return null
+  const purposes = row.purposes && typeof row.purposes === 'object' ? row.purposes as Record<string, unknown> : null
+  const relationship = row.relationship_declared
+  const complete = purposes && (relationship === 'parent' || relationship === 'legal_guardian')
+    && typeof row.notice_version === 'string' && typeof row.consent_text === 'string'
+  return { awards: purposes?.recognition === true,
+    again: complete ? { relationship, purposes, noticeVersion: row.notice_version, text: row.consent_text } : null }
+}
+
+export async function hasOwnConsent(parentId: string, childId: string, signal: AbortSignal): Promise<boolean> {
+  return (await ownConsent(parentId, childId, signal)) !== null
 }
 
 /** TRAK-177: false only for a child at or over their academy's consent age, who
