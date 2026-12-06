@@ -48,7 +48,7 @@ INSERT INTO public.profiles(user_id,role,full_name) VALUES
  (pg_temp.ay(30),'parent','Traianos Dellas'),(pg_temp.ay(31),'parent','Antonios Nikopolidis'),
  (pg_temp.ay(32),'parent','Vasilios Tsiartas');
 INSERT INTO public.organizations(id,admin_user_id,name,join_code) VALUES (pg_temp.ay(100),pg_temp.ay(1),'Yes Academy','A767Y1');
-INSERT INTO public.academy_features(organization_id,feature) VALUES (pg_temp.ay(100),'awards');
+INSERT INTO public.academy_features(organization_id,feature) VALUES (pg_temp.ay(100),'awards') ON CONFLICT DO NOTHING;
 INSERT INTO public.coach_details(user_id,organization_id) VALUES (pg_temp.ay(10),pg_temp.ay(100));
 INSERT INTO public.player_details(user_id,date_of_birth) VALUES
  (pg_temp.ay(20),current_date - interval '15 years'),(pg_temp.ay(21),current_date - interval '15 years'),

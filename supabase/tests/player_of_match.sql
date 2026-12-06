@@ -36,7 +36,7 @@ INSERT INTO public.profiles(user_id,role,full_name) VALUES
  (pg_temp.pm(1),'club','Vasilis Tsiartas'),(pg_temp.pm(10),'coach','Otto Rehhagel'),
  (pg_temp.pm(20),'player','Theodoros Zagorakis'),(pg_temp.pm(21),'player','Angelos Charisteas'),(pg_temp.pm(22),'player','Giorgos Karagounis');
 INSERT INTO public.organizations(id,admin_user_id,name,join_code) VALUES (pg_temp.pm(100),pg_temp.pm(1),'Player of the Match Academy','P746N1');
-INSERT INTO public.academy_features(organization_id,feature) VALUES (pg_temp.pm(100),'awards');
+INSERT INTO public.academy_features(organization_id,feature) VALUES (pg_temp.pm(100),'awards') ON CONFLICT DO NOTHING;
 INSERT INTO public.coach_details(user_id,organization_id) VALUES (pg_temp.pm(10),pg_temp.pm(100));
 INSERT INTO public.player_details(user_id,date_of_birth) VALUES
  (pg_temp.pm(20),current_date - interval '20 years'),(pg_temp.pm(21),current_date - interval '20 years'),

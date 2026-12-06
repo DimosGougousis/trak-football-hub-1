@@ -103,7 +103,7 @@ SET LOCAL ROLE authenticated;
 -- Coach A, academy switched on: own events can be created, edited and deleted.
 SELECT pg_temp.e81actor(10);
 SELECT pg_temp.e81check(public.feature_on('events'),'On: feature_on is true for coach A');
-SELECT pg_temp.e81check(NOT public.feature_on('awards'),'On: an unknown feature is off');
+SELECT pg_temp.e81check(NOT public.feature_on('no_such_feature'),'On: an unknown feature is off');
 SELECT pg_temp.e81allowed(pg_temp.e81insert(10,520),'On: coach A creates an event',1);
 SELECT pg_temp.e81allowed(format('UPDATE public.coach_calendar_events SET title=%L WHERE id=%L','Edited by A',pg_temp.e81id(500)),'On: coach A edits own event',1);
 SELECT pg_temp.e81allowed(format('DELETE FROM public.coach_calendar_events WHERE id=%L',pg_temp.e81id(520)),'On: coach A deletes own event',1);
