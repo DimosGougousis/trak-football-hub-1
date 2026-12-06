@@ -263,7 +263,9 @@ export function WorkingOn() {
   </Section>
 }
 
-/** Matches played, goals, assists and trainings attended, in kit lettering. */
+/** Matches played, goals, assists and trainings attended, in kit lettering: one card of four even tiles, each count
+ *  centred. The tiles sit 5 px inside the card, so their corner follows it (TRAK-758 corner rule: 16 − 1 − 5 = 10,
+ *  --radius-menu-item's sum); two to a row on a phone, where "Προπονήσεις" doesn't fit a quarter. */
 export function YourSeason({ childId }: { childId: string }) {
   const { t } = useTranslation()
   const matches = usePlayerMatches(childId)
@@ -280,7 +282,8 @@ export function YourSeason({ childId }: { childId: string }) {
       const c = seasonTotals(matches)
       const counts: [string, number][] = [[t('nav:matches'), c.played], [t('common:goals'), c.goals], [t('common:assists'), c.assists],
         [t('nav:trainings'), training?.attended ?? 0]]
-      return <dl className="m-0 grid grid-cols-4 gap-3">{counts.map(([label, value]) => <div key={label} className="flex flex-col-reverse gap-1">
+      return <dl className={`m-0 grid grid-cols-2 gap-[5px] p-[5px] tablet:grid-cols-4 ${card}`}>{counts.map(([label, value]) =>
+        <div key={label} className="flex flex-col-reverse items-center gap-1 rounded-[var(--radius-menu-item)] bg-raised px-3 py-4 text-center">
         <dt className="text-sm text-ink-3">{label}</dt>
         <dd data-figure="" className="m-0 font-kit text-[40px] leading-none text-ink">{value}</dd>
       </div>)}</dl>

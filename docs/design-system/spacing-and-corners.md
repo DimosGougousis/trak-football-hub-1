@@ -55,6 +55,7 @@ One-off places (TRAK-761):
 | Season plan › formation › View (Pitch / List) | 12 / 2 / 2 | 8 px (`rounded-sm`) |
 | Drill card bookmark (Drill Library, club drills) | 16 / 1 / 5; on a tablet 16 / 1 / 7 | 10 px (`rounded-[10px]`); 8 px (`tablet:rounded-sm`) |
 | Row links in a list (player Matches, family Events, previous matches): the focus ring | 16 / 1 / 0 | 15 px (`rounded-2xl-inset`: Next-gen 7, Hellenic and Gold 9) |
+| Player Home › Your season: the four count tiles | 16 / 1 / 5 | 10 px (`rounded-[var(--radius-menu-item)]`: Next-gen 4, Hellenic and Gold 5) |
 
 - A corner worked out by this rule may be written as `rounded-[Npx]`, with the sum in a comment beside it. It is
   the one exception to "no one-off sizes".
