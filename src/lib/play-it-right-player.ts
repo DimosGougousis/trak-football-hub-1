@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/integrations/supabase/client'
 import { differenceInCalendarWeeks } from 'date-fns'
 import { MOMENTS, PARTS, type Moment, type Part } from '@/lib/library/play-it-right'
 
@@ -51,18 +53,33 @@ export function nextAfter(run: Moment[], moment: Moment, played: ReadonlySet<str
   return run.slice(at + 1).find(m => !played.has(m.id)) ?? null
 }
 
-/** TRAK-777: the moments played on this visit, by account. Kept on the account in TRAK-778; never sent to a coach. */
+/** TRAK-777: the moments played on this visit, by account, shown at once while TRAK-778 saves them. */
 const playedBy = new Map<string, ReadonlySet<string>>()
 const listeners = new Set<() => void>()
 const NONE: ReadonlySet<string> = new Set()
 function subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } }
 
+/** TRAK-778: the moments the player has played, from their account (only they can read it), with this visit's. A
+ *  moment played is saved once, quietly; if saving fails it still counts on this visit. No call and no score is sent. */
 export function usePlayed(userId: string | undefined) {
-  const played = useSyncExternalStore(subscribe, () => (userId && playedBy.get(userId)) || NONE)
+  const saved = useQuery({
+    queryKey: ['play-it-right-played', userId],
+    enabled: !!userId,
+    staleTime: 60_000,
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase.from('play_it_right_played').select('moment_id').abortSignal(signal)
+      if (error) throw error
+      return data.map(r => r.moment_id)
+    },
+  })
+  const visit = useSyncExternalStore(subscribe, () => (userId && playedBy.get(userId)) || NONE)
+  const played = useMemo<ReadonlySet<string>>(() => new Set([...(saved.data ?? []), ...visit]), [saved.data, visit])
   const markPlayed = (momentId: string) => {
     if (!userId || played.has(momentId)) return
-    playedBy.set(userId, new Set([...played, momentId]))
+    playedBy.set(userId, new Set([...visit, momentId]))
     listeners.forEach(l => l())
+    void supabase.from('play_it_right_played').upsert({ moment_id: momentId }, { onConflict: 'user_id,moment_id', ignoreDuplicates: true })
+      .then(({ error }) => { if (error) console.warn('Play It Right: a moment played was not saved', error.message) })
   }
   return { played, markPlayed }
 }
