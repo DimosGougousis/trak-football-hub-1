@@ -15,7 +15,7 @@ import { ParentConsentWatcher } from "@/components/parent/ParentConsentWatcher";
 import { CoachLayout } from "@/components/coach/CoachLayout";
 import { FamilyFrame } from "@/components/trak/FamilyFrame";
 import { PlayerSection } from "@/components/player/PlayerFrame";
-import { OldEventLink, OldPlayerLink, OldReportLink } from "@/components/player/OldPlayerLink";
+import { OldEventLink, OldPlayerLink, OldReportLink, OldTrainingsLink } from "@/components/player/OldPlayerLink";
 import { CoachFrame } from "@/components/coach/CoachFrame";
 import { OldLog } from "@/components/coach/OldLog";
 import { COACH_HOW_PATH } from "@/lib/coach-places";
@@ -209,7 +209,7 @@ const App = () => (
             <Route path="/player/evolution" element={<Navigate to="/player/profile" replace />} />
             <Route path="/player/feedback/:assessmentId" element={<RouteGuard allowedRole="player"><PlayerFeedback /></RouteGuard>} />
             <Route path="/player/report/:evaluationId" element={<RouteGuard allowedRole="player"><OldReportLink><FamilyReport as="player" /></OldReportLink></RouteGuard>} />
-            <Route path="/player/trainings" element={<RouteGuard allowedRole="player"><OldPlayerLink to="/player/events"><TrainingsPage role="player" /></OldPlayerLink></RouteGuard>} />
+            <Route path="/player/trainings" element={<RouteGuard allowedRole="player"><OldTrainingsLink><TrainingsPage role="player" /></OldTrainingsLink></RouteGuard>} />
             </Route>
 
             {/* Coach routes. TRAK-259: inside the coach's frame (the sidebar on a laptop, the glass tab bar on a phone).

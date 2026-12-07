@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { Navigate, useParams, type Params } from 'react-router-dom'
+import { Navigate, useParams, useSearchParams, type Params } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useFeatureState } from '@/components/trak/parked'
 import { usePlayerMatches } from '@/lib/player-matches'
+import { PLAY_IT_RIGHT } from '@/lib/play-it-right-player'
 
 /* TRAK-708 step 1 (Player frame 14/14, index TRAK-690): with the academy's player_frame switch on, a player's old
    address lands in its new place in the frame, so the app's own old links, bookmarks and home-screen icons keep
@@ -32,6 +33,16 @@ export function OldEventLink({ children }: { children: ReactNode }) {
   return <OldPlayerLink to={({ id = '' }) => decided
     ? `/player/${matches.data?.some(m => m.event_id === id) ? 'matches' : 'events'}/${encodeURIComponent(id)}`
     : null}>{children}</OldPlayerLink>
+}
+
+/** TRAK-779 (Stats and Development 6/6, index TRAK-773): /player/trainings?page=play-it-right, the old player Play It
+ *  Right, opens Development › Play It Right with the player look on. The rest of the old Trainings page, and Play It Right
+ *  without the look (there's no Play It Right tab then), land in Events as before. Nothing until the look's switch answers. */
+export function OldTrainingsLink({ children }: { children: ReactNode }) {
+  const look = useFeatureState('player_look')
+  const [params] = useSearchParams()
+  const playItRight = params.get('page') === 'play-it-right'
+  return <OldPlayerLink to={() => playItRight && !look.known ? null : playItRight && look.on ? PLAY_IT_RIGHT : '/player/events'}>{children}</OldPlayerLink>
 }
 
 /** /player/report/<id>: with the player look on, that report's Full report (TRAK-764); without it, the report over
