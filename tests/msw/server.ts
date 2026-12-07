@@ -12,4 +12,6 @@ export const server = setupServer(...authHandlers(), consentBatchFromSingle(), t
   // TRAK-638: Training › Drills asks for the academy's club drills; none unless a test says so.
   table('club_drills', []),
   // TRAK-681 fix 11: every signed-in page reads what the person has seen from their account (none), and saves marks.
-  table('user_seen_marks', []), http.post(`${SUPABASE_URL}/rest/v1/user_seen_marks`, () => new HttpResponse(null, { status: 201 })))
+  table('user_seen_marks', []), http.post(`${SUPABASE_URL}/rest/v1/user_seen_marks`, () => new HttpResponse(null, { status: 201 })),
+  // TRAK-778: Play It Right reads the moments the player has played (none) and saves each one played.
+  table('play_it_right_played', []), http.post(`${SUPABASE_URL}/rest/v1/play_it_right_played`, () => new HttpResponse(null, { status: 201 })))

@@ -1457,6 +1457,24 @@ export type Database = {
         }
         Relationships: []
       }
+      play_it_right_played: {
+        Row: {
+          moment_id: string
+          played_at: string
+          user_id: string
+        }
+        Insert: {
+          moment_id: string
+          played_at?: string
+          user_id?: string
+        }
+        Update: {
+          moment_id?: string
+          played_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       player_details: {
         Row: {
           age_group: string | null
