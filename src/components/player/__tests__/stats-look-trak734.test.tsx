@@ -68,7 +68,7 @@ describe('TRAK-734: the strip', () => {
 })
 
 describe('TRAK-734: Stats with the look on', () => {
-  it('the tiles, Your jobs with the strip and its key, then trainings and objectives; no table and no ladder', async () => {
+  it('the tiles, Your jobs with the strip and its key, then trainings; no table and no ladder', async () => {
     backend()
     renderApp('/player/stats')
     const yours = await jobs()
@@ -92,7 +92,8 @@ describe('TRAK-734: Stats with the look on', () => {
     expect(within(yours).getByText('Went beyond what we asked').parentElement).toHaveTextContent('Went beyond what we asked2')
 
     expect(tile('Trainings attended')).toHaveTextContent('5of 6')
-    expect(tile('Objectives on track')).toHaveTextContent('1of 2')
+    // TRAK-774: Objectives on track left Stats for Development.
+    expect(screen.queryByText('Objectives on track')).toBeNull()
 
     expect(screen.queryByRole('region', { name: 'Match by match' })).toBeNull()
     expect(screen.queryByRole('table')).toBeNull()

@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { DidJob } from '@/lib/games/evaluation'
 import type { Attendance } from '@/components/player/SeasonSoFar'
-import type { MyObjective } from '@/lib/my-season'
 import { jobStrip, matchCounts, matchDay, matchTitle, seasonTotals, type PlayerMatch } from '@/lib/player-matches'
 import { useTranslation } from '@/lib/i18n'
 
@@ -9,7 +8,7 @@ import { useTranslation } from '@/lib/i18n'
    anyone. Four tiles in kit lettering (Matches played of the squad's, Starts, Goals, Assists); Your jobs: Match jobs
    done of the matches played, one square per match played (oldest on the left, each opening its match's pop-up), the
    key, and Went beyond what we asked (TRAK-702's three counts, which left Matches in slice 7); then Trainings attended
-   and Objectives on track. Left out: the match-by-match table (the strip and Matches cover it), the level ladder (in
+   and Objectives on track (left for Development in TRAK-774). Left out: the match-by-match table (the strip and Matches cover it), the level ladder (in
    Reports), awards and minutes (L8). One column at every size, as the other player tabs (TRAK-752, TRAK-754). Reads:
    TRAK-705's and the season plan, all read elsewhere already. */
 
@@ -60,13 +59,11 @@ export function YourJobs({ matches }: { matches: PlayerMatch[] }) {
   </div>
 }
 
-/** Trainings attended of the counted ones and Objectives on track of the open ones; a row shows once it has any. */
-export function StatRows({ training, objectives }: { training: Attendance; objectives: MyObjective[] }) {
+/** Trainings attended of the counted ones, once any counts. Objectives on track left for Development (TRAK-774). */
+export function StatRows({ training }: { training: Attendance }) {
   const { t } = useTranslation()
-  const open = objectives.filter(o => o.status !== 'met')
   const rows: [string, number, number][] = []
   if (training?.total) rows.push([t('common:trainingsAttended'), training.attended, training.total])
-  if (open.length) rows.push([t('common:objectivesOnTrack'), open.filter(o => o.current === 'on_track').length, open.length])
   if (!rows.length) return null
   return <dl className={`${card} m-0 divide-y divide-line`}>{rows.map(([label, value, of]) =>
     <div key={label} className="flex items-center justify-between gap-3 px-5 py-4 laptop:px-6">
