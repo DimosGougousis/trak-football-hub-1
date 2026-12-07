@@ -3,13 +3,17 @@ import { GlassSegmented } from '@/components/arc/glass-segmented/glass-segmented
 import { useTranslation } from '@/lib/i18n'
 
 /* TRAK-700 (Player frame 7/14): Development's two sub-tabs, Reports and Objectives (development.js's subtabs()), each
-   at its own address. The coach's Squad views are the same control. */
-export function DevelopmentTabs({ active }: { active: 'reports' | 'objectives' }) {
+   at its own address. The coach's Squad views are the same control.
+   TRAK-775 (Stats and Development 2/6, index TRAK-773): with the player look on, "what do I do next?" comes first:
+   Objectives, then Reports (Play It Right joins between them in step 3). */
+export function DevelopmentTabs({ active, look = false }: { active: 'reports' | 'objectives'; look?: boolean }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const reports = { value: 'reports', label: t('common:reports') }
+  const objectives = { value: 'objectives', label: t('common:objectives') }
   return <div className="arc w-full tablet:w-[440px]">
     <GlassSegmented label={t('nav:development')} value={active} fullWidth
       onValueChange={tab => navigate(`/player/development/${tab}`, { replace: true })}
-      options={[{ value: 'reports', label: t('common:reports') }, { value: 'objectives', label: t('common:objectives') }]} />
+      options={look ? [objectives, reports] : [reports, objectives]} />
   </div>
 }

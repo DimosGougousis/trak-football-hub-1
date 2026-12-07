@@ -4,6 +4,7 @@
  * five steps. This season: a column per report, oldest on the left, its height the band's step and its colour the
  * band's, its word and month; the next report as a dashed outline; the band key as one line. Reports newest first with
  * name, date, New and Updated. No report yet: Reports' empty line only. Switch off: TRAK-700's tests. Footballers.
+ * TRAK-775: the level and the columns moved to Stats (TRAK-774); their helpers are still tested here.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, within } from '@testing-library/react'
@@ -12,7 +13,6 @@ import { signInAs } from '../../../../tests/support/session'
 import { server } from '../../../../tests/msw/server'
 import { table, rpc, rpcRows } from '../../../../tests/msw/supabase'
 import { markOpened } from '@/lib/games/news'
-import { nextEvaluation, type MySeason } from '@/lib/my-season'
 import { levelOf, seasonColumns, type FamilyReport, type PlayerReport, type ReportAssessment } from '@/lib/player-report'
 
 /** The six areas all at one score: 5 is Steady, 7 Good, 3 Developing. */
@@ -80,23 +80,12 @@ describe('TRAK-732: the level line and the columns', () => {
 })
 
 describe('TRAK-732: Reports in the player look', () => {
-  it('Your level, This season with its columns, the next and the key, then Reports with New and Updated', async () => {
+  // TRAK-775: Your level and This season moved to Stats (TRAK-774); Reports is the list alone.
+  it('Reports with New and Updated, and no level or columns', async () => {
     renderApp('/player/development/reports')
-    const level = await screen.findByRole('region', { name: 'Your level' }, { timeout: 8000 })
-    expect(within(level).getByText('Good')).toHaveClass('font-kit')
-    expect(within(level).getByText('Up from Steady in October')).toBeInTheDocument()
-    expect(level.querySelectorAll('[data-filled]')).toHaveLength(4)
-
-    const season = await screen.findByRole('list', { name: 'This season' }, { timeout: 8000 })
-    const columns = within(season).getAllByRole('listitem').map(li => li.getAttribute('aria-label'))
-    const next = nextEvaluation(PLAN as unknown as MySeason)
-    expect(columns.slice(0, 3)).toEqual(['Sep: Steady', 'Oct: Steady', 'Nov: Good'])
-    expect(columns.length).toBe(next ? 4 : 3)
-    expect(season.querySelectorAll('[data-step]')[2]).toHaveStyle({ height: '80%' })
-    expect(within(screen.getByRole('list', { name: 'Bands' })).getAllByRole('listitem').map(li => li.textContent))
-      .toEqual(['Exceptional', 'Good', 'Steady', 'Developing', 'Difficult'])
-
-    const list = screen.getByRole('list', { name: 'Reports' })
+    const list = await screen.findByRole('list', { name: 'Reports' }, { timeout: 8000 })
+    expect(screen.queryByRole('region', { name: 'Your level' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'This season' })).toBeNull()
     const rows = within(list).getAllByRole('link')
     expect(rows.map(r => r.getAttribute('aria-label'))).toEqual(['November report', 'October report', 'September report'])
     expect(rows[0]).toHaveTextContent('Sun 29 Nov')

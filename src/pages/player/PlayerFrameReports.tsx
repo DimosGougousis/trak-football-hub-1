@@ -22,9 +22,8 @@ import { BANDS } from '@/lib/types'
 import { useTranslation } from '@/lib/i18n'
 import { useSeenMarks } from '@/lib/seen-marks'
 import { useFeatureState } from '@/components/trak/parked'
-import { ReportRowsLook, SeasonColumns, YourLevel } from '@/components/player/ReportsLook'
+import { ReportRowsLook } from '@/components/player/ReportsLook'
 import { ReportPage, ReportStory, StoryScreen } from '@/components/player/ReportStory'
-import { nextEvaluation, useMySeason } from '@/lib/my-season'
 
 /* TRAK-700 (Player frame 7/14, index TRAK-690; Imad, 2 Dec): Development › Reports in the player frame, from
    development.js (subtabs, assessmentsPage, assessmentModal, bandLadder). Development opens here, with the Reports |
@@ -34,7 +33,8 @@ import { nextEvaluation, useMySeason } from '@/lib/my-season'
    its overall band and the change from the report before, the six bands, the coach's message, its objectives with their
    answers, and a link to Objectives. Structure only (R1); bands as CategoryBar, never pills. Switch off: Home, and
    /player/report/<id> stays today's page. TRAK-732: with player_look on, the look's list (ReportsLook).
-   TRAK-764: with the look on, a phone's report opens as a story over the whole screen (StoryScreen), not in the sheet. */
+   TRAK-764: with the look on, a phone's report opens as a story over the whole screen (StoryScreen), not in the sheet.
+   TRAK-775: with the look on, Reports is the list alone: Your level and This season moved to Stats (TRAK-774). */
 
 const LIST = '/player/development/reports'
 const rows = 'm-0 list-none divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface p-0'
@@ -151,19 +151,13 @@ export default function PlayerFrameReports() {
   const shown = id ? reports.data?.find(r => r.evaluation_id === id) : undefined
   const lookState = useFeatureState('player_look')
   const look = lookState.on
-  const season = useMySeason(undefined, look)
   const close = useCloseReport()
   if (!user) return null
-  const rated = (data: FamilyReport[]) => data.some(r => ratingsOn(r.report, r.report.report_day))
 
   return <MobileShell width={wide && !look ? 'wide' : 'page'}>
     {look ? <div className="arc grid gap-6 pb-4 laptop:gap-8">
-      {/* TRAK-732: Your level, This season, then Reports, in one column (TRAK-752). No report yet: Reports' empty line only. */}
-      <DevelopmentTabs active="reports" />
-      {reports.data && rated(reports.data) && <YourLevel reports={reports.data} />}
-      {reports.data && rated(reports.data) && <Section label={t('common:thisSeason')} read={reports} empty="">
-        {data => <SeasonColumns reports={data} next={season.data ? nextEvaluation(season.data) : null} />}
-      </Section>}
+      {/* TRAK-775: the reports alone, in one column (TRAK-752); the level is on Stats (TRAK-774). */}
+      <DevelopmentTabs active="reports" look />
       <Section label={t('common:reports')} read={reports} what={t('common:yourReports')} empty={t('common:noReportYet')}>
         {data => <ReportRowsLook reports={data} list={LIST} tagOf={r => tagOf(user.id, r)} />}
       </Section>
