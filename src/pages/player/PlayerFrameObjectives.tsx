@@ -115,7 +115,7 @@ export default function PlayerFrameObjectives() {
   return <MobileShell width={wide && !look ? 'wide' : 'page'}>
     {look ? <div className="arc grid gap-6 pb-4 laptop:gap-8">
       {/* TRAK-731: Yours, The squad, then Done this season, in one column (TRAK-752). */}
-      <DevelopmentTabs active="objectives" />
+      <DevelopmentTabs active="objectives" look />
       <Section label={t('common:yours')} read={season} what={t('common:yourSeason')}
         empty={plan === null ? t('common:seasonNotShared') : t('common:noOpenObjectives')} isEmpty={() => !open.length}>
         {() => <div className="grid gap-3">{open.map(o => <ObjectiveCard key={o.id} objective={o} to={`${LIST}/${encodeURIComponent(o.id)}`} />)}</div>}

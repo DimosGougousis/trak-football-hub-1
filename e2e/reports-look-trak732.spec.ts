@@ -4,7 +4,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 // browser on a phone (390×844) and a laptop (1440×900): Your level (the band in kit lettering, "Up from Steady in
 // October", five steps), This season (a column per report, oldest first, the band key), Reports newest first with New;
 // a row opens its report. One column at both sizes (TRAK-752). Switch off: TRAK-700's spec. Production build, synthetic
-// intercepted backend. Footballers' names.
+// intercepted backend. Footballers' names. TRAK-775: Your level and This season moved to Stats; Reports is the list.
 const PLAYER = '97732000-0000-4000-8000-000000000001'
 const ORIGIN = 'http://127.0.0.1:4189'
 const SEASON = [{
@@ -77,27 +77,14 @@ async function open(page: Page, context: BrowserContext, width: number, height: 
 }
 
 for (const [width, height, label] of [[390, 844, 'phone'], [1440, 900, 'laptop']] as const) {
-  test(`${label}: Your level, This season, Reports; a row opens its report`, async ({ page, context }, info) => {
+  // TRAK-775: Your level and This season moved to Stats (TRAK-774); Reports is the list alone.
+  test(`${label}: Reports alone, no level; a row opens its report`, async ({ page, context }, info) => {
     const { unexpected, errors } = await open(page, context, width, height)
-    const level = page.getByRole('region', { name: 'Your level' })
-    await expect(level.getByText('Good', { exact: true })).toBeVisible({ timeout: 15_000 })
-    await page.evaluate(() => document.fonts.ready)
-    expect(await level.getByText('Good', { exact: true }).evaluate(el => getComputedStyle(el).fontFamily)).toContain('Big Shoulders')
-    await expect(level).toContainText('Up from Steady in October')
-
-    const season = page.getByRole('list', { name: 'This season' })
-    await expect(season.getByRole('listitem').first()).toHaveAttribute('aria-label', 'Sep: Steady')
-    // Good's column is four fifths of Exceptional's height; Steady's three fifths.
-    const [steady, good] = [await season.locator('[data-step]').nth(0).boundingBox(), await season.locator('[data-step]').nth(2).boundingBox()]
-    expect(Math.round((good!.height / steady!.height) * 3)).toBe(4)
-    await expect(page.getByRole('list', { name: 'Bands' })).toContainText('Exceptional')
-
     const list = page.getByRole('list', { name: 'Reports' })
     const november = list.getByRole('link', { name: 'November report' })
-    await expect(november).toContainText('New')
-    // One column: Reports sits under This season at both sizes.
-    const [s, r] = [await season.boundingBox(), await list.boundingBox()]
-    expect(r!.y).toBeGreaterThan(s!.y + s!.height - 1)
+    await expect(november).toContainText('New', { timeout: 15_000 })
+    await expect(page.getByRole('region', { name: 'Your level' })).toHaveCount(0)
+    await expect(page.getByRole('list', { name: 'This season' })).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
     await page.screenshot({ path: info.outputPath(`reports-look-on-${label}.png`), fullPage: true })
 
