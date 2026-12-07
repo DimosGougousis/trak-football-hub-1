@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { differenceInCalendarWeeks } from 'date-fns'
 import { MOMENTS, PARTS, type Moment, type Part } from '@/lib/library/play-it-right'
 
@@ -31,5 +32,37 @@ export function partOfWeek(week: number): Part {
 /** A part's moments to play, in the order the weeks bring them. */
 export const partCalls = (part: Part) => CALLS.filter(m => m.sec === part.id).sort((a, b) => a.wk - b.wk)
 
-/** Where Development's Play It Right lives. */
+/** Where Development's Play It Right lives, and a moment in it. */
 export const PLAY_IT_RIGHT = '/player/development/play-it-right'
+export const playMomentPath = (moment: Moment) => `${PLAY_IT_RIGHT}/${encodeURIComponent(moment.id)}`
+
+/** TRAK-777: the moments a moment's Next leads through: this week's when it is one of this week's, else its part's. */
+export function runOf(moment: Moment, week: number): Moment[] {
+  if (moment.wk === week) return weekCalls(week)
+  return partCalls(PARTS.find(p => p.id === moment.sec) ?? PARTS[0])
+}
+
+/** The first moment of a run not played yet; all played, the first again. */
+export const toPlay = (run: Moment[], played: ReadonlySet<string>) => run.find(m => !played.has(m.id)) ?? run[0]
+
+/** The moment after this one in its run not played yet, or null for Done. */
+export function nextAfter(run: Moment[], moment: Moment, played: ReadonlySet<string>): Moment | null {
+  const at = run.findIndex(m => m.id === moment.id)
+  return run.slice(at + 1).find(m => !played.has(m.id)) ?? null
+}
+
+/** TRAK-777: the moments played on this visit, by account. Kept on the account in TRAK-778; never sent to a coach. */
+const playedBy = new Map<string, ReadonlySet<string>>()
+const listeners = new Set<() => void>()
+const NONE: ReadonlySet<string> = new Set()
+function subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } }
+
+export function usePlayed(userId: string | undefined) {
+  const played = useSyncExternalStore(subscribe, () => (userId && playedBy.get(userId)) || NONE)
+  const markPlayed = (momentId: string) => {
+    if (!userId || played.has(momentId)) return
+    playedBy.set(userId, new Set([...played, momentId]))
+    listeners.forEach(l => l())
+  }
+  return { played, markPlayed }
+}

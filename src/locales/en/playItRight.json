@@ -7,5 +7,20 @@
   "thisWeek": "This week",
   "moments_one": "{{count}} moment",
   "moments_other": "{{count}} moments",
-  "talk": "Need to talk to someone? Your coach, a parent or the academy’s welfare officer."
+  "talk": "Need to talk to someone? Your coach, a parent or the academy’s welfare officer.",
+  "play": "Play a moment",
+  "matchMoment": "{{part}} · Match moment",
+  "thinks": "{{who}} thinks",
+  "yourCall": "Your call",
+  "bestCall": "The best call",
+  "yourBestCall": "Your call · the best call",
+  "coachSaw": "What the coach saw",
+  "whyMatters": "Why it matters",
+  "forYou": "For you",
+  "forClub": "For the club",
+  "forGame": "For the game",
+  "tip": "Tip",
+  "next": "Next moment",
+  "done": "Done",
+  "notFound": "This moment isn’t here."
 }
