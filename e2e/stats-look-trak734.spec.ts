@@ -103,7 +103,8 @@ for (const [width, height, label] of [[1440, 900, 'laptop'], [390, 844, 'phone']
     await expect(jobs.getByText('Went beyond what we asked').locator('..')).toHaveText('Went beyond what we asked1')
 
     await expect(tile('Trainings attended')).toHaveText('Trainings attended5of 6')
-    await expect(tile('Objectives on track')).toHaveText('Objectives on track1of 2')
+    // TRAK-774: Objectives on track left Stats for Development.
+    await expect(page.getByText('Objectives on track')).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Match by match' })).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Your level this season' })).toHaveCount(0)
 
