@@ -7,8 +7,8 @@
 Read the assigned issue’s current description and relevant requirements in
 [MVP Requirements](MVP%20Requirements). Fetch comments only to resolve a
 specific missing fact; follow links on demand instead of loading their history.
-The first real-child pilot requires J1–J8 and G1–G7; J8 events are required
-but still await implementation and rehearsal. A configured date never admits
+The first real-child pilot requires J1–J8 and G1–G7; J8 events are built but
+still await rehearsal on the deployed build. A configured date never admits
 children. [PILOT-INDEX](docs/use-cases/PILOT-INDEX.md) separates required scope
 from recorded deployment evidence.
 

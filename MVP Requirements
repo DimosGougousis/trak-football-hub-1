@@ -1,8 +1,10 @@
 # Trak — MVP Requirements (first pilot)
 
-Scope for the first real-child pilot, incorporating the 23 September decisions
-and the 7–8 October 2026 events decision. This file defines the required
-behavior; it does not certify that every requirement has shipped or passed.
+Scope for the first real-child pilot, incorporating the 23 September decisions,
+the 7–8 October 2026 events decision and the decisions recorded up to 6 December
+2026. "What the pilot delivers" describes the app on
+main on 6 December. This file defines the required behavior; it does not
+certify that every requirement has passed on the deployed build.
 Deployed evidence belongs in [PILOT-INDEX](docs/use-cases/PILOT-INDEX.md).
 Assignments and acceptance evidence belong on the corresponding Linear issue.
 Changes follow [the release gate](docs/release/merge-gate.md).
@@ -23,9 +25,159 @@ with at least the required 25-player synthetic squad. Do not publish the
 academy's identity or private meeting links in this repository.
 
 The loop is academy admission → guardian consent → child activation → coach
-schedules and runs a session → coach records attendance, assesses and writes a
-message → player sees the message and bands; linked parents see bands and
-history. Events are part of the first pilot, not a feature to add after launch.
+shares the season plan and publishes the schedule → coach runs trainings and
+matches → coach takes the register, evaluates the match, assesses and writes a
+message → on report day the coach sends each player's report → player sees the
+message, bands and report; linked parents see bands, history and the report,
+never the message. Events are part of the first pilot, not a feature to add
+after launch.
+
+## What the pilot delivers
+
+The app on main on 6 December 2026, by role. **Live** means merged and switched
+on for every academy; it is not deployed evidence. A feature behind a
+per-academy switch (an `academy_features` row an operator adds or deletes with
+no deployment) says so. Since 21–28 November and 4–6 December, `events`,
+`games`, `training`, `family_look`, `season_plan`, `tasks`, `announcements`,
+`squad_grid` and `awards` are on for every academy and for new ones; `awards`
+stays off where no active player's family has said yes to Recognition awards
+(Tarek, 6 Dec, TRAK-743).
+
+**Coach.** Live:
+
+- Home: to-dos, including the coach's own with a day, Urgent and Done; the
+  next 7 days; the season plan.
+- Create (+): New event, Assess player, Send a task, Post announcement and
+  Give an award, each a centred pop-up on a laptop.
+- Squad: players as picture tiles by position, formations, and each player's
+  page with objectives, sent reports and assessment cards.
+- Events (J8): drafts, weekly repeats, CSV fixtures, Publish, edit, cancel
+  with a reason, WhatsApp share and the register. An "other" event has its own
+  page.
+- Matches (Games, TRAK-283): logistics; a game plan with line-up and each
+  player's job, shared with players; a published match evaluation; one Player
+  of the match.
+- Training: a plan from the Drill Library, which players answer with Got it,
+  then the register and notes.
+- Assess player (J5) and Season plan with Report day (J5, Reports).
+- Announcements with Got it, and tasks to a player or the squad, with who
+  answered.
+- How Trak works, Settings, English, and Greek where translated (Languages,
+  5 of 8 parts done).
+
+The academy's own drills (`club_drills`) are off.
+
+**Player.** Live for every academy:
+
+- Home: week strip, My tasks, From Coach, latest report, season so far.
+- Coach feedback with the message, bands and six bars (J6).
+- Training plans with Got it; tasks and announcements; the bell.
+- Can't make it, for a player at the academy's consent age.
+
+The redesigned player app (`player_frame` with the `player_look` theme; index
+TRAK-690) is complete on main but on only for Trak Test Academy:
+
+- Events and its pop-up, with the player's job, line-up and meeting point.
+- Matches.
+- Development: Objectives, Reports as a story and the full report, Play It
+  Right.
+- Stats and My card with awards.
+- Profile, with "Who can see your Trak".
+- Themes.
+
+**Parent.** Live:
+
+- Consent (Coaching records required, Recognition awards optional, notice
+  `2026-10-19.1`); per-child withdrawal; changing the awards answer on Profile.
+- Logins for children without email.
+- Sibling switcher.
+- Home and Events, never showing the child's job or the coach's note; Can't
+  make it with a reason and Undo.
+- Bands, history and sent reports, never the coach's message or private note.
+- The season plan read-only, the bell and Profile.
+
+Extra calendar links for relatives (TRAK-140) are not built.
+
+**Academy administration.** The `/club/*` console stays Coming soon, so Trak
+runs each academy as a concierge (`docs/pilot-runbook.md`):
+
+- `admit_staff_member` for the academy admin and coaches, with the time zone
+  and consent age.
+- `scripts/load-roster.mjs`, with a dry run, `--send-invites` and
+  `--reinvite`; `scripts/correct-roster-email.mjs`.
+- Switches in `academy_features`, which no app role reads or changes.
+- `pilot_config`, and the J7 view `pilot_j7_this_week`.
+- Daily backups kept for seven days; the release workflow; support through the
+  staff WhatsApp group and `support@trakfootball.com`.
+
+### Coach-to-family workflows
+
+Each role writes only its own data, through checked functions. The coach writes
+squad content and private player records; a player or guardian writes only
+their own answers. Every family read is consent-checked and returns published
+rows only.
+
+| Data | Coach | Player | Parent | Teammates |
+|---|---|---|---|---|
+| Published event, kit, meeting point, family note | Yes | Yes | Yes | Same event |
+| Line-up and the player's job | Yes | Yes | No | Line-up only |
+| Training plan | Yes | Shared parts | Logistics | Same plan |
+| Coaching points, opponent notes | Yes | No | No | No |
+| Scores and band | Yes | Yes | Yes | No |
+| Coach's message to the player | Yes | Yes | No | No |
+| Private note | Its coach | No | No | No |
+| Sent report and its note | Yes | Yes | Yes | No |
+| Season objectives | Yes | Yes | Yes | Yes |
+| Can't make it, task answers | With names | Own | Own child | No |
+
+- **Schedule:** Publish makes drafts visible in the app and in each person's
+  calendar feed. An edit to a published event goes live on save, and the bell
+  says what moved. A cancellation, or a same-day change, also emails guardians
+  and players with their own email (J8).
+- **Absence:** a guardian, or a player at consent age, reports Can't make it
+  until the start. The coach records actual attendance in the register after
+  the event, and a past event becomes the completed session (J4).
+- **Match:** the shared game plan gives each player their job and the line-up.
+  The published evaluation reaches the player's Matches page and bell and
+  feeds the report. Player of the match rings the player's and parents' bells.
+- **Training, announcements and tasks:** a Got it or Done answer, asked again
+  after a plan changes; the coach sees who answered.
+- **Assessment and report:** see
+  "Assessment and reporting" below. Withdrawal stops all of
+  it on the next request (G6).
+
+### Integrations
+
+| Integration | Use | Limits |
+|---|---|---|
+| Supabase | Auth, Postgres with row-level security, Edge Functions | One shared backend; no staging |
+| Resend | Invitations, code emails, event changes and cancellations, two-day reminders | One plain email per request; trakfootball.com links only; no one-click actions. Production run of the reminder schedule to be confirmed |
+| Calendar feed (ICS) | A private link per person for Apple, Google and Outlook/Microsoft 365 | A new link revokes the old one; no child names. A fetch is not proof the phone shows it |
+| WhatsApp | A manual share of an event's details | The coach sends; no automatic posting |
+| CSV | League fixtures import | No PDF or AI parsing |
+| Vercel | trakfootball.com | Deployed only by the release workflow |
+
+AI functions return `PILOT_FEATURE_DISABLED` (G7). There are no push
+notifications and no Google/Microsoft account connections: families hear from
+the bell and email.
+
+### Assessment and reporting
+
+Each assessment scores six areas from 0 to 10: Work Rate, Tactical, Attitude,
+Technical, Physical and Coachability. Every screen uses the same five bands
+(`BANDS`, TRAK-556): Exceptional (10), Good (7–9), Steady (5–6), Developing
+(3–4) and Difficult (0–2). The coach records three things:
+
+- **Assess player:** three steps, with no session needed (J5).
+- **Match evaluation:** each player's job, Yes/Partly/No and Below/Met/Above,
+  published once every player has an answer.
+- **Report day:** every consented player of a squad whose season plan is
+  shared, on the plan's rhythm.
+
+Each sent report covers one period. The player reads it as a story with a full
+report, the parents read it on their report page, and the only note both read is
+the report's "Note to {name} and parents". J7 counts assessment and report
+opens. The rules are in J5, J6 and J7 below.
 
 ## Required journeys
 
@@ -60,11 +212,15 @@ Each guardian has their own sign-in. One guardian can approve siblings without
 a second account. Withdrawal is one tap from the signed-in parent profile and
 blocks processing and family access, including sessions already open.
 
-The consent screen offers one optional choice, recognition awards, which stays
-off while recognition is parked. Its former optional "I can see their
-progress" box was removed on 9 October (TRAK-145, notice version
-`2026-10-09.1`) because family reads never depended on it; parent viewing is
-part of the required consent above. Counsel still reviews the final wording.
+The consent screen offers one optional choice, Recognition awards. Since 6
+December the backend enforces it (Tarek, TRAK-767): a child gets, and the
+family sees, an award only with active consent and a guardian's yes to it; a
+consent saved without the choice counts as no. A parent changes the answer on
+Profile (TRAK-768). Its former optional "I can see their progress" box was
+removed on 9 October (TRAK-145, notice version `2026-10-09.1`) because family
+reads never depended on it; parent viewing is part of the required consent
+above. The current notice version is `2026-10-19.1`. Counsel still reviews the
+final wording.
 
 ### J3 — Child activation and recovery
 
@@ -240,8 +396,8 @@ emails see only published events; once published, an edit goes live on save.
 
 The updated scope includes:
 
-- Match kit as an event field. Lineups and yes/no/maybe matchday planning remain
-  parked separately. For J8 attendance, everyone is expected unless a guardian
+- Match kit as an event field. Line-ups are now part of the match game plan
+  (Games, TRAK-283); yes/no/maybe matchday availability remains parked. For J8 attendance, everyone is expected unless a guardian
   reports “Can't make it”; the coach records actual absence after the event.
   The guardian can give an optional short reason and undo the response until
   the start. These responses are not a published family absence list.
@@ -266,7 +422,8 @@ The updated scope includes:
 - Separately revocable, named extra calendar links a guardian can give to a
   relative or driver, scoped to selected children's matches or all events.
   The recipient needs no Trak account. This planned sharing adds privacy and
-  revocation requirements for counsel review (TRAK-140).
+  revocation requirements for counsel review (TRAK-140). It is not built yet:
+  only a reserved `label` column exists.
 
 TRAK-25 defines nine acceptance checks; check 9 was added on 8 October:
 
@@ -289,10 +446,12 @@ TRAK-25 defines nine acceptance checks; check 9 was added on 8 October:
 9. A parent or player subscribes from signup in one tap on iPhone, Android
    with Google Calendar, and Outlook.
 
-Implementation and executable operating procedures are not yet complete. These are required outcomes, not claims that the feature is
-available. Follow the open decisions in the 18 issues; do not invent controls,
-import parsing or provider behavior. Direct Google/Microsoft calendar account
-connections, the academy view, lineups and automatic WhatsApp posting remain out.
+Events are built and switched on for every academy, except the extra links
+above. None of the nine checks has a recorded pass on the current deployed
+build; these are required outcomes, not claims that they passed. Follow the open
+decisions in the 18 issues; do not invent controls, import parsing or provider
+behavior. Direct Google/Microsoft calendar account connections, the academy
+view and automatic WhatsApp posting remain out.
 
 ## Guarantees
 
@@ -313,7 +472,11 @@ authenticated roles, with controls proving the protected data exists.
 - **G7:** AI processing, player passport/export/sharing, child photos and avatars
   remain disabled in both UI and backend. One exception (TRAK-460, Imad, 11 Nov): a
   coach may keep their own profile picture, visible only to them; the database lets
-  no other role store, set or read a photo. Account deletion and access to account
+  no other role store, set or read a photo. A second exception sits behind the
+  `player_pictures` switch (TRAK-716, Imad, 3 Dec), on only for Trak Test
+  Academy: a coach keeps pictures of their own squad players, which nobody else
+  reads. The legal pack's change control applies before a real child's picture
+  goes in. Account deletion and access to account
   data are separate rights. `export_my_account()` exists; a self-service export
   screen is not established by this audit (TRAK-81).
 
@@ -335,21 +498,26 @@ The TRAK-43 route decisions remain part of the contract:
 - `/coach/sessions/quick` remains the J4 Match entry and opens the same
   `CoachAddSession` screen as `/coach/sessions/add` in match mode.
 - `/player/passport`, `/player/evolution`, `/coach/feedback/:assessmentId`
-  (AI draft review), `/coach/assistant`, `/coach/recognition`, `/coach/award`,
-  `/parent/alerts` and the `/club/*` console remain Coming soon. Nothing
-  links to `/coach/award`: the coach's player profile has no Award button
-  while awards are parked (TRAK-85, 16 Oct).
-  `/club/home` must render without errors when the academy director signs in.
-- `/coach/schedule` shows plainly only for an academy whose events switch is
-  on (TRAK-124, live since 8 October; Rehearsal FC only). Everywhere else it
-  stays Coming soon. TRAK-127 reworks the screen itself. The switch currently
-  gates coach event writes only; reads, calendar feeds and emails do not check
-  it yet (see Decisions still open).
+  (AI draft review), `/coach/assistant`, `/parent/alerts` and the `/club/*`
+  console remain Coming soon. `/club/home` must render without errors when the
+  academy director signs in.
+- Awards are back in scope (Imad, 4 Dec; Tarek, 6 Dec; TRAK-743) behind the
+  `awards` switch and the Recognition awards yes (J2). The coach gives one from
+  Create, or names Player of the match on a published match evaluation. The
+  September award screens are gone: `/coach/award` and `/coach/recognition`
+  now redirect to Coach Home.
+- `/coach/schedule`, `/coach/matches`, `/coach/training/*`,
+  `/coach/season-plan/*`, `/coach/evaluation`, `/coach/announcements` and
+  `/coach/sent-tasks` show plainly where their switch is on, which is every
+  academy today, and Coming soon anywhere it is deleted. `/coach/games/*`
+  redirects to `/coach/matches`. The events switch still gates coach event
+  writes only; reads, calendar feeds and emails do not check it yet (see
+  Decisions still open).
 - `/coach/squad/add` and avatar upload stay removed. `/coach/quick-assess`
   stays hidden; its former home/post-match entry points use `/coach/assess`.
 
 AI feedback/assistant/schedule parsing, player passport and sharing, child
-photos, recognition/awards, parent goals, player-entered match logging, guardian
+photos outside the `player_pictures` exception (G7), parent goals, player-entered match logging, guardian
 invitation of other adults, a household entity, per-child training notes and
 academy transfers remain outside the pilot. The academy supplies every guardian;
 founders handle exceptional academy changes. Manual retry is sufficient when
@@ -362,10 +530,10 @@ authorized support/operator procedure, with scope confirmed by counsel.
 
 Other agreed later scope, without a committed release date or ordering:
 
-- **Matchday (TRAK-123, parked):** yes/no/maybe availability and a lineup from
-  available players which players can see. Response-age rules, parent lineup
-  visibility and reply deadlines remain open. Kit moved into J8; matchday
-  reuses it. Automated WhatsApp reminders are only a later possibility;
+- **Matchday availability (TRAK-123, parked):** yes/no/maybe answers before a
+  match. The line-up itself now ships in the match game plan, which players
+  see and parents do not. Response-age rules and reply deadlines remain open.
+  Kit moved into J8; matchday reuses it. Automated WhatsApp reminders are only a later possibility;
   manual event sharing is already planned in J8.
 - A coach-only reminder on a player's birthday, using the roster date of birth.
 - Preferred foot and player stats entered by the coach; UAE FA syncing is a
@@ -425,6 +593,16 @@ A founder majority decides restart, subject to legal duties.
 
 ## Decisions still open
 
+- Which player app the pilot squad gets: the current one, or the redesigned
+  `player_frame` with `player_look`, now on only for Trak Test Academy. The
+  switch needs no deployment, but J6 must then be rehearsed on the redesign.
+- Whether `player_pictures`, and the avatar a coach picks on a player's page,
+  stay off for the pilot academy, or G7 changes.
+- Whether the two-day reminder schedule runs in production.
+- Whether a Greek-speaking academy waits for the full translation. Consent
+  wording stays English on purpose.
+- Whether a parent's award alerts should depend on `player_frame` as well as
+  `awards`, as they do today.
 - Final start date, cohort count, squad and named operational contacts.
 - The numeric value targets themselves (required before admission, gate 10) and
   a better measure of whether a player reads feedback.
