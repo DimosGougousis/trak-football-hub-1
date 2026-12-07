@@ -46,14 +46,14 @@ describe('TRAK-775: Development with the look on', () => {
     backend(true)
     renderApp('/player/development')
     await waitFor(() => expect(window.location.pathname).toBe('/player/development/objectives'), { timeout: 8000 })
-    expect(await tabs()).toEqual([['Objectives', 'true'], ['Reports', 'false']])
+    expect(await tabs()).toEqual([['Objectives', 'true'], ['Play It Right', 'false'], ['Reports', 'false']])
     expect(await screen.findByText('Press first')).toBeInTheDocument()
   }, 20_000)
 
   it('Reports keeps the same order of tabs', async () => {
     backend(true)
     renderApp('/player/development/reports')
-    expect(await tabs()).toEqual([['Objectives', 'false'], ['Reports', 'true']])
+    expect(await tabs()).toEqual([['Objectives', 'false'], ['Play It Right', 'false'], ['Reports', 'true']])
   }, 20_000)
 })
 

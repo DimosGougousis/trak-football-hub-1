@@ -71,6 +71,7 @@ const PlayerSeason = lazy(() => import("./pages/player/PlayerSeason"));
 const PlayerFrameObjectives = lazy(() => import("./pages/player/PlayerFrameObjectives"));
 const PlayerFrameReports = lazy(() => import("./pages/player/PlayerFrameReports"));
 const PlayerFrameDevelopment = lazy(() => import("./pages/player/PlayerFrameDevelopment"));
+const PlayerFramePlayItRight = lazy(() => import("./pages/player/PlayerFramePlayItRight"));
 const PlayerFullReport = lazy(() => import("./pages/player/PlayerFullReport"));
 const DetailOverListCheck = lazy(() => import("./pages/player/DetailOverListCheck"));
 const HowTrakWorks = lazy(() => import("./pages/HowTrakWorks"));
@@ -187,6 +188,7 @@ const App = () => (
             <Route path="/player/development/reports/:id?" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameReports />} /></RouteGuard>} />
             {/* TRAK-764: a report's Full report, the coach's report as sent, in the look. */}
             <Route path="/player/development/reports/:id/full" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFullReport />} /></RouteGuard>} />
+            <Route path="/player/development/play-it-right" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFramePlayItRight />} /></RouteGuard>} />
             <Route path="/player/development/objectives/:id?" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameObjectives />} /></RouteGuard>} />
             <Route path="/player/stats" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameStats />} /></RouteGuard>} />
             <Route path="/player/card" element={<RouteGuard allowedRole="player"><PlayerSection framed={<PlayerFrameCard />} /></RouteGuard>} />

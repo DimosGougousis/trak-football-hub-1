@@ -13,6 +13,7 @@ import type drillKinds from '@/locales/en/drillKinds.json'
 import type drills from '@/locales/en/drills.json'
 import type howTrakWorks from '@/locales/en/howTrakWorks.json'
 import type nav from '@/locales/en/nav.json'
+import type playItRight from '@/locales/en/playItRight.json'
 import type settings from '@/locales/en/settings.json'
 import type signIn from '@/locales/en/signIn.json'
 
@@ -37,6 +38,7 @@ declare module 'i18next' {
       drills: typeof drills
       howTrakWorks: typeof howTrakWorks
       nav: typeof nav
+      playItRight: typeof playItRight
       settings: typeof settings
       signIn: typeof signIn
     }
