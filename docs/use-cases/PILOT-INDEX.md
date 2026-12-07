@@ -1,9 +1,13 @@
 # First pilot: journey index
 
 Updated 9 October 2026 against main `386d255` and the dated evidence below.
-**The pilot is not launch-ready:** J8 is required and only its off switch is
-built, and admission still requires every launch gate in MVP Requirements.
-The academy briefing and risk disclosures have not yet happened.
+**Scope changed on 7 December 2026:** the pilot is now two weeks of one U16
+squad, testing coach and player use cases only, and requires J4–J9 and G1–G7
+(see MVP Requirements). J1–J3 are onboarding, done once before Session 1; their
+evidence below is kept as onboarding evidence. J9 (Play It Right homework) has
+no evidence yet. **The pilot is not launch-ready:** admission still requires
+every launch gate in MVP Requirements. The academy briefing and risk
+disclosures have not yet happened.
 
 Tracks the P0 journeys and guarantees in [MVP Requirements](../../MVP%20Requirements) and what has been proven for each one. That file defines the scope. This file only records progress. Current assignments, dependencies and delivery status live in the [Linear pilot project](https://linear.app/trak-football/project/trak-first-real-child-pilot-38b7cba7d7ff). This index records deployed journey evidence; it is not a second task board.
 

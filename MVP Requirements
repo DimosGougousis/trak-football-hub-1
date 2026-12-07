@@ -1,16 +1,18 @@
 # Trak — MVP Requirements (first pilot)
 
-Scope for the first real-child pilot, incorporating the 23 September decisions,
-the 7–8 October 2026 events decision and the decisions recorded up to 6 December
-2026. "What the pilot delivers" describes the app on
-main on 6 December. This file defines the required behavior; it does not
-certify that every requirement has passed on the deployed build.
-Deployed evidence belongs in [PILOT-INDEX](docs/use-cases/PILOT-INDEX.md).
-Assignments and acceptance evidence belong on the corresponding Linear issue.
-Changes follow [the release gate](docs/release/merge-gate.md).
+Scope for the first real-child pilot. Since 7 December 2026 (Dimos) this is a
+two-week pilot of one U16 squad that tests coach and player use cases only,
+with assessment following an Individual Development Plan (IDP). It keeps the
+decisions recorded up to 6 December where they still apply. This file defines
+the required behavior; it does not certify that every requirement has passed
+on the deployed build. Deployed evidence belongs in
+[PILOT-INDEX](docs/use-cases/PILOT-INDEX.md). Assignments and acceptance
+evidence belong on the corresponding Linear issue. Changes follow
+[the release gate](docs/release/merge-gate.md).
 
-The April pilot wedge and REQ-001–005 are historical. Their replacement is the
-J1–J8 contract below. Formal original scope acceptance is tracked in
+The April pilot wedge and REQ-001–005 are historical. The eight-week,
+whole-family pilot (J1–J8) is replaced by the journeys below. Formal original
+scope acceptance is tracked in
 [TRAK-21](https://linear.app/trak-football/issue/TRAK-21); the events addition is
 [TRAK-25](https://linear.app/trak-football/issue/TRAK-25).
 The independent scope review remains tracked in
@@ -18,608 +20,506 @@ The independent scope review remains tracked in
 
 ## Pilot boundary
 
-One whole squad at one UAE academy, for eight weeks. The academy chooses the
-squad. The agreed start date, cohort count and contacts must be recorded before
-admission; a provisional configured date is not permission to start. Rehearse
-with at least the required 25-player synthetic squad. Do not publish the
-academy's identity or private meeting links in this repository.
+One U16 squad (players aged 14–15) at one academy, its head coach and any
+assistant, for **two weeks at three sessions a week: six sessions**, on the
+squad's normal training days. The age group is still U12 or U16; this file
+assumes U16 (see Decisions still open). The agreed start date, squad and
+contacts must be recorded before admission; a provisional configured date is
+not permission to start. Do not publish the academy's identity or private
+meeting links in this repository.
 
-The loop is academy admission → guardian consent → child activation → coach
-shares the season plan and publishes the schedule → coach runs trainings and
-matches → coach takes the register, evaluates the match, assesses and writes a
-message → on report day the coach sends each player's report → player sees the
-message, bands and report; linked parents see bands, history and the report,
-never the message. Events are part of the first pilot, not a feature to add
-after launch.
+Each session day has **two separate runs**. Run A tests the coach use cases at
+the ground, during and right after training. Run B tests the player use cases
+on the players' own phones, after Run A is complete, so it sees what the coach
+did. A Trak observer attends every run with that session's checklist.
 
-## What the pilot delivers
+**Tested:** coach use cases C1–C12 and player use cases P1–P10, on the deployed
+build. **Not tested:** parents, academy administration, onboarding (admission,
+consent and activation, the former J1–J3), and player gamification.
 
-The app on main on 6 December 2026, by role. **Live** means merged and switched
-on for every academy; it is not deployed evidence. A feature behind a
-per-academy switch (an `academy_features` row an operator adds or deletes with
-no deployment) says so. Since 21–28 November and 4–6 December, `events`,
-`games`, `training`, `family_look`, `season_plan`, `tasks`, `announcements`,
-`squad_grid` and `awards` are on for every academy and for new ones; `awards`
-stays off where no active player's family has said yes to Recognition awards
-(Tarek, 6 Dec, TRAK-743).
+**Onboarding before Session 1 (not a test).** Trak loads the roster and
+guardians through the concierge workflow (`docs/pilot-runbook.md`), each
+guardian consents, and each player activates. The backend refuses any
+development record without active consent (G1), so onboarding cannot be
+skipped. After the pilot, onboarding a new player stays a manual operator task
+and is not tested live.
 
-**Coach.** Live:
+Parents still receive what the system sends them, such as event change emails
+and a sent report on their report page. Nothing in the pilot depends on a
+parent acting, and no parent screen is tested.
 
-- Home: to-dos, including the coach's own with a day, Urgent and Done; the
-  next 7 days; the season plan.
-- Create (+): New event, Assess player, Send a task, Post announcement and
-  Give an award, each a centred pop-up on a laptop.
-- Squad: players as picture tiles by position, formations, and each player's
-  page with objectives, sent reports and assessment cards.
-- Events (J8): drafts, weekly repeats, CSV fixtures, Publish, edit, cancel
-  with a reason, WhatsApp share and the register. An "other" event has its own
-  page.
-- Matches (Games, TRAK-283): logistics; a game plan with line-up and each
-  player's job, shared with players; a published match evaluation; one Player
-  of the match.
-- Training: a plan from the Drill Library, which players answer with Got it,
-  then the register and notes.
-- Assess player (J5) and Season plan with Report day (J5, Reports).
-- Announcements with Got it, and tasks to a player or the squad, with who
-  answered.
-- How Trak works, Settings, English, and Greek where translated (Languages,
-  5 of 8 parts done).
+The pilot runs one IDP cycle compressed into two weeks: observe, baseline,
+priorities, Play It Right homework from the squad and player assessment,
+evidence and reflection, review, report.
 
-The academy's own drills (`club_drills`) are off.
+## Individual Development Plan
 
-**Player.** Live for every academy:
+U16 falls in the IDP's Youth Development Phase ("Decision-Making Profile",
+U12–U16): technique under pressure, role fluency in the team's game model,
+protection during the growth spurt (PHV), and resilience. Its normal cycle is
+six weeks with at most two priorities. After the pilot, the squad's rhythm is
+Custom, every 6 weeks.
 
-- Home: week strip, My tasks, From Coach, latest report, season so far.
-- Coach feedback with the message, bands and six bars (J6).
-- Training plans with Got it; tasks and announcements; the bell.
-- Can't make it, for a player at the academy's consent age.
+| IDP element | In Trak | State |
+|---|---|---|
+| Anchor to the game model | Up to 3 squad objectives in the season plan, each with a phase of play and "what it looks like" | Built |
+| At most 1–2 priorities | Up to 2 objectives per player with an observable "what it looks like"; the app caps it at 2 | Built |
+| Assess over weeks | Sessions 1–2 observe only; every later score cites what the coach saw, in the private note | Built (process rule) |
+| Growth-spurt context | Growth stage (before, during or after PHV) in the private note; a Physical score during the spurt is tracking only, never a selection concern | Built (private note) |
+| Review cycle | Season-plan rhythm Custom every 2 weeks on the Session 6 day; every 6 weeks afterwards | Built |
+| Player self-reflection | Two questions before the review: "What did I learn and what was hardest?" and "What do I want to work on next?" | To build (B3) |
+| Review dialogue | A short coach–player talk offline; the coach then updates the objectives (Met, or a new one) | Built |
+| Priorities in training | Training plans from the Drill Library around the objectives, answered Got it | Built |
+| Psychological and social practice | Play It Right homework from the assessment | To build (B1, B2) |
 
-The redesigned player app (`player_frame` with the `player_look` theme; index
-TRAK-690) is complete on main but on only for Trak Test Academy:
+Not in the pilot: the lifestyle and academics score, multidisciplinary
+sign-off, the pathway signal, bio-band groups, the position log and unit
+pairing.
 
-- Events and its pop-up, with the player's job, line-up and meeting point.
-- Matches.
-- Development: Objectives, Reports as a story and the full report, Play It
-  Right.
-- Stats and My card with awards.
-- Profile, with "Who can see your Trak".
-- Themes.
+**Scoring rubric.** The screens and the `BANDS` words are unchanged; this is
+coach guidance for the briefing and How Trak works. Every area is scored under
+opposition.
 
-**Parent.** Live:
+| Area | IDP pillar | The coach looks for | Play It Right part |
+|---|---|---|---|
+| Technical | Technical, under pressure | First touch on the half-turn against active defenders; passing weight with both feet; 1v1 execution. Never scored unopposed | None (training plan) |
+| Tactical | Tactical/cognitive, role fluency | Scanning before receiving; the third man; the free player; explaining their own role | None (training plan) |
+| Physical | Physical, read with growth stage | Movement quality, agility, repeated sprints | None |
+| Work Rate | Effort and composure under stress | Keeps working when tired or benched; body language after errors; refocuses quickly | 1 Commitment, 4 Training Conduct |
+| Attitude | Team-focused resilience | Supports teammates when things go wrong; talks constructively when losing; accepts a role for the team | 2 Behaviour and Attitude, 3 Sportsmanship |
+| Coachability | Learning-focused resilience | Asks for feedback; repeats a hard skill after failing; handles rotation constructively | 4 Training Conduct, 5 Match Day |
 
-- Consent (Coaching records required, Recognition awards optional, notice
-  `2026-10-19.1`); per-child withdrawal; changing the awards answer on Profile.
-- Logins for children without email.
-- Sibling switcher.
-- Home and Events, never showing the child's job or the coach's note; Can't
-  make it with a reason and Undo.
-- Bands, history and sent reports, never the coach's message or private note.
-- The season plan read-only, the bell and Profile.
+The five bands match the IDP's 1–5 levels: Exceptional (10) = 5, Good (7–9) =
+4, Steady (5–6) = 3 (age-group standard), Developing (3–4) = 2, Difficult
+(0–2) = 1. Players only ever see the `BANDS` words.
 
-Extra calendar links for relatives (TRAK-140) are not built.
+## Use cases under test
 
-**Academy administration.** The `/club/*` console stays Coming soon, so Trak
-runs each academy as a concierge (`docs/pilot-runbook.md`):
+A use case passes when the observer sees its result on the deployed build: on
+the coach's screen in Run A, on the player's phone in Run B. A workaround is not
+a pass.
 
-- `admit_staff_member` for the academy admin and coaches, with the time zone
-  and consent age.
-- `scripts/load-roster.mjs`, with a dry run, `--send-invites` and
-  `--reinvite`; `scripts/correct-roster-email.mjs`.
-- Switches in `academy_features`, which no app role reads or changes.
-- `pilot_config`, and the J7 view `pilot_j7_this_week`.
-- Daily backups kept for seven days; the release workflow; support through the
-  staff WhatsApp group and `support@trakfootball.com`.
+**Coach (Run A):**
 
-### Coach-to-family workflows
+- **C1 Share the season plan:** the pilot's two weeks, rhythm Custom every 2
+  weeks on the Session 6 day, up to 3 squad objectives by phase of play; the
+  players can read it after Share.
+- **C2 Publish the schedule:** the six trainings (and any match) published; the
+  players see them in Events and on Home.
+- **C3 Plan training around priorities:** a Drill Library plan naming the squad
+  objective it serves, saved and reaching the players.
+- **C4 Take the register:** register and notes after each session; the training
+  counts as attended in each player's history.
+- **C5 Baseline assessment:** every consented player scored on the rubric, with
+  growth stage in the private note; nobody left unassessed.
+- **C6 Set IDP priorities:** 1–2 objectives per player, each observable in a
+  session.
+- **C7 Squad assessment to squad homework:** the coach reads the squad average
+  band per area (B2) and sends the squad one Play It Right homework for its
+  lowest of Work Rate, Attitude and Coachability (B1).
+- **C8 Player assessment to player homework:** a player with Work Rate,
+  Attitude or Coachability at 0–4 gets one homework for that area's part (B1).
+- **C9 Evidence check:** reassess each player whose priority was trained that
+  week, citing what was seen; answer each objective Not yet, Some progress or
+  On track; see who marked homework Done.
+- **C10 Read reflections and review:** read each reflection (B3), hold the
+  review, update the objectives.
+- **C11 Report day:** rate every player from their latest assessment, answer
+  each objective, preview and send; the report shows homework done out of set
+  (B4).
+- **C12 Match, only if one falls in the two weeks:** game plan with each
+  player's job, then the published evaluation. Not counted if no match is
+  played.
 
-Each role writes only its own data, through checked functions. The coach writes
-squad content and private player records; a player or guardian writes only
-their own answers. Every family read is consent-checked and returns published
-rows only.
+**Player (Run B):**
 
-| Data | Coach | Player | Parent | Teammates |
-|---|---|---|---|---|
-| Published event, kit, meeting point, family note | Yes | Yes | Yes | Same event |
-| Line-up and the player's job | Yes | Yes | No | Line-up only |
-| Training plan | Yes | Shared parts | Logistics | Same plan |
-| Coaching points, opponent notes | Yes | No | No | No |
-| Scores and band | Yes | Yes | Yes | No |
-| Coach's message to the player | Yes | Yes | No | No |
-| Private note | Its coach | No | No | No |
-| Sent report and its note | Yes | Yes | Yes | No |
-| Season objectives | Yes | Yes | Yes | Yes |
-| Can't make it, task answers | With names | Own | Own child | No |
+- **P1 Sign in and find the week** on Home and in Events.
+- **P2 Training plan:** open the shared plan and drills, Got it; asked again
+  after a change.
+- **P3 Squad objectives:** read them and what each looks like.
+- **P4 Read my assessment:** the overall band and six areas, never the private
+  note.
+- **P5 Read my priorities:** Development › Objectives with the 1–2 objectives,
+  what each looks like and the latest progress.
+- **P6 Do Play It Right homework:** the card opens the right part, the player
+  plays its moments and taps Done; answers stay private (B1).
+- **P7 Answer the coach:** tasks and announcements with Got it or Done, and
+  Undo.
+- **P8 Write my reflection** before the review (B3).
+- **P9 See my progress:** each objective's new status and the movement since
+  the baseline.
+- **P10 Read my report:** from the bell, as a story and as the full report,
+  with homework done out of set (B4).
 
-- **Schedule:** Publish makes drafts visible in the app and in each person's
-  calendar feed. An edit to a published event goes live on save, and the bell
-  says what moved. A cancellation, or a same-day change, also emails guardians
-  and players with their own email (J8).
-- **Absence:** a guardian, or a player at consent age, reports Can't make it
-  until the start. The coach records actual attendance in the register after
-  the event, and a past event becomes the completed session (J4).
-- **Match:** the shared game plan gives each player their job and the line-up.
-  The published evaluation reaches the player's Matches page and bell and
-  feeds the report. Player of the match rings the player's and parents' bells.
-- **Training, announcements and tasks:** a Got it or Done answer, asked again
-  after a plan changes; the coach sees who answered.
-- **Assessment and report:** see
-  "Assessment and reporting" below. Withdrawal stops all of
-  it on the next request (G6).
+## Session plan
 
-### Integrations
+Run A comes first; Run B tests what Run A produced. Homework is also done
+between sessions, but each Run B tests its flow at least once.
+
+| Session | IDP step | Run A: coach | Run B: players |
+|---|---|---|---|
+| Week 1, Session 1 | Plan and observe | C1, C2, C3 (plans for Sessions 1–2), C4; observe without scoring | P1, P2, P3, P7 (welcome announcement) |
+| Week 1, Session 2 | Baseline | C4, C5, C6 | P4, P5 |
+| Week 1, Session 3 | Homework | C4, C7, C8, C3 (week-2 plans around the priorities) | P6, P2 |
+| Week 2, Session 4 | Evidence | C4, C9, C8 (second homework where an area is still 0–4) | P9, P8, P6 |
+| Week 2, Session 5 | Review | C4, C10 (5–10 minutes with at least 6 players; the rest before Session 6) | P5 (updated), P7 |
+| Week 2, Session 6 | Report | C4, C11 | P10 |
+
+C12 runs in Run A of the first session after a match, and its player check
+(the job and the published evaluation) joins that session's Run B.
+
+## Assessment, homework and reporting
+
+**The cycle.** Observe in Sessions 1–2 without grading drills. Before Session 2
+and Session 6 the head coach and assistant calibrate scores against the rubric
+and growth stage, offline, to avoid halo effects and bias towards early
+maturers. Baseline and 1–2 priorities in Session 2. Training plans and homework
+carry the priorities in Sessions 3–6. Evidence and reflection in Session 4.
+Review and report in Sessions 5–6.
+
+**Assessment.** Six areas scored 0–10 and shown as the five `BANDS` words
+(`BANDS`, TRAK-556): Exceptional (10), Good (7–9), Steady (5–6), Developing
+(3–4) and Difficult (0–2). Assess player has three steps and needs no session
+(J5). Because the squad's season plan is shared, one Save publishes the
+assessment with the objectives' answers and the private note. Every score after
+the baseline cites session evidence in the private note.
+
+**Play It Right homework.** Play It Right turns a player code of conduct into
+match moments for ages 13–16, in six parts: Commitment, Behaviour and Attitude,
+Sportsmanship, Training Conduct, Match Day and Off the Field. It sits in the
+redesigned player app's Development tab, and no coach sees any of it (Kostas,
+5 Dec). The pilot sets it as homework:
+
+- **Squad homework (C7):** after the baseline, the squad gets one homework for
+  the lowest squad average of Work Rate, Attitude and Coachability, on that
+  area's part. Off the Field is available as squad homework only.
+- **Player homework (C8):** a player with one of those areas at 0–4 gets one
+  homework for that area's part; where two are low, the one matching the
+  player's objective comes first.
+- **Size and limits:** one homework is 5 "make the call" moments from one part,
+  due by the next session; at most two homework items a week per player, squad
+  and player homework together.
+- **Privacy:** the player's answers stay private. The coach sees only whether
+  the player tapped Done on the homework card, as with any task.
+- Technical, tactical and physical priorities get no Play It Right homework;
+  they are trained through the training plan and may be set as a Done task.
+
+**Reporting.** The report day is the Session 6 day. The report covers the pilot
+period: the overall band now and at the baseline; the six bands then and now;
+trainings attended; each objective's answer then and now, and those on track or
+met; any match jobs and evaluations; Play It Right homework done out of set
+(B4); and the optional "Note to {name} and parents" (up to 600 characters). The
+reflection and the private note never appear in it. The player reads it as a
+story and as the full report. J7 counts assessment and report opens.
+
+**Who sees what (coach and player only):**
+
+| Data | Coach | Player | Teammates |
+|---|---|---|---|
+| Squad objectives, published sessions, shared training plan | Yes | Yes | Yes |
+| Scores, bands, own objectives and progress | Yes | Own | No |
+| Private note, including growth stage and evidence | Its coach | No | No |
+| Squad average per area (B2) | Yes | No | No |
+| Reflection (B3) | The player's coach | Own | No |
+| Homework set and Done | Yes, by name | Own | No |
+| Play It Right answers | Never | Own | No |
+| Sent report | Yes | Own | No |
+
+## Builds before Session 1
+
+Each is a small change to existing features, with its own issue and PR, and
+is rehearsed on the deployed build with a synthetic U16 squad before Session 1.
+
+- **B1 Play It Right homework task (first used in Session 3):** a task whose
+  card opens one Play It Right part, sent to a player or the squad and answered
+  Done. `trak_tasks` already has `source_type`/`source_id` for the object a
+  player opens from the card; this adds a source. The coach sees Done, never
+  the answers.
+- **B2 Squad average per area (Session 3):** on the coach's Squad page, each
+  area's average band over the squad's latest assessments, with the lowest
+  psychological area marked. Coach only.
+- **B3 Player reflection (Session 4):** the two questions in Development before
+  a report day, readable by the player's coach and the player only; never in
+  the report or shown to parents.
+- **B4 Homework in the report (Session 6):** homework done out of set for the
+  report's period.
+
+The rubric, growth stage and two-week rhythm need no build.
+
+## Switches for the pilot academy
+
+| Switch | Setting | Why |
+|---|---|---|
+| `events`, `training`, `season_plan`, `tasks`, `announcements`, `squad_grid` | On | Schedule, training plans, IDP objectives and reports, homework, the squad view |
+| `player_frame` | On | Development › Objectives, Play It Right and Reports exist only in the redesigned player app |
+| `games` | On | Used only if a match falls in the two weeks |
+| `awards` | Off | Rewards and recognition are out of the pilot |
+| `player_pictures` | Off | No child photos (G7) |
+| `player_look`, `club_drills`, `adult_squads`, `demo` | Off | Not needed |
+
+## Integrations in the pilot
 
 | Integration | Use | Limits |
 |---|---|---|
 | Supabase | Auth, Postgres with row-level security, Edge Functions | One shared backend; no staging |
-| Resend | Invitations, code emails, event changes and cancellations, two-day reminders | One plain email per request; trakfootball.com links only; no one-click actions. Production run of the reminder schedule to be confirmed |
-| Calendar feed (ICS) | A private link per person for Apple, Google and Outlook/Microsoft 365 | A new link revokes the old one; no child names. A fetch is not proof the phone shows it |
-| WhatsApp | A manual share of an event's details | The coach sends; no automatic posting |
-| CSV | League fixtures import | No PDF or AI parsing |
+| Resend | Code emails for sign-in and reset; event changes to guardians and players with email | One plain email per request; trakfootball.com links only; no one-click actions |
 | Vercel | trakfootball.com | Deployed only by the release workflow |
 
-AI functions return `PILOT_FEATURE_DISABLED` (G7). There are no push
-notifications and no Google/Microsoft account connections: families hear from
-the bell and email.
-
-### Assessment and reporting
-
-Each assessment scores six areas from 0 to 10: Work Rate, Tactical, Attitude,
-Technical, Physical and Coachability. Every screen uses the same five bands
-(`BANDS`, TRAK-556): Exceptional (10), Good (7–9), Steady (5–6), Developing
-(3–4) and Difficult (0–2). The coach records three things:
-
-- **Assess player:** three steps, with no session needed (J5).
-- **Match evaluation:** each player's job, Yes/Partly/No and Below/Met/Above,
-  published once every player has an answer.
-- **Report day:** every consented player of a squad whose season plan is
-  shared, on the plan's rhythm.
-
-Each sent report covers one period. The player reads it as a story with a full
-report, the parents read it on their report page, and the only note both read is
-the report's "Note to {name} and parents". J7 counts assessment and report
-opens. The rules are in J5, J6 and J7 below.
+Calendar feeds stay built but are not tested. CSV fixture import and WhatsApp
+sharing are removed from the pilot. AI functions return
+`PILOT_FEATURE_DISABLED` (G7). There are no push notifications.
 
 ## Required journeys
 
-### J1 — Academy admission
-
-The academy supplies child name, date of birth, age group, assigned coach and
-every guardian email. A child's own email is optional. Trak loads the verified
-roster through the concierge workflow; the academy console remains coming soon.
-
-Only rostered children and academy-supplied guardians are admitted. The backend
-refuses uninvited player and parent profiles. Children do not join by entering a
-name or coach code, and coaches do not add children. A player cannot change
-their own date of birth; missing date of birth counts as under 18.
-
-The roster is the source of the child's name throughout setup and the app.
-Trak corrects roster identity/contact errors through the audited operator
-procedure, not by asking the child to overwrite them.
-
-### J2 — Parent consent
-
-Guardian invitations are sent when the child is admitted. They must arrive at
-Gmail and Outlook in under 60 seconds, in the inbox rather than spam, and name
-the child, academy and purpose with Trak branding and a safe-sender line. An
-existing guardian's email for another child must name that child too.
-
-The required consent covers coaching records, assessments, the published
-message and viewing by the child and linked parents. Record the guardian's
-name, relationship and notice version. Parents see bands and history, not the
-coach's message. The screen must promise only choices the system enforces.
-
-Each guardian has their own sign-in. One guardian can approve siblings without
-a second account. Withdrawal is one tap from the signed-in parent profile and
-blocks processing and family access, including sessions already open.
-
-The consent screen offers one optional choice, Recognition awards. Since 6
-December the backend enforces it (Tarek, TRAK-767): a child gets, and the
-family sees, an award only with active consent and a guardian's yes to it; a
-consent saved without the choice counts as no. A parent changes the answer on
-Profile (TRAK-768). Its former optional "I can see their progress" box was
-removed on 9 October (TRAK-145, notice version `2026-10-09.1`) because family
-reads never depended on it; parent viewing is part of the required consent
-above. The current notice version is `2026-10-19.1`. Counsel still reviews the
-final wording.
-
-### J3 — Child activation and recovery
-
-Consent is required before either activation path:
-
-- With a child email, send a one-use invitation to the rostered address. First
-  send, resend, expiry, wrong account and existing account must behave safely.
-  Only the newest code works after a resend. Recovery uses that email.
-- Without a child email, the approved guardian creates the child's username
-  and password, then resets the password through their own account if needed.
-  A guardian reset invalidates existing child sessions; an open child device
-  must sign out within the accepted 30-second limit.
-
-Invite, sign-in and reset emails display a code entered at `/auth/code`. No
-button or fallback in those emails may consume the credential before the person
-enters it. Signup confirmation is a separate `/auth/confirm` flow; it deliberately
-signs out after confirmation and is not the pilot family's invitation path.
-See TRAK-84, TRAK-103, TRAK-104, TRAK-107 and TRAK-117.
+J1 (admission), J2 (consent) and J3 (activation) are removed from the pilot's
+journeys on 7 December: they happen once, as onboarding before Session 1 (see
+Pilot boundary). Their rules stay enforced by the backend and documented in the
+runbook, and their October evidence stays in PILOT-INDEX.
 
 ### J4 — Coach records a completed session
 
-- Match: date, opponent, result, and each child's position, goals and assists.
-  Position is never invented; goals and assists start at 0 (Kostas, 21 Oct
-  2026). Minutes are not asked (TRAK-198).
-- Training: date, type, attendance and session notes.
+- Training: date, type, attendance and session notes, for all six sessions.
+- Match, only if one is played: date, opponent, result, and each child's
+  position, goals and assists. Position is never invented; goals and assists
+  start at 0 (Kostas, 21 Oct 2026). Minutes are not asked (TRAK-198).
 - Every write checks active consent and the coach's academy assignment.
 - Retries must not duplicate records or silently lose entered data.
 
-The existing match/session paths remain in scope. J8's conversion of a past
-event into a completed session must feed the same attendance and assessment
-workflow rather than create an incompatible second record.
+A past event becomes the completed session and feeds the same attendance and
+assessment workflow rather than an incompatible second record.
 
-### J5 — Coach assessment and message
+### J5 — Coach assessment (IDP)
+
+In the pilot, J5 follows the IDP above: baseline (C5), priorities (C6),
+evidence check (C9), review (C10) and report day (C11). The rules below are the
+enforced assessment contract.
 
 The squad marks each child ready to assess or waiting for a parent. A coach may
 open the academy-supplied profile before consent, but cannot assess the player
-until consent is active. Show the waiting reason plainly. Imad confirmed this
-on 9 October, replacing the older rule that a waiting player cannot be opened:
-the profile is the academy's own record of the child, and assessing or rating
-is what needs consent. Assessment and development writes remain consent-gated. If consent is
-withdrawn while a form is open, saving is refused and the entered values remain.
-
-The assessment screen runs in four steps (Player, Ratings, Message & note,
-Review; Imad, 15–16 Oct, TRAK-182). Where the player's squad has a shared season
-plan, an Objectives step follows Ratings (Imad, 21 Nov, TRAK-526): it asks what
-the squad evaluation asks, Not yet, Some progress, On track or Met for every open
-objective, and the coach can add one. The six scores and the answers save
-together. Met closes the objective and an added one starts when the assessment
-is saved, and then the answers are final (Kostas, 23 Nov, TRAK-532; before it, a
-draft kept its answers until it was published, Tarek, 21 Nov). The card shows the date it was saved top right and, opened,
-each objective with its answer. Families see what they saw before: their
-Progress line and "stuck" (three Not yets in a row) come from squad evaluations
-only. It has six sliders, the resulting band, a
-message visible only to the child, and an optional private note visible only to
-its coach, in separate labelled boxes on the same step. On Review, Publish saves and sends the message; Save draft saves it
-unpublished, so nothing reaches the player. A message the player already has
-gets one Save that keeps it published; Unpublish takes it back. Nothing reaches
-the player before Publish. A partial failure states what saved and what did not.
-
-**Assessments are shared with the player and parents (Imad, 25 Nov, TRAK-585,
-reversing TRAK-532 of 21 Nov).** The coach writes an assessment and shares it with
-the player and their parents; only its coach edits it. Where the player's squad
-has a shared season plan, Assess player ends with one Save (TRAK-532): no
-Publish, no Save draft and no message to the child; the step holds the
-objectives and the private note. That Save publishes the assessment: the player
-and parents read its bands as any published assessment's, a parent never reads a
-message (TRAK-63), and the private note stays its coach's. The next report
-includes it. Its card says Published, or Draft with Publish, as in every squad,
-and Home shows a draft as a draft. One saved unpublished under TRAK-532 stays
-unpublished until its coach publishes it. A squad with no shared plan keeps the
-assessment described above. Save waits until the page knows whether the squad's
-plan is shared, so it never saves without the objectives' answers while it loads.
+until consent is active. Show the waiting reason plainly (Imad, 9 October). If
+consent is withdrawn while a form is open, saving is refused and the entered
+values remain.
 
 An assessment has no session (Imad, 19 Nov, TRAK-500, replacing TRAK-68 and
 TRAK-100's required attended session): the Player step selects the player
-alone, with no Started or Sub, and each Publish or Save draft from Assess player
-is a new assessment. Editing a saved one (TRAK-69) updates it in place and keeps
-any session or appearance it was saved with. `/coach/assess` is the pilot
-assessment screen; Quick Assess remains hidden. Parents never see the coach's
-message. These decisions are recorded in TRAK-63, TRAK-64 and TRAK-500.
+alone, and each Publish or Save from Assess player is a new assessment. Editing
+a saved one (TRAK-69) updates it in place. `/coach/assess` is the pilot
+assessment screen; Quick Assess remains hidden.
 
-**With the season plan (TRAK-364; draft awaiting Kostas's review).** Every
-academy has the `season_plan` switch (TRAK-524); without it, J5 stays as above. Where the
-switch is on and a squad's season plan is shared, the squad is evaluated on the
-plan's rhythm: every month, every 3 months, every 6 months, or Custom (every 2
-to 26 weeks), on a chosen day (for the month choices, the last such day of the
-month; every 3 or 6 months counts the season's months from its first). When the
-rhythm leaves the season's last four weeks without a date, a last one is added
-on the chosen day on or before the season's end (TRAK-525; a plan saved as every
-2 or 6 weeks keeps its dates, as Custom). Dates count in the academy's
-time zone, from the day the plan was first shared. Home shows one Reports ready
-card for the squad (Open) in place of its per-player Assess reminders (TRAK-531;
-"Evaluation" now means a match's only). A missed date stays due, and one report
-day covers every date that has passed. Report day rates every consented player
-of the squad on the same six sliders, each starting from their latest
-assessment: the ratings however they were given, and the objectives' answers
-from one since the last report day. A player with no ratings yet must be rated
-before he is sent. Each player may get an optional note of up to 600 characters,
-"Note to {name} and parents", which goes in both copies of his report; a message
-written before this, or from Assess, stays the child's alone. Preview shows the
-player's report as it will be sent. "Send {name}'s report" sends one player on
-his own; the list then says Sent, and "Send to N players" sends only the rest
-and closes the day, so nobody is sent twice (Imad, 21 Nov). Each send writes one
-published assessment per player with no session (TRAK-585; TRAK-532 had kept it
-with the coach), all its players or none, and a failed send keeps everything
-entered. Families see the bands as for any published assessment, and read the
-report (J6). The session assessment stays available. Changing the rhythm after sharing waits
-under Not shared yet as the evaluation dates.
+Where the squad has a shared season plan, which the pilot squad has, Assess
+player runs in three steps: the player and the six scores; the objectives and
+the private note; review (TRAK-526, TRAK-532, TRAK-559). Step 2 asks Not yet,
+Some progress, On track or Met for every open objective, and the coach can add
+one. Met closes an objective; an added one starts when the assessment is saved,
+and then the answers are final. One Save publishes the assessment (Imad, 25 Nov,
+TRAK-585): no message to the child, the player reads its bands, and the private
+note stays its coach's. A partial failure states what saved and what did not.
+Save waits until the page knows whether the squad's plan is shared. A squad with
+no shared plan keeps Publish, Save draft, the message to the child and
+Unpublish.
 
-**Reports (TRAK-523; 4/10, TRAK-527).** The evaluation dates are report days, and
-they cut the season into periods: a report covers the day after the last report
-day (or the season's first day) to its own report day, every date the academy's.
-Where the squad's plan is shared, a player's page has View report under Assess.
-It opens, for the coach alone, the report the plan is working towards as it
-fills up: its month, period and "In progress · send on" date; Overall (the band
-now and at the last report), match jobs done of the matches he played, objectives
-on track (or met), and trainings attended (counted as the family's Training tile
-counts them); the six bands at the last report and now; each assessment of the
-season on the band ladder, this period shaded; each published match evaluation
-of the period with his job, Yes / Partly / No and Below / Met / Above, or Didn't
-play; and each objective's answer at the last report and now. Bands show as
-words. A player with no assessment in the period shows his latest from before;
-one never assessed shows empty bands.
+**Season plan and report day (TRAK-364, TRAK-525).** Where `season_plan` is on
+and the plan is shared, the squad is evaluated on the plan's rhythm: every
+month, every 3 months, every 6 months, or Custom (every 2 to 26 weeks), on a
+chosen day. The pilot uses Custom every 2 weeks; afterwards every 6 weeks. When
+the rhythm leaves the season's last four weeks without a date, a last one is
+added on or before the season's end. Dates count in the academy's time zone.
+Home shows one Reports ready card for the squad (TRAK-531). A missed date stays
+due, and one report day covers every date that has passed. Report day rates
+every consented player on the six scores, each starting from their latest
+assessment, with the objectives' answers since the last report day. A player
+with no ratings yet must be rated before they are sent. Each player may get a
+note of up to 600 characters, "Note to {name} and parents". Preview shows the
+report as it will be sent. "Send {name}'s report" sends one player; "Send to N
+players" sends the rest and closes the day, so nobody is sent twice (Imad,
+21 Nov). Each send writes one published assessment per player with no session
+(TRAK-585), all its players or none, and a failed send keeps everything
+entered.
 
-### J6 — Player and parent see the records
+**Reports (TRAK-523, TRAK-527).** Report days cut the season into periods. A
+report covers the day after the last report day (or the season's first day) to
+its own report day. Before it is sent, View report shows the coach the report as
+it fills. It contains the overall band now and at the last report; match jobs
+done of the matches played; objectives on track or met; trainings attended; the
+six bands then and now; each assessment of the season on the band ladder; each
+published match evaluation of the period; each objective's answer then and now;
+and, from B4, Play It Right homework done out of set. Bands show as words.
 
-Player home shows the latest band, six bars and coach message, marked new until
-opened. Before the first
-assessment it says the player is waiting for their coach. The player and linked
-parent see coach-recorded match and training history. Parents see bands and
-history for the selected child, never the coach's message or private notes. A
-sent report's note to the player and parents is the one note they read, with the
-report (TRAK-531; the family's report page is TRAK-529). Where the squad's plan
-is shared, the player and parents see each assessment's bands as well as the
-report (TRAK-585, reversing TRAK-532); one saved unpublished under TRAK-532 shows
-once its coach publishes it.
-Sibling switching must show only the selected child's data.
+### J6 — Player sees the records
 
-A failed load shows a clear error and retry control. It must not look like an
-empty history. Shared-device, wrong-account and withdrawal cases remain part of
-the deployed rehearsal.
+Only the player side is tested. The player sees the latest band and six bars,
+their objectives and progress, coach-recorded training and match history, and
+each sent report as a story and as the full report; never the private note or a
+reflection in a report. Before the first assessment, Home says the player is
+waiting for their coach. A failed load shows a clear error and Retry. It must
+not look like an empty history. The parent side (bands, history and reports,
+never the coach's message or private note) stays built and enforced, but is not
+tested in this pilot.
 
 ### J7 — Measure actual use
 
 An authorized operator must answer within one minute: assessments per coach
-this week, and player and parent opens this week, of an assessment or of a sent
-report (TRAK-533, 30 Nov). Count real UI events for the configured pilot cohort;
-exclude synthetic accounts in pilot reporting.
+this week, and player opens this week of an assessment or a sent report
+(TRAK-533, 30 Nov). From B1, homework set and Done per player join the counts.
+Count real UI events for the configured pilot cohort; exclude synthetic
+accounts.
 
-**Known measurement limit:** `feedback_opened` means player home displayed the
-published message, not that the child deliberately opened or read it. Count
-distinct player/assessment pairs per week. Parent `assessment_viewed` means
-parent home displayed the latest bands and counts distinct parent/assessment
-pairs. A sent report counts when its page was shown to the player it was sent
-to or to a linked parent: distinct person/report pairs per week, never also an
-assessment open. General app-opening retention is a separate metric. Do not describe
-these as proof of reading. A better measure and numeric value targets remain
-open. See TRAK-10 and TRAK-71.
+**Known measurement limit:** `feedback_opened` means the player's Home
+displayed the published message, not that the child read it. Count distinct
+player/assessment pairs per week. A sent report counts when its page was shown
+to the player it was sent to: distinct person/report pairs per week, never also
+an assessment open. Homework Done is the player's tap, not proof the moments
+were played. Do not describe these as proof of reading. See TRAK-10 and
+TRAK-71.
 
-### J8 — Events and family calendars
+### J8 — Schedule
 
-The coach schedules training, matches and other events with weekly repeat.
-Players and parents see relevant events in the app and their phone calendar.
-Changes and cancellations reach affected families. A past event becomes a
-completed session with attendance. A per-academy off switch must require no
-deployment. TRAK-25 splits this into 18 implementation issues, TRAK-124–TRAK-141;
-their status lives in Linear. The academy console and AI schedule import remain
-out of scope.
+In the pilot, J8 covers the coach publishing the six sessions (and any match)
+and the training plans, and the players seeing them in the app. A saved event
+is a coach-only draft until the coach taps **Publish** (9 October); players see
+only published events, and an edit to a published event goes live on save. A
+published event is cancelled, never deleted.
 
-A saved event is a coach-only draft until the coach taps **Publish** (9 October),
-so a coach can fix what he forgot after saving. Families, calendar feeds and
-emails see only published events; once published, an edit goes live on save.
+Events, calendar feeds, change and cancellation emails and reminders stay built
+and on, but are not tested in the pilot. CSV fixture import and WhatsApp sharing
+are removed from the pilot. The nine TRAK-25 acceptance checks remain the
+acceptance for family events and calendars, outside this pilot. Extra calendar
+links for relatives (TRAK-140) are not built.
 
-The updated scope includes:
+### J9 — Play It Right homework
 
-- Match kit as an event field. Line-ups are now part of the match game plan
-  (Games, TRAK-283); yes/no/maybe matchday availability remains parked. For J8 attendance, everyone is expected unless a guardian
-  reports “Can't make it”; the coach records actual absence after the event.
-  The guardian can give an optional short reason and undo the response until
-  the start. These responses are not a published family absence list.
-- League fixtures imported from a CSV file (8 October: CSV only; PDF reading is
-  out for now). AI extraction is outside the pilot (TRAK-129).
-- A private calendar link per person, with replacement revoking the previous
-  link, and one-tap subscription during signup or later from Settings. A feed
-  fetch is not proof a phone has displayed its update (TRAK-132/133).
-- Changes in the app and parent bell. Today/tomorrow changes email every
-  affected guardian and every affected player who has their own email (8
-  October); a no-email child's login address is never mailed. Two-day reminders
-  are grouped per guardian and day, with opt-out in Settings. Emails contain no
-  unsubscribe link or one-click action that changes state when a scanner opens
-  it (TRAK-134–136). The sender is Resend through the J8.3 `send-email` code
-  (TRAK-126): one plain email per request, within Resend's limit of 10
-  requests per second per team; links typed by a coach are removed from email
-  text, because the sender refuses any link that is not a plain
-  trakfootball.com page.
-- A manual WhatsApp share action with event details and no child names or
-  absence list. The coach chooses the destination and sends; automatic posting
-  is out (TRAK-139).
-- Separately revocable, named extra calendar links a guardian can give to a
-  relative or driver, scoped to selected children's matches or all events.
-  The recipient needs no Trak account. This planned sharing adds privacy and
-  revocation requirements for counsel review (TRAK-140). It is not built yet:
-  only a reserved `label` column exists.
-
-TRAK-25 defines nine acceptance checks; check 9 was added on 8 October:
-
-1. Create eight weeks of weekly training in under two minutes.
-2. Every affected player and parent sees changes/cancellations on next app
-   load; the parent's bell includes them. A cancellation of a published event
-   (whatever its date, Imad 9 October) and a same-day change also reach
-   guardians, and players who have their own email, by email within 60 seconds,
-   in Gmail and Microsoft 365 inboxes.
-3. Apple, Google and Outlook subscriptions show new, changed and cancelled
-   events after refresh without duplicates, tested on real phones.
-4. Withdrawal removes the child's events from the app and calendar link on
-   the next request.
-5. Real-role SQL tests prove there is no cross-academy event visibility.
-6. No calendar entry contains a child's name.
-7. A past event becomes a completed session with attendance in one step, and
-   existing J4/J5 tests stay green.
-8. A two-phone production rehearsal with synthetic families and all three
-   calendar apps passes before real families receive events.
-9. A parent or player subscribes from signup in one tap on iPhone, Android
-   with Google Calendar, and Outlook.
-
-Events are built and switched on for every academy, except the extra links
-above. None of the nine checks has a recorded pass on the current deployed
-build; these are required outcomes, not claims that they passed. Follow the open
-decisions in the 18 issues; do not invent controls, import parsing or provider
-behavior. Direct Google/Microsoft calendar account connections, the academy
-view and automatic WhatsApp posting remain out.
+The squad assessment and each player's assessment lead to Play It Right
+homework, set by the coach (C7, C8), done by the player and marked Done (P6),
+counted in J7 and the report (B4). The coach never sees the player's answers.
 
 ## Guarantees
 
 The backend must enforce these. Each requires negative tests under actual
-authenticated roles, with controls proving the protected data exists.
+authenticated roles, with controls proving the protected data exists. The
+pilot checks G1, G3, G4 and the rule that a coach never reads Play It Right
+answers; the others stay enforced.
 
 - **G1:** no development-record write for an under-18 without active consent,
-  across assessments, awards, matches, training and shared feedback. Parked
-  features' writes remain closed regardless of consent.
+  across assessments, awards, matches, training, tasks and shared feedback.
+  Parked features' writes remain closed regardless of consent.
 - **G2:** children cannot approve themselves, alter their age or choose their
   guardian's address.
-- **G3:** no cross-child or cross-academy access, including the new event paths.
+- **G3:** no cross-child or cross-academy access, including events, tasks and
+  reports.
 - **G4:** children receive only coach-authored, published content; private notes
   remain private.
 - **G5:** no message about a child reaches the wrong adult.
-- **G6:** withdrawal stops processing and family access; event/calendar access
-  must also satisfy J8's next-request check.
+- **G6:** withdrawal stops processing and family access from the next request,
+  including events and calendar feeds.
 - **G7:** AI processing, player passport/export/sharing, child photos and avatars
   remain disabled in both UI and backend. One exception (TRAK-460, Imad, 11 Nov): a
-  coach may keep their own profile picture, visible only to them; the database lets
-  no other role store, set or read a photo. A second exception sits behind the
-  `player_pictures` switch (TRAK-716, Imad, 3 Dec), on only for Trak Test
-  Academy: a coach keeps pictures of their own squad players, which nobody else
-  reads. The legal pack's change control applies before a real child's picture
-  goes in. Account deletion and access to account
-  data are separate rights. `export_my_account()` exists; a self-service export
-  screen is not established by this audit (TRAK-81).
-
-Tests must include uninvited signup, age changes, name/code linking, writes for
-waiting children, private-note reads, wrong-adult delivery and cross-child reads.
+  coach may keep their own profile picture, visible only to them. A second
+  exception sits behind the `player_pictures` switch (TRAK-716, Imad, 3 Dec), on
+  only for Trak Test Academy and off for the pilot academy. Account deletion and
+  access to account data are separate rights. `export_my_account()` exists; a
+  self-service export screen is not built (TRAK-81).
 
 ## Outside the pilot
+
+- **Parents:** every parent screen and use case. Consent is collected at
+  onboarding only.
+- **Academy administration:** the `/club/*` console stays Coming soon; Trak's
+  operator does the setup and it is not tested.
+- **Onboarding:** admission, consent and activation (the former J1–J3); manual
+  after the pilot.
+- **Player gamification:** rewards and recognition, Player of the match, awards
+  on My card, player pictures and avatars. Awards stay built behind the
+  `awards` switch and the Recognition awards consent choice (TRAK-743,
+  TRAK-767), off for the pilot academy.
+- **Language:** English only. Greek is not part of the pilot.
+- **Imports and integrations:** CSV fixture import, WhatsApp sharing, AI
+  feedback/assistant/schedule parsing, push notifications, direct
+  Google/Microsoft calendar connections.
+- **IDP parts:** the lifestyle and academics score, multidisciplinary sign-off,
+  pathway signal, bio-band groups, position log and unit pairing.
 
 Parked screens may retain their design with a Coming soon label, but their
 actions send nothing and backend writes stay closed (TRAK-85). The route map
 lives in `src/App.tsx`; a rendered screen is not proof its feature is admitted.
+The TRAK-43 route decisions remain:
 
-The TRAK-43 route decisions remain part of the contract:
-
-- Required paths include admission/authentication, parent consent/profile and
-  selected-child history, coach squad/player/assessment/session/profile/manual,
-  player home/feedback/history/profile, shared profile/settings and dashboard.
-  The new `/auth/code` flow supplements the separate signup confirmation path.
-- `/coach/sessions/quick` remains the J4 Match entry and opens the same
-  `CoachAddSession` screen as `/coach/sessions/add` in match mode.
+- `/coach/sessions/quick` opens the same `CoachAddSession` screen as
+  `/coach/sessions/add` in match mode.
 - `/player/passport`, `/player/evolution`, `/coach/feedback/:assessmentId`
   (AI draft review), `/coach/assistant`, `/parent/alerts` and the `/club/*`
   console remain Coming soon. `/club/home` must render without errors when the
   academy director signs in.
-- Awards are back in scope (Imad, 4 Dec; Tarek, 6 Dec; TRAK-743) behind the
-  `awards` switch and the Recognition awards yes (J2). The coach gives one from
-  Create, or names Player of the match on a published match evaluation. The
-  September award screens are gone: `/coach/award` and `/coach/recognition`
-  now redirect to Coach Home.
+- `/coach/award` and `/coach/recognition` redirect to Coach Home;
+  `/coach/games/*` redirects to `/coach/matches`.
 - `/coach/schedule`, `/coach/matches`, `/coach/training/*`,
   `/coach/season-plan/*`, `/coach/evaluation`, `/coach/announcements` and
-  `/coach/sent-tasks` show plainly where their switch is on, which is every
-  academy today, and Coming soon anywhere it is deleted. `/coach/games/*`
-  redirects to `/coach/matches`. The events switch still gates coach event
-  writes only; reads, calendar feeds and emails do not check it yet (see
-  Decisions still open).
+  `/coach/sent-tasks` show plainly where their switch is on, and Coming soon
+  where it is deleted. The events switch gates coach event writes only.
 - `/coach/squad/add` and avatar upload stay removed. `/coach/quick-assess`
-  stays hidden; its former home/post-match entry points use `/coach/assess`.
+  stays hidden; its former entry points use `/coach/assess`.
 
-AI feedback/assistant/schedule parsing, player passport and sharing, child
-photos outside the `player_pictures` exception (G7), parent goals, player-entered match logging, guardian
-invitation of other adults, a household entity, per-child training notes and
-academy transfers remain outside the pilot. The academy supplies every guardian;
-founders handle exceptional academy changes. Manual retry is sufficient when
-the failure is clearly shown.
-
-TRAK-81 records a self-service account-data download as the first feature after
-the pilot starts. It remains Backlog; its delivery must also follow the pilot
-change policy once agreed. Until it ships, account-data requests use the
-authorized support/operator procedure, with scope confirmed by counsel.
-
-Other agreed later scope, without a committed release date or ordering:
-
-- **Matchday availability (TRAK-123, parked):** yes/no/maybe answers before a
-  match. The line-up itself now ships in the match game plan, which players
-  see and parents do not. Response-age rules and reply deadlines remain open.
-  Kit moved into J8; matchday reuses it. Automated WhatsApp reminders are only a later possibility;
-  manual event sharing is already planned in J8.
-- A coach-only reminder on a player's birthday, using the roster date of birth.
-- Preferred foot and player stats entered by the coach; UAE FA syncing is a
-  possible later source. No height or weight.
+Later scope, without a committed date: a self-service account-data download
+(TRAK-81, the first feature after the pilot starts), matchday availability
+(TRAK-123, parked), extra calendar links (TRAK-140), a coach-only birthday
+reminder, and preferred foot and coach-entered stats (no height or weight).
 
 ## Success and launch gate
 
-The quality bar is that no required journey fails during the eight weeks. A
-workaround may keep support moving but is not a pass; repair and retest the
-journey. The founders set the value measures and their numeric targets before
-the first real child joins (TRAK-10, gate 10 below), using the J7 measurement
-limitation honestly.
-
-The existing proposed value measures are the share of published messages shown
-to players within seven days, and the share of players receiving a published
-message every 14 days. Neither has an agreed numeric target; being shown a
-message does not establish that it was read.
+The quality bar is that every use case passes in its session and no required
+journey fails during the two weeks. A workaround is not a pass; repair and
+retest. Proposed measures, with numbers for the founders to confirm (TRAK-10):
+every use case passes in its session; every player has a baseline (Session 2)
+and a sent report (Session 6); at least 80% of players open their report within
+48 hours; at least 60% of homework is marked Done by the next session; the coach
+completes Run A within 30 minutes of the end of training.
 
 Real children join only when every gate passes and a founder majority says go:
 
-1. J1–J8 pass on the deployed build on two real phones with synthetic families
-   and approved inboxes. Include siblings, withheld consent and withdrawal.
-2. G1–G7 and event-isolation/withdrawal checks pass against the deployed backend.
-3. The synthetic 25-player rehearsal passes without unexplained errors.
+1. B1–B4 are merged, and a one-day dry run of Sessions 1–6 passes on the
+   deployed build with a synthetic U16 squad.
+2. G1, G3, G4 and the Play It Right privacy rule pass against the deployed
+   backend.
+3. Onboarding is complete: every player has active consent and an activated
+   account.
 4. The academy pilot agreement is signed and terms are accepted.
-5. Counsel approves data roles, notice, withdrawal/deletion and retention,
-   including planned event/calendar processing. Pilot plus 90 days remains a
-   proposed retention period, not approved policy.
-6. Backup and written recovery procedures exist, and **a restore rehearsal on
-   an isolated copy passes, with the recovery time measured** (Imad, 9 October;
-   TRAK-150, part of the live tests). The 2 October decision keeps daily backups
-   retained for seven days and no PITR; the go decision records the potential
-   loss of writes since the latest backup.
-7. The agreed support path is ready: academy staff and founders in a WhatsApp
-   group, without parents or children. The first of Tarek, Imad or Kostas to
-   read owns the response and fix. The internal aim is two hours; no response time is promised.
-   Share only the child's first name and the problem there. Contact details,
-   date of birth and child-data screenshots stay out; use a direct call or
-   `support@trakfootball.com` for sensitive details.
-8. An operator verifies the actual cohort and agreed dates in `pilot_config`,
-   with synthetic counting off. Record the check; do not copy a past configuration
-   snapshot as current evidence.
-9. J8's nine checks, including one-tap setup, three calendar apps and two-phone rehearsal,
-   pass before events reach real families. Adding J8 does not inherit earlier
-   J1–J7 rehearsal passes.
-10. The founders record the value measures and numeric targets (TRAK-10). Nobody
-    else invents them.
+5. Counsel approves data roles, notice, withdrawal/deletion and retention.
+6. A restore rehearsal on an isolated copy passes, with the recovery time
+   measured (Imad, 9 October; TRAK-150). Daily backups are kept seven days, with
+   no PITR.
+7. The support path is ready: academy staff and founders in a WhatsApp group,
+   without parents or children; the first founder to read owns the issue. Share
+   only the child's first name and the problem there.
+8. An operator verifies the cohort and two-week dates in `pilot_config`, with
+   synthetic counting off, and sets the pilot academy's switches as above.
+9. The founders record the value measures and numeric targets (TRAK-10).
 
-The service has no separate staging environment. Synthetic rehearsal and pilot
-organizations share the system. The pilot disclosure must explain this and the
-recovery limitations. The academy has not yet been briefed. Disclosure is
-pending and must be recorded when it happens.
-
-For a wrong recipient, consent bypass, cross-child read, safeguarding concern
-or stop/delete request, pause the affected scope and new admissions immediately.
-A founder majority decides restart, subject to legal duties.
+The service has no separate staging environment; synthetic rehearsal and pilot
+organizations share the system, and the pilot disclosure must say so. For a
+wrong recipient, consent bypass, cross-child read, safeguarding concern or
+stop/delete request, pause the affected scope immediately. A founder majority
+decides restart, subject to legal duties.
 
 ## Decisions still open
 
-- Which player app the pilot squad gets: the current one, or the redesigned
-  `player_frame` with `player_look`, now on only for Trak Test Academy. The
-  switch needs no deployment, but J6 must then be rehearsed on the redesign.
-- Whether `player_pictures`, and the avatar a coach picks on a player's page,
-  stay off for the pilot academy, or G7 changes.
-- Whether the two-day reminder schedule runs in production.
-- Whether a Greek-speaking academy waits for the full translation. Consent
-  wording stays English on purpose.
-- Whether a parent's award alerts should depend on `player_frame` as well as
-  `awards`, as they do today.
-- Final start date, cohort count, squad and named operational contacts.
-- The numeric value targets themselves (required before admission, gate 10) and
-  a better measure of whether a player reads feedback.
-- Counsel-approved notice, data roles, retention, transfers and rights handling,
-  including how account-data export relates to withdrawal.
-- J8's remaining choices and verified procedures: the calendar-feed endpoint,
-  reliable one-tap subscription on the supported phones (Android may need a
-  fallback), the email sender's proven delivery (TRAK-126), and whether
-  switching events off should also hide existing events, calendar feeds and
-  emails. Decided link revocation still needs implementation and rehearsal.
-- Changes during the pilot: permitted features/fixes, notice, deploy window,
-  emergency review rule and duty rota. The 8 October discussion is a proposal;
-  existing review/merge requirements continue until a new rule is agreed and
-  implemented.
+- **U12 or U16.** This file assumes U16. U12 sits on the boundary of the IDP's
+  Foundation phase: a 12-week cycle, playful priorities, stage words rather than
+  1–5 levels, and the parent in the review, which conflicts with a pilot without
+  parents. Play It Right is written for ages 13–16, so U12 needs other homework.
+- **Coach view of Play It Right.** The proposal is the Done tick only. Showing
+  that the moments were played would change the 5 Dec decision that nothing in
+  Play It Right is shown to a coach.
+- **Game-like parts of the player app.** `awards` and `player_pictures` are off;
+  My card and the Stats level tiles have no switch of their own. Hide them (a
+  small build) or accept them as visible but untested.
+- **Review time.** The IDP review is 15–25 minutes per player; the pilot uses
+  5–10 minutes with at least 6 players in Session 5.
+- Final start date, squad, coach, contacts and the numeric value targets.
+- Counsel-approved notice, data roles, retention, transfers and rights handling.
+- Changes during the pilot: permitted fixes, deploy window and duty rota.
 
 ## Historical requirement mapping
 
 REQ-001 player logging is retired; J4 is coach logging. REQ-002 maps to J5.
-REQ-003 codes were replaced by J1–J3. REQ-004 maps to J2/J6, and REQ-005 to J7.
-The resolved Q-2026-09-23-01 is a historical registry decision, not an open gate.
+REQ-003 codes were replaced by J1–J3, which on 7 December 2026 left the pilot's
+journeys for onboarding. REQ-004 maps to J6, and REQ-005 to J7. The resolved
+Q-2026-09-23-01 is a historical registry decision, not an open gate.

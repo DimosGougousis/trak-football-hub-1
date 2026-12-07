@@ -203,9 +203,11 @@ supabase/
 | **Parent** | Academy-supplied guardian address and invitation | Consent, selected child's bands/history, child activation and recovery |
 | **Club admin** | Coordinated academy setup | Academy console remains coming soon |
 
-J8 events and family calendars are required for launch and still await their
-implementation and deployed rehearsal. AI, recognition, passport/sharing and
-child photos remain outside the pilot.
+The first pilot is two weeks of one U16 squad and tests only coach and player
+use cases; parents and the academy console are not tested, and onboarding
+happens once before it starts. See [MVP Requirements](MVP%20Requirements). AI,
+rewards and recognition, passport/sharing and child photos remain outside the
+pilot.
 
 ## Contributing
 
