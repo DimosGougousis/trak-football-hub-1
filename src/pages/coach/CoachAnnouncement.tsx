@@ -22,8 +22,8 @@ import { currentLanguage, useTranslation } from '@/lib/i18n'
    here; Withdraw hides it from players and keeps it for the coach. The database checks all of it again
    (publish_announcement, TRAK-668; was post_announcement); players read it in their bell from P17. Nothing counts who read or answered.
    TRAK-670 (Tarek's mockup, 1 Dec; Kostas, 2 Dec): an announcement that asked for Got it lists who answered, by name, and
-   Announcements has its own row in the coach's menu. Opened from there, the page goes to what was posted (where Who
-   answered and Withdraw are), as Tarek drew it; from "+", it stays on the form. */
+   Announcements has its own row in the coach's menu. TRAK-805 (Kostas, 13 Dec): it opens at the top, like every other
+   menu page; it no longer jumps to what was posted. */
 
 type Posted = Database['public']['Functions']['coach_announcements']['Returns'][number]
 
@@ -47,12 +47,6 @@ export default function CoachAnnouncement() {
   })
   const title = t('coachTasks:announcements')
   const fromCreate = (location.state as { write?: boolean } | null)?.write === true
-  const atPosted = useRef(false)
-  useEffect(() => {
-    if (fromCreate || atPosted.current || !posted.data?.length) return
-    atPosted.current = true
-    document.getElementById('posted-announcements')?.scrollIntoView?.({ block: 'start' })
-  }, [fromCreate, posted.data])
   // "+" › Post announcement while this page is open: back to the form.
   const firstVisit = useRef(location.key)
   useEffect(() => {
