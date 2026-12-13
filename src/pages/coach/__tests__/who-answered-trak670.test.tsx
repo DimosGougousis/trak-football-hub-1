@@ -115,7 +115,8 @@ describe('TRAK-670: who answered an announcement', { timeout: 20_000 }, () => {
     expect(within(card).queryByRole('listitem')).toBeNull()
   })
 
-  it('from the menu it opens at what was posted; from "+" it stays on the form', async () => {
+  // TRAK-805 (Kostas, 13 Dec): from the menu it opens at the top, like every other menu page; it no longer jumps to what was posted.
+  it('opens at the top from the menu and from "+": no jump to what was posted', async () => {
     const seen: string[] = []
     Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, writable: true, value(this: Element) { seen.push(this.id) } })
     announcements.push(posted('a-1', 'Bring your passport for the tournament.', '2099-12-03', HOUR))
@@ -125,7 +126,8 @@ describe('TRAK-670: who answered an announcement', { timeout: 20_000 }, () => {
     cleanup()
     renderApp('/coach/announcements')
     await screen.findByRole('button', { name: /^Who answered/ })
-    await waitFor(() => expect(seen).toContain('posted-announcements'))
+    await new Promise(resolve => setTimeout(resolve, 50))
+    expect(seen).toEqual([])
   })
 })
 
