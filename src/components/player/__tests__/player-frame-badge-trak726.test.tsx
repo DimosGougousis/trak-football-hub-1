@@ -11,6 +11,7 @@ import { renderApp } from '../../../../tests/support/render-app'
 import { signInAs } from '../../../../tests/support/session'
 import { server } from '../../../../tests/msw/server'
 import { table, rpc, rpcRows } from '../../../../tests/msw/supabase'
+import { SIDE_MENU_QUERY } from '@/lib/side-menu-screen'
 
 const rated = (day: string, score: number) => ({ id: `a-${day}`, day,
   work_rate: score, tactical: score, attitude: score, technical: score, physical: score, coachability: score })
@@ -86,6 +87,20 @@ describe('TRAK-726: the shirt-number badge', () => {
     await vi.waitFor(() => expect(rows[0]).toHaveTextContent('My cardGood, defender'))
     expect(rows.map(row => row.getAttribute('href'))).toEqual(['/player/card', '/player/stats', '/player/profile'])
     expect(shirtIn(rows[0])).toBe('3')
+  }, 20_000)
+})
+
+describe('TRAK-804: on a laptop, the foot of the side menu', () => {
+  const realMatchMedia = window.matchMedia
+  afterEach(() => { window.matchMedia = realMatchMedia; delete document.documentElement.dataset.layout })
+
+  it('names only his squad: the academy is already at the top of the menu', async () => {
+    window.matchMedia = ((query: string) => ({ ...realMatchMedia(query), matches: query === SIDE_MENU_QUERY })) as typeof window.matchMedia
+    backend({ roster: 3, signUp: null })
+    renderApp('/player/home')
+    expect(await screen.findByText('U18', {}, { timeout: 8000 })).toBeInTheDocument()
+    expect(screen.queryByText('U18, Trak Test Academy')).toBeNull()
+    expect(screen.getAllByText('Trak Test Academy').length).toBeGreaterThan(0)
   }, 20_000)
 })
 
