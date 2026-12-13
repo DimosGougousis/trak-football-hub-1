@@ -180,7 +180,8 @@ export function PlayerFrame() {
         brand={{ name: brand, logo: <Avatar name={brand} src={academy?.logo_url ?? undefined} size="sm" /> }}
         items={items.slice(0, -1)} footerItem={items[items.length - 1]}
         profile={look
-          ? { name, detail: where || t('nav:player'), avatar: badge(true) }
+          // TRAK-804: the menu's top already names the academy, so the foot says only his squad.
+          ? { name, detail: shirt?.squad || t('nav:player'), avatar: badge(true) }
           : { name, detail: t('nav:player'), avatar: <Avatar name={name} size="sm" /> }}
         active={active} onSelect={go} actions={<div className="flex items-center gap-2">{bell}</div>}>
         {/* The top bar shows the title; the page still has its one heading. */}
